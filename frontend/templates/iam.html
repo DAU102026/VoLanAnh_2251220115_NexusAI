@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản Lý Tài Khoản & Phân Quyền (IAM) - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Tài Khoản & Phân Quyền IAM{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Tài Khoản & Phân Quyền (IAM)</h1>
+      <p class="text-xs text-slate-500">Quản trị danh sách thành viên, vai trò (Superuser / QA Lead / Tester) và trạng
+        thái truy cập.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2.5">
+      <a href="/admin/auth/user/add/" target="_blank"
+        class="flex items-center gap-2 px-4 py-2 btn-gradient text-white text-xs font-semibold rounded-xl shadow-xs transition active:scale-95">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
+        <span>Thêm Người Dùng</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- STATS OVERVIEW CARDS (4 KPI METRICS) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TÀI KHOẢN</span>
+        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <i data-lucide="users" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-slate-900 counter-value"
+          data-value="{{ total_members|default:'5' }}">{{ total_members|default:"5" }}</span>
+        <span class="text-xs text-slate-400">thành viên</span>
+      </div>
+      <span class="text-xs text-indigo-600 font-medium">Tài khoản trong CSDL</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">QUẢN TRỊ VIÊN (ADMIN)</span>
+        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-purple-700 counter-value"
+          data-value="{{ admin_count|default:'1' }}">{{ admin_count|default:"1" }}</span>
+        <span class="text-xs text-slate-400">Superusers</span>
+      </div>
+      <span class="text-xs text-purple-600 font-medium">Toàn quyền hệ thống</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">QA LEAD / STAFF</span>
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-emerald-700 counter-value"
+          data-value="{{ staff_count|default:'2' }}">{{ staff_count|default:"2" }}</span>
+        <span class="text-xs text-slate-400">nhân viên</span>
+      </div>
+      <span class="text-xs text-emerald-600 font-medium">Kiểm duyệt & thực thi test</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TESTER / DEVELOPER</span>
+        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <i data-lucide="code" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-amber-700 counter-value"
+          data-value="{{ regular_count|default:'2' }}">{{ regular_count|default:"2" }}</span>
+        <span class="text-xs text-slate-400">thành viên</span>
+      </div>
+      <span class="text-xs text-amber-600 font-medium">Xem kết quả & báo cáo</span>
+    </div>
+  </div>
+
+  <!-- TABLE OF USERS -->
+  <div class="glass-card rounded-2xl overflow-hidden">
+    <div
+      class="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/60">
+      <h2 class="text-sm font-display font-bold text-slate-900 flex items-center gap-2">
+        <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+        <span>Danh Sách Người Dùng Trong Hệ Thống</span>
+      </h2>
+      <div class="relative w-full md:w-64">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+        <input type="text" id="iamSearchInput" oninput="searchIamTable()" placeholder="Tìm theo tên, email..."
+          class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 outline-none transition" />
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4">NGƯỜI DÙNG</th>
+            <th class="py-3 px-4">EMAIL</th>
+            <th class="py-3 px-4">VAI TRÒ (ROLE)</th>
+            <th class="py-3 px-4">TRẠNG THÁI</th>
+            <th class="py-3 px-4">NGÀY THAM GIA</th>
+            <th class="py-3 px-4 text-right">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700" id="iamTableBody">
+          {% for m in members %}
+          <tr class="hover:bg-slate-50/60 transition iam-row"
+            data-search="{{ m.username|lower }} {{ m.email|lower }} {{ m.get_full_name|lower }}">
+            <td class="py-3.5 px-4 font-medium text-slate-900 flex items-center gap-2.5">
+              <div
+                class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                {{ m.username|first|upper }}
+              </div>
+              <div>
+                <span class="font-bold text-slate-900 block">{{ m.get_full_name|default:m.username }}</span>
+                <span class="text-[11px] text-slate-400 font-mono">@{{ m.username }}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 font-mono text-slate-600">{{ m.email|default:"user@nexusai.io" }}</td>
+            <td class="py-3.5 px-4">
+              {% if m.is_superuser %}
+              <span
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                Super Admin
+              </span>
+              {% elif m.is_staff %}
+              <span
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                QA Lead / Staff
+              </span>
+              {% else %}
+              <span
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                Tester
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4">
+              {% if m.is_active %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đang hoạt động
+              </span>
+              {% else %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                Khóa
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-slate-500">{{ m.date_joined|date:"d/m/Y H:i" }}</td>
+            <td class="py-3.5 px-4 text-right">
+              <a href="/admin/auth/user/{{ m.id }}/change/" target="_blank"
+                class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                Sửa quyền
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="py-6 text-center text-slate-400">Chưa có người dùng nào.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function searchIamTable() {
+    const query = document.getElementById('iamSearchInput').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.iam-row');
+    rows.forEach(r => {
+      const text = r.getAttribute('data-search') || '';
+      if (text.includes(query)) {
+        r.style.display = '';
+      } else {
+        r.style.display = 'none';
+      }
+    });
+  }
+</script>
+{% endblock %}
