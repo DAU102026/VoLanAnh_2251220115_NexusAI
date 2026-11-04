@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch Sử Phiên Chạy Kiểm Thử - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Lịch Sử Phiên Chạy{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- HEADER -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+        Lịch Sử Phiên Chạy Kiểm Thử
+      </h1>
+      <p class="text-xs text-slate-500">
+        Truy vết và phân tích kết quả toàn bộ các đợt chạy kiểm thử tự động trên hệ thống.
+      </p>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex items-center gap-2.5">
+      <a href="{% url 'realtime_runner' %}"
+        class="flex items-center gap-2 px-4 py-2 btn-gradient rounded-xl text-xs font-semibold transition shadow-xs active:scale-95">
+        <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
+        <span>Khởi Chạy Test Mới</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 4 KPI SUMMARY CARDS -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG ĐỢT CHẠY</span>
+        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="text-3xl font-display font-bold text-slate-900 counter-value" data-value="{{ histories.count|default:'148' }}">{{ histories.count|default:'148' }}</div>
+      <span class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+        <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Hoạt động ổn định
+      </span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">PASS RATE TRUNG BÌNH</span>
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="text-3xl font-display font-bold text-emerald-600 counter-value" data-value="92.4%">92.4%</div>
+      <span class="text-xs text-emerald-600 font-medium">Đạt mục tiêu chất lượng</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">THỜI LƯỢNG TB</span>
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="text-3xl font-display font-bold text-slate-900 counter-value" data-value="38.6s">38.6s</div>
+      <span class="text-xs text-indigo-600 font-medium">Tối ưu Playwright parallel</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">LỖI PHÁT HIỆN</span>
+        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="text-3xl font-display font-bold text-rose-600 counter-value" data-value="11">11</div>
+      <span class="text-xs text-slate-400">Đã được ghi nhận vào logs</span>
+    </div>
+  </div>
+
+  <!-- SEARCH CONTROLS -->
+  <div class="glass-card p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- Filter status pills -->
+    <div class="flex items-center gap-1.5 overflow-x-auto text-xs font-medium">
+      <button onclick="filterHistory('ALL')" id="history-filter-ALL" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white shadow-xs">
+        Tất cả
+      </button>
+      <button onclick="filterHistory('PASSED')" id="history-filter-PASSED" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+        Passed
+      </button>
+      <button onclick="filterHistory('FAILED')" id="history-filter-FAILED" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+        Failed
+      </button>
+    </div>
+
+    <!-- Search box -->
+    <div class="relative w-full md:w-64">
+      <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+      <input type="text" id="historySearchInput" oninput="searchHistory()" placeholder="Tìm theo mã đợt chạy..."
+        class="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-indigo-500 outline-none transition" />
+    </div>
+  </div>
+
+  <!-- TABLE OF EXECUTION RUNS -->
+  <div class="glass-card rounded-2xl overflow-hidden">
+    <div class="overflow-x-auto">
+      <table id="history-table" class="w-full table-fixed text-left text-xs">
+        <colgroup><col style="width:17%"><col style="width:27%"><col style="width:14%"><col style="width:14%"><col style="width:18%"><col style="width:10%"></colgroup>
+        <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4 w-36">MÃ PHIÊN CHẠY</th>
+            <th class="py-3 px-4">DỰ ÁN / URL MỤC TIÊU</th>
+            <th class="py-3 px-4 w-28">TRẠNG THÁI</th>
+            <th class="py-3 px-4 w-28">THỜI LƯỢNG</th>
+            <th class="py-3 px-4 w-40">THỜI GIAN CHẠY</th>
+            <th class="py-3 px-4 text-right w-28">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700" id="historyTableBody">
+          {% for h in histories %}
+          <tr class="hover:bg-slate-50/60 transition history-row" data-status="{{ h.status }}" data-search="RUN-{{ h.id|stringformat:'04d' }} {{ h.project.name|lower }}">
+            <td class="py-3 px-4 font-mono font-semibold text-indigo-700">
+              <a href="{% url 'reports' %}" class="hover:underline">#RUN-{{ h.id|stringformat:"04d" }}</a>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-bold text-slate-900 block text-xs">{{ h.project.name|default:"SauceDemo Core" }}</span>
+              <span class="text-[11px] font-mono text-slate-400">{{ h.project.url|default:"https://www.saucedemo.com" }}</span>
+            </td>
+            <td class="py-3 px-4">
+              {% if h.status == 'SUCCESS' or h.status == 'PASSED' %}
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <i data-lucide="check" class="w-3 h-3"></i> PASSED
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <i data-lucide="x" class="w-3 h-3"></i> FAILED
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-4 font-mono font-medium text-slate-700">{{ h.duration }}s</td>
+            <td class="py-3 px-4 text-slate-500">{{ h.executed_at|date:"d/m/Y H:i" }}</td>
+            <td class="py-3 px-4 text-right">
+              <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg text-xs font-semibold transition">
+                Báo cáo
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <!-- Mock Fallback Rows -->
+          <tr class="hover:bg-slate-50/60 transition history-row" data-status="PASSED" data-search="#run-20261030-08a2 saucedemo">
+            <td class="py-3 px-4 font-mono font-semibold text-indigo-700">
+              <a href="{% url 'reports' %}" class="hover:underline">#RUN-20261030-08A2</a>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-bold text-slate-900 block text-xs">SauceDemo E-Commerce Core</span>
+              <span class="text-[11px] font-mono text-slate-400">https://www.saucedemo.com</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <i data-lucide="check" class="w-3 h-3"></i> PASSED
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono font-medium text-slate-700">42s</td>
+            <td class="py-3 px-4 text-slate-500">10:42 Hôm nay</td>
+            <td class="py-3 px-4 text-right">
+              <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg text-xs font-semibold transition">
+                Báo cáo
+              </a>
+            </td>
+          </tr>
+          <tr class="hover:bg-slate-50/60 transition history-row" data-status="FAILED" data-search="#run-20261029-05c3 the-internet">
+            <td class="py-3 px-4 font-mono font-semibold text-indigo-700">
+              <a href="{% url 'reports' %}" class="hover:underline">#RUN-20261029-05C3</a>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-bold text-slate-900 block text-xs">The-Internet Herokuapp Testing Hub</span>
+              <span class="text-[11px] font-mono text-slate-400">https://the-internet.herokuapp.com</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <i data-lucide="x" class="w-3 h-3"></i> FAILED
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono font-medium text-slate-700">58s</td>
+            <td class="py-3 px-4 text-slate-500">16:30 Hôm qua</td>
+            <td class="py-3 px-4 text-right">
+              <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg text-xs font-semibold transition">
+                Báo cáo
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function searchHistory() {
+  const query = document.getElementById('historySearchInput').value.toLowerCase().trim();
+  const rows = document.querySelectorAll('.history-row');
+  rows.forEach(r => {
+    const text = r.getAttribute('data-search') || '';
+    if (text.includes(query)) {
+      r.style.display = '';
+    } else {
+      r.style.display = 'none';
+    }
+  });
+}
+
+function filterHistory(status) {
+  document.querySelectorAll('[id^="history-filter-"]').forEach(b => {
+    b.classList.remove('bg-indigo-600', 'text-white', 'shadow-xs');
+    b.classList.add('bg-slate-100', 'text-slate-600');
+  });
+  const btn = document.getElementById('history-filter-' + status);
+  if (btn) {
+    btn.classList.add('bg-indigo-600', 'text-white', 'shadow-xs');
+    btn.classList.remove('bg-slate-100', 'text-slate-600');
+  }
+
+  const rows = document.querySelectorAll('.history-row');
+  rows.forEach(r => {
+    if (status === 'ALL' || r.getAttribute('data-status') === status) {
+      r.style.display = '';
+    } else {
+      r.style.display = 'none';
+    }
+  });
+}
+</script>
+{% endblock %}
