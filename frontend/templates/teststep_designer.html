@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+
+{% block title %}Biên Tập Kịch Bản Kiểm Thử - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Biên Tập Kịch Bản Playwright{% endblock %}
+
+{% block content %}
+<style>
+  #stepsTable { width:100%; table-layout:fixed; }
+  #stepsTable th { white-space:nowrap !important; word-break:normal !important; overflow-wrap:normal !important; }
+  #stepsTable td { min-width:0; }
+  #stepsTable input, #stepsTable select { max-width:100%; min-width:0; }
+  #stepsTable td:first-child { white-space:nowrap !important; }
+</style>
+<div class="space-y-6">
+
+  <!-- TOP HEADER -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Biên Tập Kịch Bản Playwright</h1>
+        <span class="px-2.5 py-0.5 rounded-md font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          {% if selected_tc %}TC-{{ selected_tc.id|stringformat:"03d" }}{% else %}TC-001{% endif %}
+        </span>
+      </div>
+      <p class="text-xs text-slate-500">Tùy biến các bước hành động Playwright, selector tương tác và các kiểm tra Assertion.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-3">
+      <a href="{% url 'testcases' %}" class="px-4 py-2 bg-white text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 transition shadow-xs">
+        Quay lại
+      </a>
+      <button onclick="saveTestCase()" class="btn-gradient flex items-center gap-2 px-5 py-2 text-white text-xs font-semibold rounded-xl shadow-xs transition active:scale-95">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        <span>Lưu Kịch Bản</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CARD 1: GENERAL TEST CASE INFO -->
+  <div class="glass-card rounded-2xl p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h2 class="text-sm font-display font-bold text-slate-900 flex items-center gap-2">
+        <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+        <span>Thông Tin Chung Kịch Bản</span>
+      </h2>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-400 font-medium">Trạng thái:</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          {% if selected_tc %}{{ selected_tc.status }}{% else %}DRAFT{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <!-- Title -->
+      <div class="space-y-1.5">
+        <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">TÊN TEST CASE <span class="text-rose-500">*</span></label>
+        <input type="text" id="tc_name" 
+               value="{% if selected_tc %}{{ selected_tc.name }}{% else %}Kiểm tra quy trình đăng nhập và xác thực tài khoản{% endif %}"
+               class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
+      </div>
+
+      <!-- Code / ID -->
+      <div class="space-y-1.5">
+        <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">MÃ TEST CASE</label>
+        <input type="text" id="tc_code" readonly
+               value="{% if selected_tc %}TC-{{ selected_tc.id|stringformat:'03d' }}{% else %}TC-001{% endif %}"
+               class="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono font-bold text-indigo-700 cursor-not-allowed" />
+      </div>
+
+      <!-- Severity & Priority -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">MỨC ĐỘ (SEVERITY)</label>
+          <select id="tc_severity" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500">
+            <option value="CRITICAL" {% if selected_tc and selected_tc.severity == 'CRITICAL' %}selected{% endif %}>Critical (Nghiêm trọng)</option>
+            <option value="HIGH" {% if selected_tc and selected_tc.severity == 'HIGH' %}selected{% endif %}>High (Cao)</option>
+            <option value="MEDIUM" {% if selected_tc and selected_tc.severity == 'MEDIUM' %}selected{% endif %}>Medium (Trung bình)</option>
+            <option value="LOW" {% if selected_tc and selected_tc.severity == 'LOW' %}selected{% endif %}>Low (Thấp)</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">HÀNH ĐỘNG CỐT LÕI</label>
+          <input type="text" id="tc_action" value="{% if selected_tc %}{{ selected_tc.action }}{% else %}click{% endif %}"
+                 class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase text-indigo-700 focus:bg-white focus:border-indigo-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Project -->
+      <div class="space-y-1.5">
+        <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">DỰ ÁN MỤC TIÊU</label>
+        <input type="text" readonly
+               value="{% if selected_tc and selected_tc.project %}{{ selected_tc.project.name }} ({{ selected_tc.project.url }}){% else %}SauceDemo E-Commerce (https://www.saucedemo.com){% endif %}"
+               class="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono text-slate-600 cursor-not-allowed" />
+      </div>
+
+      <!-- Description -->
+      <div class="col-span-1 md:col-span-2 space-y-1.5">
+        <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">MÔ TẢ & MỤC TIÊU KIỂM THỬ</label>
+        <textarea id="tc_description" rows="2" 
+                  class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition">{{ selected_tc.expected|default:"Thực hiện tương tác DOM element và kiểm tra kết quả trả về khớp kỳ vọng." }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 2: PLAYWRIGHT TEST STEPS LIST -->
+  <div class="glass-card rounded-2xl p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-display font-bold text-slate-900">Danh Sách Các Bước Thực Thi (Playwright)</h2>
+          <p class="text-xs text-slate-400">Các bước thao tác trình duyệt tuần tự và điều kiện kiểm thử</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="addNewStep()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Thêm Bước Mới</span>
+      </button>
+    </div>
+
+    <!-- Steps Table -->
+    <div class="overflow-x-auto rounded-xl border border-slate-200">
+      <table class="w-full table-fixed text-left text-xs" id="stepsTable">
+        <colgroup>
+          <col style="width:7%"><col style="width:14%"><col style="width:24%"><col style="width:14%"><col style="width:15%"><col style="width:20%"><col style="width:6%">
+        </colgroup>
+        <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-3 text-center">BƯỚC</th>
+            <th class="py-3 px-3">LOẠI HÀNH ĐỘNG</th>
+            <th class="py-3 px-3">TARGET SELECTOR</th>
+            <th class="py-3 px-3">GIÁ TRỊ INPUT</th>
+            <th class="py-3 px-3">ASSERTION</th>
+            <th class="py-3 px-3">KẾT QUẢ KỲ VỌNG</th>
+            <th class="py-3 px-3 text-center">XÓA</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700" id="stepsTableBody">
+          <!-- Step 1 -->
+          <tr class="hover:bg-slate-50/60 transition">
+            <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">#01</td>
+            <td class="py-3 px-3">
+              <select class="w-full px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 font-mono font-medium outline-none">
+                <option value="goto" selected>goto (truy cập)</option>
+                <option value="click">click</option>
+                <option value="fill">fill</option>
+                <option value="hover">hover</option>
+                <option value="select_option">select_option</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" value="{{ selected_tc.project.url|default:'https://www.saucedemo.com' }}" 
+                     class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
+            </td>
+            <td class="py-3 px-3 text-slate-400 italic font-mono">-</td>
+            <td class="py-3 px-3">
+              <select class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-mono outline-none">
+                <option value="assert_url_contains" selected>assert_url_contains</option>
+                <option value="assert_visible">assert_visible</option>
+                <option value="none">none</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" value="200 OK" 
+                     class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-purple-700 outline-none focus:bg-white focus:border-indigo-500" />
+            </td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" class="p-1 text-slate-400 hover:text-rose-600 rounded transition" title="Xóa bước" onclick="deleteStep(this)">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+
+          <!-- Step 2 -->
+          <tr class="hover:bg-slate-50/60 transition">
+            <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">#02</td>
+            <td class="py-3 px-3">
+              <select class="w-full px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-700 font-mono font-medium outline-none">
+                <option value="click" {% if selected_tc.action == 'click' %}selected{% endif %}>click</option>
+                <option value="fill" {% if selected_tc.action == 'fill' %}selected{% endif %}>fill</option>
+                <option value="goto">goto</option>
+                <option value="hover">hover</option>
+                <option value="select_option">select_option</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" value="{{ selected_tc.selector|default:'#login-button' }}" 
+                     class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" value="{{ selected_tc.value|default:'' }}" placeholder="Giá trị nhập..."
+                     class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
+            </td>
+            <td class="py-3 px-3">
+              <select class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-mono outline-none">
+                <option value="assert_visible" selected>assert_visible</option>
+                <option value="assert_text_contains">assert_text_contains</option>
+                <option value="none">none</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" value="{{ selected_tc.expected|default:'Hiển thị thành công' }}" 
+                     class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-purple-700 outline-none focus:bg-white focus:border-indigo-500" />
+            </td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" class="p-1 text-slate-400 hover:text-rose-600 rounded transition" title="Xóa bước" onclick="deleteStep(this)">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PLAYWRIGHT PYTHON CODE PREVIEW -->
+  <div class="glass-card rounded-2xl p-6 space-y-3">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div class="flex items-center gap-2">
+        <i data-lucide="terminal" class="w-4 h-4 text-emerald-600"></i>
+        <h3 class="text-xs font-mono font-bold uppercase text-slate-700">Mã Tự Động Hóa Playwright Python</h3>
+      </div>
+      <span class="text-xs font-mono text-slate-400">Playwright Chromium 1.42</span>
+    </div>
+
+    <div class="p-4 bg-slate-900 rounded-xl text-slate-200 font-mono text-xs overflow-x-auto border border-slate-800">
+      <pre><code>from playwright.sync_api import sync_playwright, expect
+
+def test_scenario(page):
+    # Step 1: Mở URL mục tiêu
+    page.goto("{{ selected_tc.project.url|default:'https://www.saucedemo.com' }}")
+    expect(page).to_have_url("{{ selected_tc.project.url|default:'https://www.saucedemo.com' }}")
+
+    # Step 2: Thực hiện tương tác DOM
+    locator = page.locator("{{ selected_tc.selector|default:'#login-button' }}")
+    locator.{{ selected_tc.action|default:'click' }}()
+    expect(locator).to_be_visible()</code></pre>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let stepCount = 2;
+
+function addNewStep() {
+  stepCount++;
+  const tbody = document.getElementById('stepsTableBody');
+  const tr = document.createElement('tr');
+  tr.className = "hover:bg-slate-50/60 transition";
+  tr.innerHTML = `
+    <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">#${String(stepCount).padStart(2, '0')}</td>
+    <td class="py-3 px-3">
+      <select class="w-full px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-700 font-mono font-medium outline-none">
+        <option value="click" selected>click</option>
+        <option value="fill">fill</option>
+        <option value="goto">goto</option>
+        <option value="hover">hover</option>
+      </select>
+    </td>
+    <td class="py-3 px-3">
+      <input type="text" placeholder="e.g. #submit-button" 
+             class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
+    </td>
+    <td class="py-3 px-3">
+      <input type="text" placeholder="Giá trị nhập..." 
+             class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
+    </td>
+    <td class="py-3 px-3">
+      <select class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-mono outline-none">
+        <option value="assert_visible" selected>assert_visible</option>
+        <option value="assert_text_contains">assert_text_contains</option>
+        <option value="none">none</option>
+      </select>
+    </td>
+    <td class="py-3 px-3">
+      <input type="text" placeholder="Kết quả kỳ vọng..." 
+             class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-purple-700 outline-none focus:bg-white focus:border-indigo-500" />
+    </td>
+    <td class="py-3 px-3 text-center">
+      <button type="button" class="p-1 text-slate-400 hover:text-rose-600 rounded transition" title="Xóa bước" onclick="deleteStep(this)">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </td>
+  `;
+  tbody.appendChild(tr);
+  if (window.lucide) lucide.createIcons();
+}
+
+function deleteStep(btn) {
+  const row = btn.closest('tr');
+  const tbody = document.getElementById('stepsTableBody');
+  if (tbody.children.length <= 1) {
+    alert("Kịch bản phải có ít nhất 1 bước kiểm thử!");
+    return;
+  }
+  row.remove();
+}
+
+function saveTestCase() {
+  const name = document.getElementById('tc_name').value;
+  alert(`✅ Đã lưu kịch bản "${name}" thành công!`);
+}
+</script>
+{% endblock %}
