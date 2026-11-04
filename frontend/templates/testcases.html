@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Danh Sách Kịch Bản Kiểm Thử - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Danh Sách Test Cases{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Danh Sách Kịch Bản Kiểm Thử</h1>
+      <p class="text-xs text-slate-500 mt-1">Toàn bộ kho kịch bản kiểm thử tự động phân loại theo dự án, mức độ nghiêm
+        trọng và trạng thái.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-3">
+      <a href="{% url 'ai_generator' %}"
+        class="flex items-center gap-2 px-3.5 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-xl text-xs font-semibold transition shadow-xs">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Sinh Bằng AI</span>
+      </a>
+      <a href="{% url 'teststep_designer' %}"
+        class="flex items-center gap-2 px-4 py-2 btn-gradient rounded-xl text-xs font-semibold transition shadow-xs active:scale-95">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Tạo Test Case Mới</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- FILTER & SEARCH BAR (Vibrant Pills & Glassmorphism) -->
+  <div
+    class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/90 backdrop-blur-xl p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+    <!-- Project filter pills -->
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 text-xs custom-scrollbar">
+      <span class="shrink-0 whitespace-nowrap font-bold text-slate-400 uppercase mr-1 text-[11px] tracking-wider">Dự án:</span>
+      <a href="{% url 'testcases' %}"
+        class="px-3.5 py-1.5 rounded-xl font-bold transition whitespace-nowrap {% if not selected_project_id %}btn-gradient text-white shadow-xs{% else %}bg-slate-100 hover:bg-slate-200 text-slate-700{% endif %}">
+        Tất cả ({{ test_cases.count }})
+      </a>
+      {% for p in projects %}
+      <a href="{% url 'testcases' %}?project={{ p.id }}"
+        class="px-3.5 py-1.5 rounded-xl font-bold transition whitespace-nowrap {% if selected_project_id == p.id|stringformat:'i' %}btn-gradient text-white shadow-xs{% else %}bg-slate-100 hover:bg-slate-200 text-slate-700{% endif %}">
+        {{ p.name }} ({{ p.test_cases.count }})
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Search box -->
+    <div class="relative w-full md:w-64">
+      <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+      <input type="text" id="testCaseSearch" oninput="filterTestCasesTable()" placeholder="Tìm kịch bản, selector..."
+        class="w-full pl-9 pr-3 py-1.5 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-indigo-500 outline-none transition shadow-2xs" />
+    </div>
+  </div>
+
+  <!-- TABLE OF TEST CASES -->
+  <div class="glass-card rounded-2xl overflow-hidden">
+    <div class="overflow-x-auto">
+      <table id="testcases-table" class="w-full table-fixed text-left text-xs">
+        <colgroup><col style="width:9%"><col style="width:30%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:10%"></colgroup>
+        <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4 w-24">MÃ TC</th>
+            <th class="py-3 px-4">TÊN TEST CASE</th>
+            <th class="py-3 px-4 w-44">DỰ ÁN</th>
+            <th class="py-3 px-4 w-28">ACTION TYPE</th>
+            <th class="py-3 px-4 w-28">MỨC ĐỘ</th>
+            <th class="py-3 px-4 w-32">TRẠNG THÁI</th>
+            <th class="py-3 px-4 text-right w-36">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700" id="tcTableBody">
+          {% for tc in test_cases %}
+          <tr class="hover:bg-slate-50/60 transition group tc-row"
+            data-search="{{ tc.name|lower }} {{ tc.selector|lower }} {{ tc.action|lower }}">
+            <td class="py-3 px-4 font-mono font-semibold text-indigo-600">
+              <a href="{% url 'teststep_designer' %}?tc_id={{ tc.id }}" class="hover:underline">
+                TC-{{ tc.id|stringformat:"03d" }}
+              </a>
+            </td>
+            <td class="py-3 px-4 font-medium text-slate-900">
+              <a href="{% url 'teststep_designer' %}?tc_id={{ tc.id }}"
+                class="hover:text-indigo-600 transition font-semibold text-xs">
+                {{ tc.name }}
+              </a>
+              <span class="block text-[11px] text-slate-400 font-mono truncate max-w-md mt-0.5">{{ tc.selector }}</span>
+            </td>
+            <td class="py-3 px-4 text-slate-600 font-medium truncate">
+              {{ tc.project.name|default:"SauceDemo" }}
+            </td>
+            <td class="py-3 px-4">
+              <span
+                class="px-2 py-0.5 rounded font-mono font-semibold text-[11px] uppercase bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                {{ tc.action }}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              {% if tc.severity == 'CRITICAL' %}
+              <span
+                class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-50 text-rose-700 border border-rose-200">CRITICAL</span>
+              {% elif tc.severity == 'HIGH' %}
+              <span
+                class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-amber-50 text-amber-700 border border-amber-200">HIGH</span>
+              {% else %}
+              <span
+                class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-blue-50 text-blue-700 border border-blue-200">MEDIUM</span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-4">
+              {% if tc.status == 'PASSED' %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ACTIVE
+              </span>
+              {% elif tc.status == 'FAILED' %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> FAILED
+              </span>
+              {% else %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> DRAFT
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <div class="flex items-center justify-end gap-1.5">
+                <a href="{% url 'teststep_designer' %}?tc_id={{ tc.id }}"
+                  class="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 rounded-lg text-xs font-semibold transition">
+                  Biên tập
+                </a>
+                <a href="{% url 'delete_testcase' tc.id %}" onclick="return confirm('Xác nhận xóa test case này?')"
+                  class="p-1 text-slate-400 hover:text-rose-600 transition" title="Xóa">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
+              Chưa có kịch bản kiểm thử nào. Bấm "+ Tạo Test Case Mới" hoặc "Sinh Bằng AI" để bắt đầu!
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function filterTestCasesTable() {
+    const query = document.getElementById('testCaseSearch').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.tc-row');
+    rows.forEach(r => {
+      const text = r.getAttribute('data-search') || '';
+      if (text.includes(query)) {
+        r.style.display = '';
+      } else {
+        r.style.display = 'none';
+      }
+    });
+  }
+</script>
+{% endblock %}
