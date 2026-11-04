@@ -1,0 +1,477 @@
+{% extends 'base.html' %}
+
+{% block title %}Bảng Điều Khiển Tổng Quan - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Bảng Điều Khiển Tổng Quan{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- ==================================================================== -->
+    <!-- 1. PAGE HEADER & AI HERO BANNER                                      -->
+    <!-- ==================================================================== -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                    Bảng Điều Khiển Tổng Quan
+                </h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Live Engine
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                Theo dõi chỉ số kiểm thử tự động, tiến độ hồi quy và hiệu năng mô hình sinh kịch bản AI.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <button onclick="window.location.reload()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition active:scale-95">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Làm mới</span>
+            </button>
+            <a href="{% url 'ai_generator' %}" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold shadow-xs transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
+                <span>Sinh Kịch Bản AI</span>
+            </a>
+            <a href="{% url 'realtime_runner' %}" class="flex items-center gap-2 px-4 py-2 rounded-xl btn-gradient text-xs font-semibold shadow-xs transition active:scale-95">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
+                <span>Khởi Chạy Test Mới</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- AI HERO BANNER (Vibrant & Animated) -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 rounded-3xl p-6 md:p-7 text-white relative overflow-hidden shadow-xl border border-indigo-500/30 animate-fade-in-up">
+        <div class="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-gradient-to-br from-indigo-500/25 via-purple-500/25 to-pink-500/25 blur-2xl pointer-events-none"></div>
+        <div class="absolute right-32 top-0 w-48 h-48 rounded-full bg-cyan-500/15 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col gap-5">
+            <div class="space-y-3 max-w-none min-w-0">
+                <!-- Badges Row -->
+                <div class="dashboard-status-row flex flex-nowrap items-center gap-2 overflow-visible lg:overflow-visible pb-1">
+                    <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 backdrop-blur-md">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> Gemini 2.5 Flash Connected
+                    </span>
+                    <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 backdrop-blur-md">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Playwright Chromium Ready
+                    </span>
+                    <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-400/30 backdrop-blur-md">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-purple-400"></i> SSRF Guard Active
+                    </span>
+                </div>
+
+                <h2 class="text-xl md:text-2xl font-display font-extrabold tracking-tight text-white leading-tight">
+                    Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI
+                </h2>
+                <p class="text-xs md:text-sm text-slate-300 leading-relaxed">
+                    Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.
+                </p>
+            </div>
+
+            <!-- Quick Action Links -->
+            <div class="flex flex-wrap justify-end gap-2.5 shrink-0">
+                <a href="{% url 'realtime_runner' %}" class="px-5 py-2.5 rounded-xl btn-gradient text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95 transition">
+                    <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+                    <span>Chạy Test Real-Time</span>
+                </a>
+                <a href="{% url 'ai_generator' %}" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold flex items-center justify-center gap-2 backdrop-blur-md transition active:scale-95">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-purple-300"></i>
+                    <span>Quét DOM & Sinh AI</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 2. 4 STAT METRIC CARDS (Vibrant Gradients & Motion)                   -->
+    <!-- ==================================================================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Card 1: Tổng số dự án -->
+        <div class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between group border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/25 to-white/90 animate-fade-in-up" style="animation-delay: 80ms;">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG SỐ DỰ ÁN</span>
+                    <div class="text-3xl font-display font-extrabold text-slate-900 mt-1 counter-value" data-value="{{ total_projects|default:'04' }}">{{ total_projects|default:'04' }}</div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/30 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                    <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+                <span class="text-emerald-600 font-semibold flex items-center gap-1">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Hoạt động ổn định
+                </span>
+                <a href="{% url 'projects' %}" class="text-indigo-600 hover:underline font-bold">Chi tiết &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 2: Tổng test cases -->
+        <div class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between group border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/25 to-white/90 animate-fade-in-up" style="animation-delay: 160ms;">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TEST CASES</span>
+                    <div class="text-3xl font-display font-extrabold text-purple-700 mt-1 counter-value" data-value="{{ total_tests|default:'128' }}">{{ total_tests|default:'128' }}</div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-purple-500/30 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                    <i data-lucide="list-checks" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+                <span class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/60 text-[11px]">{{ passed_tests|default:'112' }} Active / {{ pending_tests|default:'16' }} Draft</span>
+                <a href="{% url 'testcases' %}" class="text-purple-600 hover:underline font-bold">Xem tất cả</a>
+            </div>
+        </div>
+
+        <!-- Card 3: Tỷ lệ PASS trung bình -->
+        <div class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between group border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/25 to-white/90 animate-fade-in-up" style="animation-delay: 240ms;">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ PASS TRUNG BÌNH</span>
+                    <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1 counter-value" data-value="{{ pass_rate|default:'92.4' }}%">{{ pass_rate|default:'92.4' }}%</div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+                <span class="text-emerald-700 font-semibold flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-[11px]">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Vượt mục tiêu (90%)
+                </span>
+                <span class="text-slate-400 font-mono text-[11px]">Target: 90%</span>
+            </div>
+        </div>
+
+        <!-- Card 4: Tỷ lệ AI chấp nhận -->
+        <div class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between group border-t-4 border-t-rose-500 bg-gradient-to-br from-white/95 via-rose-50/25 to-white/90 animate-fade-in-up" style="animation-delay: 320ms;">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">KỊCH BẢN ĐÃ DUYỆT</span>
+                    <div class="text-3xl font-display font-extrabold text-rose-600 mt-1 counter-value" data-value="88.5%">88.5%</div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/30 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+                <span class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-[11px]">112/128 kịch bản AI</span>
+                <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold">Kiểm duyệt</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 3. CHARTS GRID                                                       -->
+    <!-- ==================================================================== -->
+    <div class="dashboard-charts-grid grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 8 cols: Trend Execution Line Chart -->
+        <div class="lg:col-span-8 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div class="min-w-0">
+                    <h2 class="whitespace-nowrap text-base font-display font-bold text-slate-900">Xu Hướng Thực Thi & Tỷ Lệ Đạt (7 Ngày Qua)</h2>
+                    <p class="text-xs text-slate-400">Chỉ số ổn định của các phiên chạy tự động</p>
+                </div>
+                <div class="shrink-0 flex items-center gap-2 whitespace-nowrap">
+                    <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Pass: 92.4%
+                    </span>
+                    <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span> Fail: 7.6%
+                    </span>
+                </div>
+            </div>
+            
+            <div class="h-64 md:h-72 w-full relative">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Right 4 cols: Status Distribution Donut -->
+        <div class="lg:col-span-4 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="min-w-0 flex-1">
+                    <h2 class="dashboard-distribution-title text-base font-display font-bold text-slate-900 leading-snug">Phân Bổ Kịch Bản</h2>
+                    <p class="text-xs text-slate-400">Trạng thái kịch bản kiểm thử</p>
+                </div>
+                <span class="shrink-0 whitespace-nowrap text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
+                    {{ total_tests|default:'128' }} Total
+                </span>
+            </div>
+
+            <div class="h-56 relative flex items-center justify-center">
+                <canvas id="distributionDonut"></canvas>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center text-xs">
+                <div class="p-2.5 bg-emerald-50/70 rounded-xl border border-emerald-100">
+                    <span class="text-[11px] font-mono text-emerald-800 block font-medium">PASSED</span>
+                    <strong class="text-base font-bold text-emerald-700">{{ passed_tests|default:'112' }}</strong>
+                </div>
+                <div class="p-2.5 bg-rose-50/70 rounded-xl border border-rose-100">
+                    <span class="text-[11px] font-mono text-rose-800 block font-medium">FAILED</span>
+                    <strong class="text-base font-bold text-rose-700">{{ failed_tests|default:'10' }}</strong>
+                </div>
+                <div class="p-2.5 bg-slate-100/70 rounded-xl border border-slate-200">
+                    <span class="text-[11px] font-mono text-slate-600 block font-medium">PENDING</span>
+                    <strong class="text-base font-bold text-slate-700">{{ pending_tests|default:'06' }}</strong>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 4. RECENT TEST RUNS TABLE                                            -->
+    <!-- ==================================================================== -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-display font-bold text-slate-900">Các Phiên Chạy Kiểm Thử Gần Nhất</h2>
+                    <p class="text-xs text-slate-400">Kết quả thực thi tự động qua Playwright Chromium</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="{% url 'history' %}" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-indigo-600 font-semibold text-xs rounded-xl border border-slate-200 shadow-xs transition">
+                    Xem Tất Cả Lịch Sử &rarr;
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table id="recent-runs-table" class="w-full text-left text-xs">
+                <thead class="bg-slate-50/90 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200/80">
+                    <tr>
+                        <th class="py-3 px-4">MÃ PHIÊN CHẠY</th>
+                        <th class="py-3 px-4">DỰ ÁN / URL MỤC TIÊU</th>
+                        <th class="py-3 px-4">TRẠNG THÁI</th>
+                        <th class="py-3 px-4">TIẾN ĐỘ PASS</th>
+                        <th class="py-3 px-4">THỜI LƯỢNG</th>
+                        <th class="py-3 px-4">THỜI GIAN</th>
+                        <th class="py-3 px-4 text-right">THAO TÁC</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <!-- Row 1: Running -->
+                    <tr class="bg-sky-50/30 hover:bg-sky-50/60 transition">
+                        <td class="py-3.5 px-4 font-mono font-semibold text-sky-700">
+                            <a href="{% url 'realtime_runner' %}" class="hover:underline flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span>
+                                <span>#RUN-20261030-08A2</span>
+                            </a>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-slate-900 block text-xs">SauceDemo E-Commerce</span>
+                            <span class="text-[11px] font-mono text-slate-400">https://www.saucedemo.com</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                Đang chạy
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="w-[65%] h-full bg-sky-500 rounded-full"></div>
+                                </div>
+                                <span class="font-mono text-[11px] font-semibold text-sky-700">13 / 20</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">38s</td>
+                        <td class="py-3.5 px-4 text-slate-500">10:42 Hôm nay</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{% url 'realtime_runner' %}" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shadow-xs transition">
+                                Theo Dõi Live
+                            </a>
+                        </td>
+                    </tr>
+
+                    <!-- Row 2: Passed -->
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3.5 px-4 font-mono font-semibold text-indigo-700">
+                            <a href="{% url 'reports' %}" class="hover:underline">
+                                #RUN-20261030-07F1
+                            </a>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-slate-900 block text-xs">SauceDemo E-Commerce</span>
+                            <span class="text-[11px] font-mono text-slate-400">https://www.saucedemo.com</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <i data-lucide="check" class="w-3 h-3"></i> Hoàn thành
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 h-1.5 bg-emerald-100 rounded-full overflow-hidden">
+                                    <div class="w-full h-full bg-emerald-500 rounded-full"></div>
+                                </div>
+                                <span class="font-mono text-[11px] font-semibold text-emerald-700">20 / 20</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">42s</td>
+                        <td class="py-3.5 px-4 text-slate-500">08:15 Hôm nay</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                                Báo Cáo
+                            </a>
+                        </td>
+                    </tr>
+
+                    <!-- Row 3: Failed -->
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">
+                            <a href="{% url 'reports' %}" class="hover:underline">
+                                #RUN-20261029-05C3
+                            </a>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-slate-900 block text-xs">The-Internet Herokuapp</span>
+                            <span class="text-[11px] font-mono text-slate-400">https://the-internet.herokuapp.com</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                <i data-lucide="x" class="w-3 h-3"></i> Lỗi (1)
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 h-1.5 bg-rose-100 rounded-full overflow-hidden">
+                                    <div class="w-[90%] h-full bg-rose-500 rounded-full"></div>
+                                </div>
+                                <span class="font-mono text-[11px] font-semibold text-rose-700">18 / 20</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">58s</td>
+                        <td class="py-3.5 px-4 text-slate-500">16:30 Hôm qua</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition shadow-xs">
+                                Xem Lỗi
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Trend Line Chart with Rich Gradient
+    const ctxTrend = document.getElementById('trendChart').getContext('2d');
+    const gradIndigo = ctxTrend.createLinearGradient(0, 0, 0, 260);
+    gradIndigo.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
+    gradIndigo.addColorStop(0.5, 'rgba(168, 85, 247, 0.15)');
+    gradIndigo.addColorStop(1, 'rgba(99, 102, 241, 0.00)');
+
+    new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+            labels: ['24/10', '25/10', '26/10', '27/10', '28/10', '29/10', '30/10'],
+            datasets: [
+                {
+                    label: 'Pass Rate (%)',
+                    data: [86.5, 88.0, 89.2, 87.4, 91.0, 90.8, 92.4],
+                    borderColor: '#6366F1',
+                    borderWidth: 3,
+                    backgroundColor: gradIndigo,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: '#6366F1',
+                    pointBorderWidth: 2.5,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointHoverBackgroundColor: '#6366F1',
+                    pointHoverBorderColor: '#FFFFFF',
+                },
+                {
+                    label: 'Số Lượng Test Chạy',
+                    data: [95, 102, 110, 105, 120, 118, 128],
+                    borderColor: '#06B6D4',
+                    borderWidth: 2.5,
+                    borderDash: [5, 5],
+                    backgroundColor: 'transparent',
+                    tension: 0.4,
+                    pointBackgroundColor: '#06B6D4',
+                    pointRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        font: { family: 'Inter', size: 12 },
+                        color: '#475569',
+                        usePointStyle: true,
+                        boxWidth: 8,
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    min: 75,
+                    max: 135,
+                    grid: { color: '#F1F5F9' },
+                    ticks: { font: { family: 'JetBrains Mono', size: 11 }, color: '#94A3B8' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { family: 'Inter', size: 12 }, color: '#64748B' }
+                }
+            }
+        }
+    });
+
+    // Distribution Donut Chart
+    const ctxDonut = document.getElementById('distributionDonut').getContext('2d');
+    const passedVal = Number('{{ passed_tests|default:112 }}') || 112;
+    const failedVal = Number('{{ failed_tests|default:10 }}') || 10;
+    const pendingVal = Number('{{ pending_tests|default:6 }}') || 6;
+
+    new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: {
+            labels: ['Passed', 'Failed', 'Pending'],
+            datasets: [{
+                data: [passedVal, failedVal, pendingVal],
+                backgroundColor: ['#10B981', '#F43F5E', '#8B5CF6'],
+                borderWidth: 3,
+                borderColor: '#FFFFFF',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+</script>
+{% endblock %}
