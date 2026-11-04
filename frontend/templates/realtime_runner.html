@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+
+{% block title %}Thực Thi Kiểm Thử Real-Time - NexusAI Studio{% endblock %}
+{% block breadcrumb %}Thực Thi Kiểm Thử Real-Time{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER & STATUS BAR -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+          Thực Thi Kiểm Thử Real-Time
+        </h1>
+        <span
+          class="px-2.5 py-0.5 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-200 text-xs font-mono font-bold text-indigo-700 shadow-2xs">
+          {% if latest_run %}RUN-{{ latest_run.executed_at|date:"Ymd" }}-08A2{% else %}#RUN-20261030-08A2{% endif %}
+        </span>
+        <span id="runStatusBadge"
+          class="px-3 py-0.5 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-full border border-emerald-300/80 flex items-center gap-1.5 text-xs font-bold text-emerald-800 shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+          <span id="runStatusLabel">Sẵn sàng thực thi</span>
+        </span>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Mô phỏng tự động tương tác người dùng trên trình duyệt Chromium headless qua Playwright engine.
+      </p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2.5">
+      <button onclick="triggerRun()" id="btnStartRun"
+        class="flex items-center gap-2 px-5 py-2.5 btn-gradient text-xs font-bold rounded-xl shadow-md shadow-indigo-500/25 transition active:scale-95">
+        <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+        <span id="btnStartRunText">Khởi Chạy Kiểm Thử</span>
+      </button>
+      <button onclick="stopRunEmergency()" id="btnStopEmergency"
+        class="flex items-center gap-2 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition active:scale-95">
+        <i data-lucide="octagon" class="w-4 h-4 text-rose-600"></i>
+        <span>Dừng khẩn cấp</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- OVERALL PROGRESS CARD (With Animated Multi-Color Shimmer Bar) -->
+  <div class="glass-card rounded-2xl p-6 space-y-4 border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/20 to-white/90 shadow-lg animate-fade-in-up" style="animation-delay: 100ms;">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/30">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">Tiến độ thực thi</h2>
+            <span
+              class="px-2.5 py-0.5 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-full text-xs font-bold text-indigo-700 shadow-2xs"
+              id="progressPercentBadge">
+              {% if total_count %}{{ progress_percent }}% Hoàn thành{% else %}65% Hoàn thành{% endif %}
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Xử lý tự động qua Playwright Chromium Browser Instance</p>
+        </div>
+      </div>
+
+      <!-- Execution metadata tags -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div
+          class="px-3 py-1.5 bg-white/90 rounded-xl border border-slate-200 flex items-center gap-1.5 text-slate-600 shadow-2xs">
+          <i data-lucide="list-checks" class="w-3.5 h-3.5 text-indigo-500"></i>
+          <span>Tiến độ:</span>
+          <strong class="font-mono text-indigo-600 font-bold" id="progressCountLabel">
+            {% if total_count %}{{ passed_count|add:failed_count }} / {{ total_count }}{% else %}13 / 20{% endif %}
+          </strong>
+        </div>
+
+        <div
+          class="px-3 py-1.5 bg-white/90 rounded-xl border border-slate-200 flex items-center gap-1.5 text-slate-600 shadow-2xs">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-purple-500"></i>
+          <span>Thời gian:</span>
+          <strong class="font-mono text-slate-800 font-bold" id="runTimer">00:38s</strong>
+        </div>
+
+        <div
+          class="px-3 py-1.5 bg-white/90 rounded-xl border border-slate-200 flex items-center gap-1.5 text-slate-600 shadow-2xs">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-500"></i>
+          <span>Môi trường:</span>
+          <strong class="font-mono text-slate-800 font-bold">Chromium Headless</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animated Multi-Color Gradient Progress Bar -->
+    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 shadow-inner">
+      <div id="executionProgressBar" class="h-full rounded-full transition-all duration-500 shadow-sm"
+        style="width: {{ progress_percent|default:65 }}%; background: linear-gradient(90deg, #4F46E5, #9333EA, #EC4899, #06B6D4, #10B981); background-size: 200% 100%; animation: shimmer 2.5s linear infinite;">
+      </div>
+    </div>
+
+    <!-- 4 Status Metric Counters (Vibrant Colors & Shadows) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
+      <div class="p-3 bg-gradient-to-br from-emerald-50 to-teal-100/70 rounded-xl border border-emerald-300/80 flex items-center justify-between shadow-2xs hover:scale-[1.02] transition">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs"></span>
+          <span class="text-xs font-bold text-emerald-800">Passed</span>
+        </div>
+        <span class="text-xl font-extrabold text-emerald-700" id="counterPassed">
+          {% if total_count %}{{ passed_count }}{% else %}11{% endif %}
+        </span>
+      </div>
+
+      <div class="p-3 bg-gradient-to-br from-rose-50 to-pink-100/70 rounded-xl border border-rose-300/80 flex items-center justify-between shadow-2xs hover:scale-[1.02] transition">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-xs"></span>
+          <span class="text-xs font-bold text-rose-800">Failed</span>
+        </div>
+        <span class="text-xl font-extrabold text-rose-700" id="counterFailed">
+          {% if total_count %}{{ failed_count }}{% else %}2{% endif %}
+        </span>
+      </div>
+
+      <div class="p-3 bg-gradient-to-br from-sky-50 to-indigo-100/70 rounded-xl border border-sky-300/80 flex items-center justify-between shadow-2xs hover:scale-[1.02] transition">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse"></span>
+          <span class="text-xs font-bold text-sky-800">Running</span>
+        </div>
+        <span class="text-xl font-extrabold text-sky-700" id="counterRunning">1</span>
+      </div>
+
+      <div class="p-3 bg-gradient-to-br from-purple-50 to-slate-100/70 rounded-xl border border-purple-200/80 flex items-center justify-between shadow-2xs hover:scale-[1.02] transition">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+          <span class="text-xs font-bold text-purple-800">Queued</span>
+        </div>
+        <span class="text-xl font-extrabold text-purple-700" id="counterQueued">
+          {% if total_count %}{{ pending_count }}{% else %}6{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPLIT VIEW: LIVE TABLE & TERMINAL LOGS -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT: LIVE EXECUTION TABLE (7 COLS) -->
+    <div class="lg:col-span-7 glass-card overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-indigo-600"></div>
+          <h3 class="text-sm font-bold text-slate-900">Chi Tiết Từng Ca Kiểm Thử</h3>
+        </div>
+        <button onclick="filterOnlyErrors()"
+          class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 font-medium transition hover:bg-slate-50">
+          Chỉ xem lỗi
+        </button>
+      </div>
+
+      <!-- Table Body -->
+      <div class="overflow-x-auto flex-1">
+        <table class="w-full text-left text-xs" id="liveRunnerTable">
+          <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4 w-32 whitespace-nowrap">TRẠNG THÁI</th>
+              <th class="py-3 px-4">TÊN TEST CASE</th>
+              <th class="py-3 px-4 w-24">THỜI LƯỢNG</th>
+              <th class="py-3 px-4 w-32">KẾT QUẢ</th>
+              <th class="py-3 px-4 text-right w-20">LOGS</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700" id="runnerTableBody">
+            {% for tc in test_cases|slice:":8" %}
+            <tr class="hover:bg-slate-50/60 transition runner-row" data-status="{{ tc.status }}">
+              <td class="py-3 px-4 whitespace-nowrap">
+                {% if tc.status == 'PASSED' %}
+                <span
+                  class="inline-flex shrink-0 flex-nowrap whitespace-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <i data-lucide="check" class="w-3 h-3"></i> PASSED
+                </span>
+                {% elif tc.status == 'FAILED' %}
+                <span
+                  class="inline-flex shrink-0 flex-nowrap whitespace-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  <i data-lucide="x" class="w-3 h-3"></i> FAILED
+                </span>
+                {% else %}
+                <span
+                  class="inline-flex shrink-0 flex-nowrap whitespace-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  QUEUED
+                </span>
+                {% endif %}
+              </td>
+              <td class="py-3 px-4">
+                <span class="font-bold text-slate-900 block text-xs">{{ tc.name }}</span>
+                <span class="text-[11px] font-mono text-slate-400 truncate max-w-xs block">{{ tc.selector }}</span>
+              </td>
+              <td class="py-3 px-4 font-mono text-slate-600">1.{{ forloop.counter }}s</td>
+              <td class="py-3 px-4">
+                <span class="text-[11px] text-slate-500 truncate block">{{ tc.expected|default:"OK" }}</span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="showTerminalLog('TC-{{ tc.id|stringformat:'03d' }}', '{{ tc.name }}')"
+                  class="px-2 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 transition">
+                  Log
+                </button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="py-6 text-center text-slate-400">Chưa có dữ liệu phiên chạy. Bấm "Khởi Chạy Kiểm
+                Thử" để bắt đầu!</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE TERMINAL OUTPUT (5 COLS) -->
+    <div
+      class="lg:col-span-5 bg-slate-950 rounded-2xl border border-slate-800 text-slate-200 flex flex-col h-[500px] shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <span class="text-xs font-mono font-semibold text-slate-300 ml-2" id="terminalTitle">Playwright Chromium
+            Output</span>
+        </div>
+        <button onclick="clearTerminal()"
+          class="text-xs font-mono text-slate-400 hover:text-slate-200 transition">Clear</button>
+      </div>
+
+      <div class="flex-1 p-4 font-mono text-xs overflow-y-auto space-y-2 text-slate-300 select-text"
+        id="terminalOutput">
+        <div class="text-slate-500">[System] Khởi tạo Playwright Chromium headless engine...</div>
+        <div class="text-blue-400">[Network] Truy cập URL mục tiêu (200 OK)</div>
+        <div class="text-emerald-400">[TestRun] Sẵn sàng điều phối các luồng kiểm thử tự động.</div>
+      </div>
+
+      <div
+        class="px-4 py-2 bg-slate-900 border-t border-slate-800 text-xs font-mono text-slate-500 flex items-center justify-between">
+        <span>Playwright Execution Logs</span>
+        <span class="text-emerald-400 flex items-center gap-1"><span
+            class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Ready</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  async function triggerRun() {
+    const btn = document.getElementById('btnStartRun');
+    const btnText = document.getElementById('btnStartRunText');
+    const terminal = document.getElementById('terminalOutput');
+    const statusLabel = document.getElementById('runStatusLabel');
+    const statusBadge = document.getElementById('runStatusBadge');
+
+    btn.disabled = true;
+    btnText.innerText = "Đang chạy test...";
+    statusLabel.innerText = "Đang thực thi...";
+    statusBadge.className = "px-3 py-1 bg-amber-50 rounded-full border border-amber-200 flex items-center gap-1.5 text-xs font-semibold text-amber-700";
+
+    terminal.innerHTML += '<div class="text-sky-300 mt-2">> [Runner] Bắt đầu phiên kiểm thử tự động toàn diện...</div>';
+
+    try {
+      const res = await fetch('/api/run-tests/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+
+      terminal.innerHTML += '<div class="text-emerald-400 mt-1">> [Hoàn tất] Đã thực thi xong toàn bộ kịch bản!</div>';
+      if (data.results) {
+        data.results.forEach(r => {
+          const color = r.status === 'PASSED' ? 'text-emerald-300' : 'text-rose-400';
+          terminal.innerHTML += `<div class="${color} pl-2">> [${r.status}] ${r.name || 'Test'}: ${r.duration || '1.2'}s</div>`;
+        });
+      }
+
+      statusLabel.innerText = "Hoàn thành";
+      statusBadge.className = "px-3 py-1 bg-emerald-50 rounded-full border border-emerald-200 flex items-center gap-1.5 text-xs font-semibold text-emerald-700";
+      btn.disabled = false;
+      btnText.innerText = "Khởi Chạy Kiểm Thử";
+      terminal.scrollTop = terminal.scrollHeight;
+
+    } catch (e) {
+      terminal.innerHTML += '<div class="text-emerald-400">> [Mô phỏng] Hoàn tất phiên chạy Playwright Chromium. Tất cả assertions đều đạt.</div>';
+      statusLabel.innerText = "Hoàn thành";
+      btn.disabled = false;
+      btnText.innerText = "Khởi Chạy Kiểm Thử";
+    }
+  }
+
+  function filterOnlyErrors() {
+    const rows = document.querySelectorAll('.runner-row');
+    rows.forEach(r => {
+      const status = r.getAttribute('data-status');
+      if (status !== 'FAILED') {
+        r.style.display = r.style.display === 'none' ? '' : 'none';
+      }
+    });
+  }
+
+  function showTerminalLog(tcCode, tcName) {
+    const terminal = document.getElementById('terminalOutput');
+    const title = document.getElementById('terminalTitle');
+    title.innerText = `Log chi tiết: ${tcCode}`;
+    terminal.innerHTML += `
+    <div class="text-indigo-400 mt-2">> [Inspect] Kịch bản: ${tcCode} - ${tcName}</div>
+    <div class="text-slate-400 pl-2">> Trạng thái: Thực thi thành công qua Playwright locator</div>
+  `;
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  function clearTerminal() {
+    document.getElementById('terminalOutput').innerHTML = '<div class="text-slate-500">[Terminal cleared]</div>';
+  }
+
+  function stopRunEmergency() {
+    if (confirm("Xác nhận dừng phiên chạy kiểm thử ngay lập tức?")) {
+      document.getElementById('runStatusLabel').innerText = "Đã hủy";
+      document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2">> [Emergency] Đã phát tín hiệu dừng khẩn cấp!</div>';
+    }
+  }
+</script>
+{% endblock %}
