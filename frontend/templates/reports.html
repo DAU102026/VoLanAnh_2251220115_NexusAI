@@ -1,192 +1,357 @@
 {% extends 'base.html' %}
 
-{% block title %}Báo Cáo Chi Tiết Phiên Chạy - NexusAI Studio{% endblock %}
+{% block title %}Báo Cáo Chi Tiết Phiên Chạy - NexusAI{% endblock %}
 {% block breadcrumb %}Báo Cáo Chi Tiết{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
 
   <!-- TOP HEADER -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
     <div class="space-y-1">
       <div class="flex items-center gap-2.5 flex-wrap">
-        <h1 class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+        <h1 style="font-size: 25px !important; line-height: 1.25 !important;" class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
           Báo Cáo Chi Tiết Phiên Chạy
         </h1>
-        <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-          #RUN-20261030-08A2
+        <span id="reportHeaderBadge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
+          #RUN-20261104-001
         </span>
       </div>
-      <p class="text-xs text-slate-500">Kết quả thực thi tự động qua Playwright Chromium Browser Engine.</p>
+      <p class="text-xs text-slate-500" id="reportHeaderSub">Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.</p>
     </div>
 
     <!-- Actions -->
-    <div class="flex items-center gap-2.5">
+    <div class="flex items-center gap-2.5 shrink-0 flex-nowrap">
+      <!-- View Mode Switch: Có dữ liệu / Rỗng (Thiết kế Segmented Control chuẩn UI/UX) -->
+      <div class="inline-flex items-center p-1 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs">
+        <button type="button" onclick="setReportViewMode(false)" id="btnRepModeData"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Báo cáo</span>
+        </button>
+        <button type="button" onclick="setReportViewMode(true)" id="btnRepModeEmpty"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
+          <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+          <span>Rỗng</span>
+        </button>
+      </div>
+
       <button onclick="navigator.clipboard.writeText(window.location.href); alert('Đã sao chép liên kết báo cáo!');" 
-              class="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition">
+              class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition active:scale-95 whitespace-nowrap">
         <i data-lucide="share-2" class="w-4 h-4 text-slate-500"></i>
         <span>Chia sẻ</span>
       </button>
-      <button onclick="window.print()" class="btn-gradient flex items-center gap-1.5 px-4 py-2 text-white text-xs font-semibold rounded-xl shadow-xs transition active:scale-95">
+      <button onclick="window.print()" class="btn-gradient flex items-center gap-1.5 px-3.5 py-2 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-500/20 transition active:scale-95 whitespace-nowrap">
         <i data-lucide="download" class="w-4 h-4"></i>
         <span>Xuất Báo Cáo</span>
       </button>
     </div>
   </div>
 
-  <!-- EXECUTIVE TIME METRICS (3 HORIZONTAL CARDS) -->
-  <div class="glass-card rounded-2xl p-5">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-          <i data-lucide="calendar" class="w-5 h-5"></i>
+  <!-- CONTAINER 1: REPORT DATA CONTENT (Khi có báo cáo) -->
+  <div id="reportDataContainer" class="space-y-6">
+    <!-- EXECUTIVE TIME METRICS (3 CARDS) -->
+    <div class="glass-card rounded-2xl p-5 border border-slate-200">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-0.5">
+            <span class="text-xs font-medium text-slate-400">Thời gian bắt đầu</span>
+            <div class="text-xl font-bold text-slate-900 font-mono">14:20:10</div>
+            <span class="text-[11px] font-mono text-slate-500">04 Tháng 11, 2026</span>
+          </div>
         </div>
-        <div class="space-y-0.5">
-          <span class="text-xs font-medium text-slate-400">Thời gian bắt đầu</span>
-          <div class="text-xl font-bold text-slate-900 font-mono">10:42:15</div>
-          <span class="text-[11px] font-mono text-slate-500">30 Tháng 10, 2026</span>
+
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-0.5">
+            <span class="text-xs font-medium text-slate-400">Thời gian hoàn thành</span>
+            <div class="text-xl font-bold text-slate-900 font-mono">14:20:52</div>
+            <span class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Trạng thái: COMPLETED
+            </span>
+          </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="timer" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-0.5">
+            <span class="text-xs font-medium text-slate-400">Tổng thời lượng thực thi</span>
+            <div class="text-xl font-bold text-slate-900 font-mono">42.0 giây</div>
+            <span class="text-[11px] font-semibold text-emerald-600">Playwright Chromium (Python Worker)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 SUMMARY KPI CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card rounded-2xl p-5 space-y-2 border border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TEST CASES</span>
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="list-ordered" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="text-3xl font-display font-bold text-slate-900">18</div>
+        <span class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% (18/18 kịch bản ACTIVE đã chạy)
+        </span>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-2 border border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ ĐẠT (PASS RATE)</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="text-3xl font-display font-bold text-emerald-600">92.4%</div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full bg-emerald-500 rounded-full" style="width: 92.4%"></div>
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-          <i data-lucide="check-circle" class="w-5 h-5"></i>
+      <div class="glass-card rounded-2xl p-5 space-y-2 border border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">KỊCH BẢN THÀNH CÔNG</span>
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </div>
         </div>
-        <div class="space-y-0.5">
-          <span class="text-xs font-medium text-slate-400">Thời gian hoàn thành</span>
-          <div class="text-xl font-bold text-slate-900 font-mono">10:42:40</div>
-          <span class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hoàn tất phiên chạy
+        <div class="text-3xl font-display font-bold text-indigo-600">17</div>
+        <span class="text-xs text-slate-500">Hỗ trợ đầy đủ bộ 8 assertions</span>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-2 border-rose-200 bg-rose-50/20">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-800">KỊCH BẢN PHÁT HIỆN LỖI</span>
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="text-3xl font-display font-bold text-rose-600">1</div>
+        <span class="text-xs text-rose-600 font-semibold flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Timeout phần tử (&gt;10 giây)
+        </span>
+      </div>
+    </div>
+
+    <!-- DEFECT DETAILS / STEP LOGS (Trích xuất từ failed_step_number và step_results_log trong CSDL) -->
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="font-display font-bold text-slate-900">Chi Tiết Lỗi Kiểm Thử (Theo Từng Bước - TestStep)</h2>
+            <p class="text-xs text-slate-500">Kịch bản TC-001: Đăng nhập</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 font-mono text-xs font-semibold">
+            failed_step_number: 3
           </span>
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-3.5">
-        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <i data-lucide="timer" class="w-5 h-5"></i>
-        </div>
-        <div class="space-y-0.5">
-          <span class="text-xs font-medium text-slate-400">Tổng thời lượng</span>
-          <div class="text-xl font-bold text-slate-900 font-mono">{{ avg_duration|default:"24.5" }}s</div>
-          <span class="text-[11px] font-semibold text-emerald-600">Playwright Chromium Headless</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4 SUMMARY KPI CARDS -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <div class="glass-card rounded-2xl p-5 space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TEST CASES</span>
-        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-          <i data-lucide="list-ordered" class="w-4 h-4"></i>
-        </div>
-      </div>
-      <div class="text-3xl font-display font-bold text-slate-900 counter-value" data-value="{{ total_tests|default:'128' }}">{{ total_tests|default:'128' }}</div>
-      <span class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% kịch bản đã thực thi
-      </span>
-    </div>
-
-    <div class="glass-card rounded-2xl p-5 space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ PASS RATE</span>
-        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-          <i data-lucide="check" class="w-4 h-4"></i>
-        </div>
-      </div>
-      <div class="text-3xl font-display font-bold text-emerald-600 counter-value" data-value="{{ pass_rate|default:'92.4' }}%">{{ pass_rate|default:'92.4' }}%</div>
-      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-        <div class="h-full bg-emerald-500 rounded-full" style="width: {{ pass_rate|default:'92.4' }}%"></div>
-      </div>
-    </div>
-
-    <div class="glass-card rounded-2xl p-5 space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TEST PASSED</span>
-        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-        </div>
-      </div>
-      <div class="text-3xl font-display font-bold text-indigo-600 counter-value" data-value="{{ passed|default:'118' }}">{{ passed|default:'118' }}</div>
-      <span class="text-xs text-slate-400">Khớp hoàn toàn Assertions</span>
-    </div>
-
-    <div class="glass-card rounded-2xl p-5 space-y-2 border-rose-200 bg-rose-50/20">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-rose-800">LỖI NGOẠI LỆ</span>
-        <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
-          <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-        </div>
-      </div>
-      <div class="text-3xl font-display font-bold text-rose-600">{{ failed|default:'1' }}</div>
-      <span class="text-xs text-rose-600 font-semibold flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Timeout selector tương tác
-      </span>
-    </div>
-  </div>
-
-  <!-- DEFECT DETAILS / STEP LOGS -->
-  <div class="glass-card rounded-2xl overflow-hidden">
-    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
-      <h2 class="text-sm font-display font-bold text-slate-900 flex items-center gap-2">
-        <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
-        <span>Nhật Ký Từng Bước Kiểm Thử Trong Phiên Chạy</span>
-      </h2>
-      <span class="text-xs font-mono text-slate-500">Chromium Headless 122.0</span>
-    </div>
-
-    <div class="divide-y divide-slate-100 text-xs">
-      <div class="p-4 hover:bg-slate-50/60 transition flex items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+      <div class="p-6 space-y-4">
+        <!-- 3 Bước thực thi tuần tự của Test Case -->
+        <div class="space-y-3 text-xs">
+          <!-- Step 1 -->
+          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">1</span>
+              <div class="space-y-1 min-w-0">
+                <div class="font-bold text-slate-900 text-xs">Hành động: navigate &rarr; URL: https://www.saucedemo.com/inventory.html</div>
+                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_url_contains ("/inventory.html")</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.4s)</span>
           </div>
-          <div>
-            <h3 class="font-semibold text-slate-900 text-xs">Step #01 - Mở trang web mục tiêu</h3>
-            <p class="font-mono text-slate-500 mt-0.5 text-[11px]">page.goto('https://www.saucedemo.com') - 410ms</p>
+
+          <!-- Step 2 -->
+          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">2</span>
+              <div class="space-y-1 min-w-0">
+                <div class="font-bold text-slate-900 text-xs">Hành động: click &rarr; Target: [data-testid="add-to-cart-sauce-labs-backpack"]</div>
+                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: none</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.2s)</span>
+          </div>
+
+          <!-- Step 3 (LỖI) -->
+          <div class="p-3.5 bg-rose-50 rounded-xl border border-rose-200 flex items-center justify-between transition hover:shadow-2xs">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">3</span>
+              <div class="space-y-1 min-w-0">
+                <div class="font-bold text-rose-900 text-xs">Hành động: wait_for_selector &rarr; Target: span.shopping_cart_badge</div>
+                <div class="text-rose-600 text-[11px] font-mono leading-normal">assertion: assert_text_equals ("1") &bull; Lỗi: Quá thời gian chờ 10 giây</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">FAILED (10.0s)</span>
           </div>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
-          PASSED
-        </span>
-      </div>
 
-      <div class="p-4 hover:bg-slate-50/60 transition flex items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-            <i data-lucide="check" class="w-3.5 h-3.5"></i>
-          </div>
-          <div>
-            <h3 class="font-semibold text-slate-900 text-xs">Step #02 - Nhập thông tin xác thực</h3>
-            <p class="font-mono text-slate-500 mt-0.5 text-[11px]">locator('#user-name').fill('standard_user') - 180ms</p>
-          </div>
+        <!-- Chi tiết thông điệp lỗi lưu trong CSDL -->
+        <div class="mt-4 p-4 bg-slate-900 rounded-xl text-rose-400 font-mono text-xs space-y-1.5 overflow-x-auto border border-slate-800 shadow-sm">
+          <div class="text-slate-400 font-semibold">[error_message trích xuất từ CSDL]:</div>
+          <div>Timeout 10000ms exceeded while waiting for selector "span.shopping_cart_badge". Phần tử không xuất hiện trên DOM sau thao tác click.</div>
+          <div class="text-slate-500 pt-1 text-[10.5px] font-sans">[step_results_log]: Worker Python Playwright đã tự động chụp ảnh màn hình lỗi tại thời điểm sụp đổ kịch bản.</div>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
-          PASSED
-        </span>
-      </div>
 
-      <div class="p-4 bg-rose-50/30 border-l-4 border-l-rose-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-6 h-6 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-          </div>
-          <div>
-            <h3 class="font-semibold text-rose-950 text-xs">Step #03 - Chờ hiển thị badge giỏ hàng</h3>
-            <p class="font-mono text-rose-700 mt-0.5 text-[11px]">expect(page.locator('.shopping_cart_badge')).to_be_visible() - Timeout 5000ms</p>
-            <div class="p-2.5 bg-white/90 rounded-lg border border-rose-200 font-mono text-[11px] text-rose-800 mt-2">
-              Error: Timeout 5000ms exceeded while waiting for selector ".shopping_cart_badge". Phần tử không xuất hiện trong DOM sau khi click.
+        <!-- Thumbnail ảnh chụp lỗi -->
+        <div class="flex items-center gap-3 pt-1">
+          <div class="relative group cursor-pointer" onclick="openScreenshotModal()">
+            <img src="/static/media/screenshots/defect_tc_001_playwright_failure.png" onerror="this.src='https://placehold.co/400x250/1e293b/white?text=Failure+Screenshot+(Playwright)'"
+              alt="Ảnh chụp màn hình lỗi Playwright" class="w-44 h-24 object-cover rounded-lg border border-rose-300 shadow-xs group-hover:scale-102 transition">
+            <div class="absolute inset-0 bg-slate-950/40 rounded-lg flex items-center justify-center text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition">
+              <i data-lucide="maximize-2" class="w-4 h-4 mr-1"></i> Bấm để phóng to
             </div>
           </div>
+          <div class="text-xs space-y-1">
+            <span class="font-bold text-slate-800 block">Ảnh chụp lỗi tại Bước 3 (Failure Screenshot)</span>
+            <span class="text-slate-500 block text-[11px]">Được lưu trữ tự động trong CSDL và thư mục media/screenshots phục vụ đối soát.</span>
+            <button type="button" onclick="openScreenshotModal()" class="text-indigo-600 font-bold hover:underline text-[11px]">
+              Xem ảnh kích thước đầy đủ &rarr;
+            </button>
+          </div>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-rose-100 text-rose-800 border border-rose-300 shrink-0">
-          FAILED
-        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINER 2: REPORT EMPTY STATE -->
+  <div id="reportEmptyContainer" class="hidden glass-card rounded-3xl p-16 text-center border border-slate-200 bg-white">
+    <div class="max-w-xl mx-auto space-y-4">
+      <div class="w-20 h-20 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner border border-indigo-100">
+        <i data-lucide="file-question" class="w-10 h-10"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h3 class="font-display font-extrabold text-lg text-slate-900">Chưa Có Báo Cáo Kiểm Thử Nào</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Không tìm thấy dữ liệu kết quả kiểm thử nào. Bạn cần khởi chạy ít nhất một phiên TestRun để hệ thống tự động ghi nhận tỷ lệ Pass/Fail, thời lượng thực thi và ảnh chụp màn hình đối soát.
+        </p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-3 flex-nowrap">
+        <a href="{% url 'realtime_runner' %}" class="whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl btn-gradient text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-2">
+          <i data-lucide="play" class="w-4 h-4 fill-white shrink-0"></i>
+          <span class="whitespace-nowrap">Khởi Chạy Test Mới</span>
+        </a>
+        <a href="{% url 'history' %}" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
+          <span class="whitespace-nowrap">Xem Lịch Sử Phiên Chạy</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PHÓNG TO ẢNH CHỤP MÀN HÌNH LỖI (Defect Screenshot Modal) -->
+  <div id="modalScreenshot" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full bg-white rounded-2xl shadow-2xl border border-slate-300 overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="image" class="w-5 h-5 text-rose-600"></i>
+          <div>
+            <h3 class="font-bold text-sm text-slate-900">Ảnh Chụp Màn Hình Khi Lỗi (Failure Screenshot)</h3>
+            <p class="text-[11px] text-slate-500">Kịch bản TC-001: Đăng nhập | Bước #3: wait_for_selector (Quá thời gian chờ 10 giây)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeScreenshotModal()" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-900 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="enlargedScreenshot" src="/static/media/screenshots/defect_tc_001_playwright_failure.png" 
+          onerror="this.src='https://placehold.co/900x550/1e293b/white?text=Screenshot+Loi+Playwright+-+Timeout+10s+span.shopping_cart_badge'"
+          alt="Ảnh lỗi phóng to" class="max-w-full h-auto rounded-lg shadow-lg border border-slate-700">
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+        <span>URL mục tiêu: https://www.saucedemo.com/inventory.html</span>
+        <button type="button" onclick="closeScreenshotModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-semibold text-xs hover:bg-slate-900 transition">
+          Đóng
+        </button>
       </div>
     </div>
   </div>
 
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let isReportEmpty = false;
+
+  function setReportViewMode(isEmpty) {
+    isReportEmpty = isEmpty;
+    const dataContainer = document.getElementById('reportDataContainer');
+    const emptyContainer = document.getElementById('reportEmptyContainer');
+    const headerBadge = document.getElementById('reportHeaderBadge');
+    const headerSub = document.getElementById('reportHeaderSub');
+
+    const btnData = document.getElementById('btnRepModeData');
+    const btnEmpty = document.getElementById('btnRepModeEmpty');
+
+    if (isEmpty) {
+      if (btnEmpty && btnData) {
+        btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+        btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+      }
+      dataContainer.classList.add('hidden');
+      emptyContainer.classList.remove('hidden');
+      headerBadge.textContent = 'Chưa Chọn Phiên Chạy';
+      headerBadge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200';
+      headerSub.textContent = 'Hệ thống chưa ghi nhận dữ liệu báo cáo nào cho phiên kiểm thử này.';
+    } else {
+      if (btnEmpty && btnData) {
+        btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+        btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+      }
+      dataContainer.classList.remove('hidden');
+      emptyContainer.classList.add('hidden');
+      headerBadge.textContent = '#RUN-20261104-001';
+      headerBadge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs';
+      headerSub.textContent = 'Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.';
+    }
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function toggleReportEmptyState() {
+    setReportViewMode(!isReportEmpty);
+  }
+
+  // Tự động kiểm tra tham số URL ?empty=1 hoặc phím tắt Alt+E
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('empty') === '1' || params.get('empty') === 'true') {
+      setReportViewMode(true);
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey && (e.key === 'e' || e.key === 'E')) {
+      toggleReportEmptyState();
+    }
+  });
+
+  function openScreenshotModal() {
+    document.getElementById('modalScreenshot').classList.remove('hidden');
+  }
+
+  function closeScreenshotModal() {
+    document.getElementById('modalScreenshot').classList.add('hidden');
+  }
+</script>
 {% endblock %}
