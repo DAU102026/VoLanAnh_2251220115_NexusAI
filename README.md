@@ -624,23 +624,39 @@ Windows PowerShell:
 
 ### 12.5. Cấu hình môi trường
 
-Tạo file .env ở thư mục gốc:
+Hệ thống sử dụng file `.env` để quản lý biến môi trường. Vì lý do bảo mật, file `.env` thật (chứa API key và mật khẩu cơ sở dữ liệu) được đưa vào `.gitignore` và tuyệt đối không lưu trữ trên repository.
 
-    SECRET_KEY=your-django-secret-key
-    DEBUG=True
+Người cài đặt tạo file `.env` tại thư mục gốc dựa trên file mẫu `.env.example`:
 
-    DB_NAME=nexusai
-    DB_USER=nexusai_user
-    DB_PASSWORD=your-password
-    DB_HOST=127.0.0.1
-    DB_PORT=3306
+```bash
+# Trên Windows PowerShell:
+Copy-Item .env.example .env
 
-    GEMINI_API_KEY=your-gemini-api-key
-    GEMINI_MODEL=gemini-2.5-flash
+# Trên Linux / macOS:
+cp .env.example .env
+```
 
-    SSRF_ALLOWED_HOSTS=localhost,127.0.0.1,saucedemo.com,the-internet.herokuapp.com,demoqa.com
+Nội dung cấu hình mẫu trong `.env.example`:
 
-Không commit file .env lên repository.
+```ini
+# Django Secret Key (sinh ngẫu nhiên hoặc dùng lệnh get_random_secret_key)
+SECRET_KEY=your-django-secret-key
+DEBUG=True
+
+# Cấu hình CSDL MySQL
+DB_NAME=nexusai
+DB_USER=nexusai_user
+DB_PASSWORD=your-password
+DB_HOST=127.0.0.1
+DB_PORT=3306
+
+# Google Gemini API (dùng mô hình Gemini 2.5 Flash)
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-2.5-flash
+
+# SSRF Whitelist (chặn tuyệt đối loopback localhost/127.0.0.1 theo chuẩn an ninh NFR-8)
+SSRF_ALLOWED_HOSTS=saucedemo.com,the-internet.herokuapp.com,demoqa.com
+```
 
 ### 12.6. Migration
 
