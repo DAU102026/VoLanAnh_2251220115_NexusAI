@@ -194,6 +194,14 @@ Hệ thống cung cấp:
 - Không gửi credential thật cho Gemini.
 - Tách thông tin cấu hình khỏi source code bằng file .env.
 
+### 3.9. Identity & Access Management (IAM & RBAC)
+
+- Quản lý tài khoản người dùng và trạng thái kích hoạt tài khoản.
+- Phân định rõ ràng kiến trúc phân quyền 2 tầng: Tầng Hệ thống (System RBAC) và Tầng Dự án (Project RBAC).
+- Quản lý thành viên theo từng dự án độc lập qua bảng liên kết `ProjectMember`, đảm bảo cô lập dữ liệu và bảo mật thông tin giữa các nhóm phát triển.
+- Quản lý biến xác thực kiểm thử an toàn (`{{username}}`, `{{password}}`) mã hóa AES-256.
+- Giám sát trạng thái hoạt động của các dịch vụ hạ tầng (Redis Broker, Celery Workers, Playwright Engine, Gemini API, CSDL).
+
 ---
 
 ## 4. LUỒNG HOẠT ĐỘNG
@@ -244,22 +252,108 @@ Hệ thống cung cấp:
 
 ---
 
-## 5. HỆ THỐNG PHÂN QUYỀN
+## 5. HỆ THỐNG PHÂN QUYỀN VÀ KIỂM SOÁT TRUY CẬP (RBAC)
 
-NexusAI sử dụng tài khoản Django và phân quyền theo hai nhóm.
+Để đảm bảo tính bảo mật, linh hoạt và tránh sự chồng chéo quyền hạn, NexusAI áp dụng **mô hình phân quyền 2 tầng độc lập (Dual-level RBAC)** tuân thủ đặc tả yêu cầu kỹ thuật (SRS FR-1 và FR-2):
 
-### 5.1. System Role
+```
+                   ┌─────────────────────────────────────────┐
+                   │       TẦNG HỆ THỐNG (SYSTEM RBAC)       │
+                   │     Quản lý qua UserProfile.role        │
+                   └────────────────────┬────────────────────┘
+                                        │
+                    ┌───────────────────┴───────────────────┐
+                    ▼                                       ▼
+        ┌───────────────────────┐               ┌───────────────────────┐
+        │     Administrator     │               │     Standard User     │
+        │ (Quản trị toàn cục)   │               │ (Người dùng chuẩn)    │
+        └───────────────────────┘               └───────────┬───────────┘
+                                                            │ Tạo dự án & trở thành
+                                                            ▼
+                   ┌─────────────────────────────────────────┐
+                   │        TẦNG DỰ ÁN (PROJECT RBAC)        │
+                   │      Quản lý qua ProjectMember.role     │
+                   └────────────────────┬────────────────────┘
+                                        │
+         ┌──────────────┬───────────────┼───────────────┬──────────────┐
+         ▼              ▼               ▼               ▼              ▼
+   ┌───────────┐  ┌───────────┐   ┌───────────┐   ┌───────────┐  ┌───────────┐
+   │   OWNER   │  │  QA LEAD  │   │QA ENGINEER│   │ DEVELOPER │  │  VIEWER   │
+   │(Chủ dự án)│  │(Duyệt test│   │ (Tạo/chạy)│   │ (Xem lỗi) │  │ (Xem đọc) │
+   └───────────┘  └───────────┘   └───────────┘   └───────────┘  └───────────┘
+```
 
-- **Admin:** quản lý tài khoản, cấu hình hệ thống và Django Admin.
-- **User:** sử dụng các chức năng project và kiểm thử.
+---
 
-### 5.2. Project Role
+### 5.1. Tầng Hệ thống (System-level RBAC)
 
-- **OWNER:** quản lý project và thành viên.
-- **QA_LEAD:** kiểm duyệt Test Case và quản lý hoạt động kiểm thử.
-- **QA_ENGINEER:** tạo, chỉnh sửa và chạy Test Case.
-- **DEVELOPER:** xem kết quả và hỗ trợ phân tích lỗi.
-- **VIEWER:** chỉ xem project và báo cáo.
+Được lưu trữ tại bảng `UserProfile` liên kết 1-1 với `auth_user` của Django, gồm **2 vai trò chính**:
+
+- **Administrator (Admin):**
+  - Quản trị toàn bộ tài khoản người dùng trong hệ thống (kích hoạt, vô hiệu hóa, gán vai trò).
+  - Cấu hình an ninh toàn cục, thiết lập danh sách bảo vệ `SSRF_ALLOWED_HOSTS`.
+  - Giám sát trạng thái hạ tầng hệ thống thời gian thực (Redis Broker, Celery Workers, CSDL, Playwright, Gemini API).
+  - Có toàn quyền truy cập quản trị trên mọi dự án kiểm thử trong hệ thống.
+  - Sử dụng giao diện quản trị IAM (`/iam/`), Cài đặt (`/settings/`) và Django Admin (`/admin/`).
+
+- **Standard User (User):**
+  - Người dùng thông thường trong tổ chức được cấp tài khoản để làm việc.
+  - Có quyền tạo dự án kiểm thử mới (và tự động trở thành **Project Owner** của dự án vừa tạo).
+  - Tham gia vào các dự án kiểm thử khác khi được mời và phân vai trò tương ứng.
+
+---
+
+### 5.2. Tầng Dự án (Project-level RBAC)
+
+Được quản lý thông qua bảng quan hệ `ProjectMember` với khóa ràng buộc `UNIQUE(project_id, user_id)`, đảm bảo một người dùng có thể đảm nhận các vai trò khác nhau ở từng dự án khác nhau. Gồm **5 vai trò chi tiết**:
+
+1. **Project Owner (Chủ sở hữu dự án):**
+   - Là người khởi tạo dự án hoặc được chuyển nhượng quyền sở hữu.
+   - Toàn quyền cấu hình URL website mục tiêu, thiết lập thông tin đăng nhập kiểm thử `{{username}}`, `{{password}}` (mã hóa AES-256).
+   - Quản lý danh sách thành viên dự án: mời thành viên mới, phân bổ hoặc điều chỉnh vai trò, xóa thành viên khỏi dự án.
+   - Thực hiện xóa mềm dự án (lưu trữ thùng rác 30 ngày) hoặc khôi phục dự án.
+
+2. **QA Lead (Trưởng nhóm kiểm thử):**
+   - Chịu trách nhiệm chính về chất lượng và độ tin cậy của bộ kịch bản kiểm thử.
+   - **Toàn quyền kiểm duyệt kịch bản do AI sinh** theo quy trình kiểm định 5 cấp độ: Phê duyệt (Approve - chuyển sang ACTIVE), Sửa kịch bản (Modify), Từ chối (Reject - chuyển sang ARCHIVED), hoặc Phê duyệt hàng loạt.
+   - Cấu hình tham số thực thi, quản lý bộ Test Suite và kích hoạt các đợt kiểm thử hồi quy.
+
+3. **QA Engineer (Kỹ sư kiểm thử tự động):**
+   - Kích hoạt phân tích DOM website và gửi yêu cầu đến Gemini 2.5 Flash để sinh kịch bản kiểm thử tự động.
+   - Thiết kế, chỉnh sửa các Test Step đa bước và gắn các điều kiện kiểm tra (8 loại Assertion).
+   - Trực tiếp kích hoạt phiên chạy kiểm thử tự động thời gian thực (`/realtime-runner/`) và có quyền hủy phiên chạy khi cần thiết.
+
+4. **Developer (Lập trình viên / Kỹ sư phần mềm):**
+   - Xem danh sách kịch bản kiểm thử và kết quả thực thi của dự án.
+   - Tra cứu chi tiết nhật ký thực thi (TestStep Execution Log), snapshot dữ liệu từng bước và ảnh chụp màn hình bằng chứng lỗi Playwright để phục vụ tái hiện lỗi và debug mã nguồn.
+   - Không có quyền chỉnh sửa kịch bản kiểm thử hay phê duyệt test case do AI sinh.
+
+5. **Viewer (Khách theo dõi / Stakeholder):**
+   - Chỉ có quyền đọc (Read-only): Xem tổng quan Dashboard KPI, danh sách kịch bản và báo cáo tổng hợp.
+   - Không có quyền kích hoạt chạy test, không có quyền can thiệp vào kịch bản hay cấu hình dự án.
+
+---
+
+### 5.3. Ma trận Phân quyền Chi tiết (RBAC Permission Matrix)
+
+Bảng đối chiếu quyền hạn chi tiết giữa các vai trò trên toàn bộ các tính năng của hệ thống NexusAI:
+
+| Phân hệ / Thao tác chức năng | Admin (Hệ thống) | User (Hệ thống) | Project Owner | QA Lead | QA Engineer | Developer | Viewer |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Quản trị người dùng & IAM (`/iam/`)** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Cài đặt & Giám sát hạ tầng (`/settings/`)** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Cấu hình SSRF Whitelist** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Tạo dự án kiểm thử mới** | ✅ | ✅ | — | — | — | — | — |
+| **Cấu hình URL & Biến mật khẩu test (`{{password}}`)** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Mời, xóa & đổi vai trò thành viên dự án** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Xóa mềm (30 ngày) & Khôi phục dự án** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Quét DOM & Sinh Test Case AI (`/ai-generator/`)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Kiểm duyệt kịch bản AI (`/ai-review/`)** | ✅ | — | ✅ | ✅ (Chính) | ❌ | ❌ | ❌ |
+| **Thiết kế TestStep & Assertion (`/teststep-designer/`)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Khởi chạy kiểm thử tự động (`/realtime-runner/`)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Hủy phiên chạy kiểm thử đang diễn ra (Cancel)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
+| **Xem Dashboard, Lịch sử & Báo cáo tổng hợp** | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Xem chi tiết TestStep Log & Ảnh chụp màn hình lỗi** | ✅ | — | ✅ | ✅ | ✅ | ✅ | ❌ |
 
 ---
 
@@ -530,23 +624,39 @@ Windows PowerShell:
 
 ### 12.5. Cấu hình môi trường
 
-Tạo file .env ở thư mục gốc:
+Hệ thống sử dụng file `.env` để quản lý biến môi trường. Vì lý do bảo mật, file `.env` thật (chứa API key và mật khẩu cơ sở dữ liệu) được đưa vào `.gitignore` và tuyệt đối không lưu trữ trên repository.
 
-    SECRET_KEY=your-django-secret-key
-    DEBUG=True
+Người cài đặt tạo file `.env` tại thư mục gốc dựa trên file mẫu `.env.example`:
 
-    DB_NAME=nexusai
-    DB_USER=nexusai_user
-    DB_PASSWORD=your-password
-    DB_HOST=127.0.0.1
-    DB_PORT=3306
+```bash
+# Trên Windows PowerShell:
+Copy-Item .env.example .env
 
-    GEMINI_API_KEY=your-gemini-api-key
-    GEMINI_MODEL=gemini-2.5-flash
+# Trên Linux / macOS:
+cp .env.example .env
+```
 
-    SSRF_ALLOWED_HOSTS=localhost,127.0.0.1,saucedemo.com,the-internet.herokuapp.com,demoqa.com
+Nội dung cấu hình mẫu trong `.env.example`:
 
-Không commit file .env lên repository.
+```ini
+# Django Secret Key (sinh ngẫu nhiên hoặc dùng lệnh get_random_secret_key)
+SECRET_KEY=your-django-secret-key
+DEBUG=True
+
+# Cấu hình CSDL MySQL
+DB_NAME=nexusai
+DB_USER=nexusai_user
+DB_PASSWORD=your-password
+DB_HOST=127.0.0.1
+DB_PORT=3306
+
+# Google Gemini API (dùng mô hình Gemini 2.5 Flash)
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-2.5-flash
+
+# SSRF Whitelist (chặn tuyệt đối loopback localhost/127.0.0.1 theo chuẩn an ninh NFR-8)
+SSRF_ALLOWED_HOSTS=saucedemo.com,the-internet.herokuapp.com,demoqa.com
+```
 
 ### 12.6. Migration
 
