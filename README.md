@@ -622,43 +622,7 @@ Windows PowerShell:
     GRANT ALL PRIVILEGES ON nexusai.* TO 'nexusai_user'@'localhost';
     FLUSH PRIVILEGES;
 
-### 12.5. Cấu hình môi trường
-
-Hệ thống sử dụng file `.env` để quản lý biến môi trường. Vì lý do bảo mật, file `.env` thật (chứa API key và mật khẩu cơ sở dữ liệu) được đưa vào `.gitignore` và tuyệt đối không lưu trữ trên repository.
-
-Người cài đặt tạo file `.env` tại thư mục gốc dựa trên file mẫu `.env.example`:
-
-```bash
-# Trên Windows PowerShell:
-Copy-Item .env.example .env
-
-# Trên Linux / macOS:
-cp .env.example .env
-```
-
-Nội dung cấu hình mẫu trong `.env.example`:
-
-```ini
-# Django Secret Key (sinh ngẫu nhiên hoặc dùng lệnh get_random_secret_key)
-SECRET_KEY=your-django-secret-key
-DEBUG=True
-
-# Cấu hình CSDL MySQL
-DB_NAME=nexusai
-DB_USER=nexusai_user
-DB_PASSWORD=your-password
-DB_HOST=127.0.0.1
-DB_PORT=3306
-
-# Google Gemini API (dùng mô hình Gemini 2.5 Flash)
-GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash
-
-# SSRF Whitelist (chặn tuyệt đối loopback localhost/127.0.0.1 theo chuẩn an ninh NFR-8)
-SSRF_ALLOWED_HOSTS=saucedemo.com,the-internet.herokuapp.com,demoqa.com
-```
-
-### 12.6. Migration
+### 12.5. Migration
 
     python backend\manage.py migrate
 
@@ -666,7 +630,7 @@ Tạo tài khoản quản trị:
 
     python backend\manage.py createsuperuser
 
-### 12.7. Chạy hệ thống
+### 12.6. Chạy hệ thống
 
     python backend\manage.py runserver
 
