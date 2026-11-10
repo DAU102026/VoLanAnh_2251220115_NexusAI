@@ -183,26 +183,24 @@ def generate_architecture_diagram():
 # 2. HÌNH 2: SƠ ĐỒ THỰC THỂ QUAN HỆ CƠ SỞ DỮ LIỆU (ERD - NEXUSAI)
 # ==============================================================================
 def generate_erd_diagram():
-    fig, ax = plt.subplots(figsize=(16.5, 11.5), dpi=220)
+    fig, ax = plt.subplots(figsize=(16.5, 12), dpi=220)
     ax.set_xlim(0, 100)
-    ax.set_ylim(-1, 95)
+    ax.set_ylim(-3, 98)
     ax.axis('off')
 
     fig.patch.set_facecolor('#ffffff')
     ax.set_facecolor('#ffffff')
 
-    # NOTE: Title and subtitle inside image removed as requested
-
-    # Helper function to draw an entity card
-    def draw_entity(x, y, w, h, title, fields, border_color='#0284c7', header_bg='#1e40af', body_bg='#eff6ff', font_size=7.4):
+    # Helper function to draw an entity card with safe header and interior padding
+    def draw_entity(x, y, w, h, title, fields, border_color='#0284c7', header_bg='#1e40af', body_bg='#eff6ff', font_size=7.2, line_spacing=1.22):
         card = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3", ec=border_color, fc=body_bg, lw=1.6)
         ax.add_patch(card)
-        header_h = 3.6
+        header_h = 3.4
         header_bar = patches.Rectangle((x, y + h - header_h), w, header_h, ec=border_color, fc=header_bg, lw=1.6)
         ax.add_patch(header_bar)
-        ax.text(x + w/2, y + h - header_h/2, title, ha='center', va='center', fontsize=9.2, fontweight='bold', color='#ffffff')
-        # Use Segoe UI / sans-serif with proper Vietnamese support
-        ax.text(x + 1.2, y + h - header_h - 1.1, fields, ha='left', va='top', fontsize=font_size, color='#1e293b', linespacing=1.24)
+        ax.text(x + w/2, y + h - header_h/2, title, ha='center', va='center', fontsize=9.0, fontweight='bold', color='#ffffff')
+        # Use Segoe UI / sans-serif with proper Vietnamese support and generous bottom padding
+        ax.text(x + 1.2, y + h - header_h - 1.0, fields, ha='left', va='top', fontsize=font_size, color='#1e293b', linespacing=line_spacing)
 
     # -------------------------------------------------------------
     # PERFECT 3x3 ORTHOGONAL GRID
@@ -211,27 +209,27 @@ def generate_erd_diagram():
     # Column 3: x = 71 to 97 (w = 26)
     # -------------------------------------------------------------
 
-    # ROW 1 (TOP):
-    # 1. UserProfile (Col 1, top, y = 73 to 91)
-    draw_entity(3, 73, 26, 18, "UserProfile",
+    # ROW 1 (TOP, y = 68 to 94):
+    # 1. UserProfile (Col 1, top, y = 76 to 94)
+    draw_entity(3, 76, 26, 18, "UserProfile",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• user_id (FK -> User.id, 1:1, CASCADE)\n"
                 "• role (VARCHAR: admin | user)\n"
                 "• created_at (DATETIME)",
-                "#0284c7", "#1e40af", "#eff6ff")
+                "#0284c7", "#1e40af", "#eff6ff", font_size=7.4)
 
-    # 2. User (Col 2, top, y = 72 to 92)
-    draw_entity(37, 72, 26, 20, "User (auth_user)",
+    # 2. User (Col 2, top, y = 74 to 94)
+    draw_entity(37, 74, 26, 20, "User (auth_user)",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• username (VARCHAR 150, UNIQUE)\n"
                 "• email (VARCHAR 254)\n"
                 "• password (VARCHAR 128, HASH)\n"
                 "• is_active (BOOLEAN)\n"
                 "• date_joined (DATETIME)",
-                "#0284c7", "#1e40af", "#eff6ff")
+                "#0284c7", "#1e40af", "#eff6ff", font_size=7.4)
 
-    # 3. AIGenerationJob (Col 3, top, y = 69 to 93) - NEW ENTITY REQUESTED!
-    draw_entity(71, 69, 26, 24, "AIGenerationJob",
+    # 3. AIGenerationJob (Col 3, top, y = 68 to 94)
+    draw_entity(71, 68, 26, 26, "AIGenerationJob",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• project_id (FK -> Project.id)\n"
                 "• target_url (VARCHAR 500, URL cào)\n"
@@ -244,23 +242,23 @@ def generate_erd_diagram():
                 "• scanned_elements_json (JSON, 30 DOM)\n"
                 "• created_by_id (FK -> User.id)\n"
                 "• created_at, updated_at (DATETIME)",
-                "#b91c1c", "#991b1b", "#fef2f2")
+                "#b91c1c", "#991b1b", "#fef2f2", font_size=6.8)
 
     # Arrow: User -> UserProfile (1:1) - Pure Horizontal Left in Row 1!
-    ax.annotate('', xy=(29, 82), xytext=(37, 82),
+    ax.annotate('', xy=(29, 85), xytext=(37, 85),
                 arrowprops=dict(arrowstyle="->", color="#1e40af", lw=1.8))
-    ax.text(33, 84.5, "1:1 (profile)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
+    ax.text(33, 87.5, "1:1 (profile)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#1e40af", lw=0.9))
 
     # Arrow: User -> AIGenerationJob (1:N triggers) - Pure Horizontal Right in Row 1!
-    ax.annotate('', xy=(71, 82), xytext=(63, 82),
+    ax.annotate('', xy=(71, 85), xytext=(63, 85),
                 arrowprops=dict(arrowstyle="->", color="#b91c1c", lw=1.8))
-    ax.text(67, 84.5, "1:N (runs)", ha='center', va='center', fontsize=7.6, color="#b91c1c", fontweight='bold',
+    ax.text(67, 87.5, "1:N (runs)", ha='center', va='center', fontsize=7.6, color="#b91c1c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b91c1c", lw=0.9))
 
-    # ROW 2 (MIDDLE):
-    # 4. ProjectMember (Col 1, middle, y = 39 to 64)
-    draw_entity(3, 39, 26, 25, "ProjectMember",
+    # ROW 2 (MIDDLE, y = 40 to 65):
+    # 4. ProjectMember (Col 1, middle, y = 40 to 65)
+    draw_entity(3, 40, 26, 25, "ProjectMember",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• project_id (FK -> Project.id)\n"
                 "• user_id (FK -> User.id)\n"
@@ -268,10 +266,10 @@ def generate_erd_diagram():
                 "        QA_ENGINEER | DEV | VIEWER)\n"
                 "• joined_at (DATETIME)\n"
                 "[CONSTRAINT: UNIQUE(project, user)]",
-                "#0d9488", "#0f766e", "#f0fdfa")
+                "#0d9488", "#0f766e", "#f0fdfa", font_size=7.2)
 
-    # 5. Project (Col 2, middle, y = 39 to 65)
-    draw_entity(37, 39, 26, 26, "Project",
+    # 5. Project (Col 2, middle, y = 40 to 65)
+    draw_entity(37, 40, 26, 25, "Project",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• name (VARCHAR 255, Tên dự án)\n"
                 "• url (VARCHAR 500, Target Website)\n"
@@ -280,69 +278,70 @@ def generate_erd_diagram():
                 "• test_credentials (TEXT, mã hóa AES)\n"
                 "• is_deleted (BOOL, Soft Delete 30d)\n"
                 "• created_at, updated_at (DATETIME)",
-                "#0d9488", "#0f766e", "#f0fdfa")
+                "#0d9488", "#0f766e", "#f0fdfa", font_size=7.2)
 
-    # 6. TestRun (Col 3, middle, y = 39 to 65)
-    draw_entity(71, 39, 26, 26, "TestRun",
+    # 6. TestRun (Col 3, middle, y = 40 to 65)
+    draw_entity(71, 40, 26, 25, "TestRun",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• project_id (FK -> Project.id)\n"
                 "• run_code (VARCHAR 50, UNIQUE)\n"
-                "• trigger_type (MANUAL)\n"
-                "• status (QUEUED|RUNNING|COMPLETED|FAILED)\n"
+                "• trigger_type (MANUAL | API)\n"
+                "• status (QUEUED | RUNNING |\n"
+                "          COMPLETED | FAILED | CANCELLED)\n"
                 "• total_tests, passed_tests, failed_tests\n"
                 "• error_tests (INT) | duration (FLOAT)\n"
                 "• triggered_by_id (FK -> User.id)\n"
                 "• started_at, completed_at (DATETIME)",
-                "#ea580c", "#c2410c", "#fff7ed")
+                "#ea580c", "#c2410c", "#fff7ed", font_size=7.0)
 
     # Arrow: User -> Project (1:N owns) - Pure Vertical Down in Col 2!
-    ax.annotate('', xy=(50, 65), xytext=(50, 72),
+    ax.annotate('', xy=(50, 65), xytext=(50, 74),
                 arrowprops=dict(arrowstyle="->", color="#1e40af", lw=1.8))
-    ax.text(50, 68.5, "1:N (owns)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
+    ax.text(50, 69.5, "1:N (owns)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#1e40af", lw=0.9))
 
     # Arrow: User -> ProjectMember (1:N member) - Diagonal through clear margin
-    ax.annotate('', xy=(24, 64), xytext=(37, 74),
+    ax.annotate('', xy=(24, 65), xytext=(37, 76),
                 arrowprops=dict(arrowstyle="->", color="#0d9488", lw=1.8))
-    ax.text(29, 70, "1:N (member)", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
+    ax.text(29, 72, "1:N (member)", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#0d9488", lw=0.9))
 
     # Arrow: Project -> ProjectMember (1:N) - Pure Horizontal Left!
-    ax.annotate('', xy=(29, 52), xytext=(37, 52),
+    ax.annotate('', xy=(29, 52.5), xytext=(37, 52.5),
                 arrowprops=dict(arrowstyle="->", color="#0d9488", lw=1.8))
-    ax.text(33, 54.5, "1:N", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
+    ax.text(33, 55.0, "1:N", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#0d9488", lw=0.9))
 
     # Arrow: Project -> TestRun (1:N executes) - Pure Horizontal Right!
-    ax.annotate('', xy=(71, 52), xytext=(63, 52),
+    ax.annotate('', xy=(71, 52.5), xytext=(63, 52.5),
                 arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8))
-    ax.text(67, 54.5, "1:N (executes)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+    ax.text(67, 55.0, "1:N (executes)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
 
     # Arrow: Project -> AIGenerationJob (1:N jobs) - Up to Col 3!
-    ax.plot([63, 67, 67, 71], [59, 59, 73, 73], color="#b91c1c", lw=1.6)
-    ax.annotate('', xy=(71, 73), xytext=(69, 73),
+    ax.plot([63, 67, 67, 71], [60, 60, 74, 74], color="#b91c1c", lw=1.6)
+    ax.annotate('', xy=(71, 74), xytext=(69, 74),
                 arrowprops=dict(arrowstyle="->", color="#b91c1c", lw=1.6))
-    ax.text(67, 66, "1:N (jobs)", ha='center', va='center', fontsize=7.2, color="#b91c1c", fontweight='bold',
+    ax.text(67, 67, "1:N (jobs)", ha='center', va='center', fontsize=7.2, color="#b91c1c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b91c1c", lw=0.8))
 
     # Arrow: User -> TestRun (1:N triggered_by) - Down to TestRun!
-    ax.plot([63, 69, 69, 71], [75, 75, 61, 61], color="#ea580c", lw=1.5)
-    ax.annotate('', xy=(71, 61), xytext=(69.5, 61),
+    ax.plot([63, 69, 69, 71], [76, 76, 62, 62], color="#ea580c", lw=1.5)
+    ax.annotate('', xy=(71, 62), xytext=(69.5, 62),
                 arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.5))
-    ax.text(69, 70, "1:N (runs)", ha='center', va='center', fontsize=7.0, color="#ea580c", fontweight='bold',
+    ax.text(69, 71, "1:N (runs)", ha='center', va='center', fontsize=7.0, color="#ea580c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.7))
 
     # Arrow: User -> AIEvaluationLog (1:N reviewer_id) - Down left corridor!
-    ax.plot([37, 32, 32, 37], [74, 74, 7.5, 7.5], color="#475569", lw=1.4, ls="--")
-    ax.annotate('', xy=(37, 7.5), xytext=(34.5, 7.5),
+    ax.plot([37, 32.5, 32.5, 37], [76, 76, 9, 9], color="#475569", lw=1.4, ls="--")
+    ax.annotate('', xy=(37, 9), xytext=(34.5, 9),
                 arrowprops=dict(arrowstyle="->", color="#475569", lw=1.4))
-    ax.text(32, 42, "1:N (reviews)", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
+    ax.text(32.5, 42, "1:N (reviews)", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#475569", lw=0.7))
 
-    # ROW 3 (BOTTOM):
-    # 7. TestStep (Col 1, bottom, y = 3 to 33)
-    draw_entity(3, 3, 26, 30, "TestStep",
+    # ROW 3 (BOTTOM, y = 2 to 35):
+    # 7. TestStep (Col 1, bottom, y = 2 to 34)
+    draw_entity(3, 2, 26, 32, "TestStep",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• test_case_id (FK -> TestCase.id)\n"
                 "• step_order (INT, Thứ tự 1..N)\n"
@@ -355,28 +354,25 @@ def generate_erd_diagram():
                 "• expected_value (TEXT, nullable)\n"
                 "• expected_error_message (TEXT)\n"
                 "• description (VARCHAR 255)",
-                "#7c3aed", "#6d28d9", "#faf5ff")
+                "#7c3aed", "#6d28d9", "#faf5ff", font_size=6.8)
 
-    # 8. TestCase (Col 2, bottom, y = 16 to 33)
-    draw_entity(37, 16, 26, 17, "TestCase",
-                "• id (PK, INT, AUTO_INCREMENT)\n"
-                "• project_id (FK -> Project.id)\n"
-                "• generation_job_id (FK -> AIGenJob)\n"
+    # 8. TestCase (Col 2, upper bottom, y = 19.5 to 35, h = 15.5)
+    draw_entity(37, 19.5, 26, 15.5, "TestCase",
+                "• id (PK, INT) | project_id (FK -> Project.id)\n"
+                "• generation_job_id (FK -> AIGenJob.id)\n"
                 "• name (VARCHAR 255, Tên kịch bản)\n"
-                "• description (TEXT)\n"
                 "• severity (CRITICAL|HIGH|MED|LOW)\n"
-                "• priority (VARCHAR 10: P1|P2|P3)\n"
-                "• is_ai_generated (BOOLEAN)\n"
+                "• priority (P1|P2|P3) | is_ai_generated (BOOL)\n"
                 "• status (DRAFT | ACTIVE | ARCHIVED)\n"
                 "• created_at (DATETIME)",
-                "#7c3aed", "#6d28d9", "#faf5ff", font_size=7.2)
+                "#7c3aed", "#6d28d9", "#faf5ff", font_size=6.8)
 
-    # 9. TestResult (Col 3, bottom, y = 3 to 33)
-    draw_entity(71, 3, 26, 30, "TestResult",
+    # 9. TestResult (Col 3, bottom, y = 2 to 34)
+    draw_entity(71, 2, 26, 32, "TestResult",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• test_run_id (FK -> TestRun.id)\n"
                 "• test_case_id (FK -> TestCase.id)\n"
-                "• status (PASSED | FAILED | ERROR)\n"
+                "• status (PASSED | FAILED | ERROR | SKIPPED)\n"
                 "• duration (FLOAT, thời gian chạy)\n"
                 "• error_message (TEXT, chi tiết lỗi)\n"
                 "• failed_step_number (INT)\n"
@@ -384,56 +380,56 @@ def generate_erd_diagram():
                 "• trace_path (VARCHAR 500, trace file)\n"
                 "• step_results_log (JSON snapshot)\n"
                 "• executed_at (DATETIME)",
-                "#ea580c", "#c2410c", "#fff7ed", font_size=7.3)
+                "#ea580c", "#c2410c", "#fff7ed", font_size=6.8)
 
-    # 10. AIEvaluationLog (Below TestCase in Col 2, y = 0.5 to 14.5, enlarged to prevent text overflow)
-    draw_entity(37, 0.5, 26, 14.0, "AIEvaluationLog",
-                "• id (PK, INT) | test_case_id (FK -> TestCase)\n"
+    # 10. AIEvaluationLog (Col 2, lower bottom, y = 2 to 16.5, h = 14.5, generous padding!)
+    draw_entity(37, 2, 26, 14.5, "AIEvaluationLog",
+                "• id (PK, INT) | test_case_id (FK -> TestCase.id)\n"
                 "• schema_valid, dom_grounded, assertion_valid (BOOL)\n"
                 "• dry_run_status (NOT_RUN | PASSED | FAILED)\n"
                 "• quality_score (FLOAT 0..100) | review_status\n"
                 "• reviewer_id (FK -> User.id) | created_at",
-                "#475569", "#334155", "#f1f5f9", font_size=6.7)
+                "#475569", "#334155", "#f1f5f9", font_size=6.6)
 
     # Arrow: Project -> TestCase (1:N contains) - Pure Vertical Down in Col 2!
-    ax.annotate('', xy=(50, 33), xytext=(50, 39),
+    ax.annotate('', xy=(50, 35), xytext=(50, 40),
                 arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.8))
-    ax.text(50, 36.0, "1:N (contains)", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
+    ax.text(50, 37.5, "1:N (contains)", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#7c3aed", lw=0.9))
 
     # Arrow: AIGenerationJob -> TestCase (1:N generates)
-    ax.plot([71, 65, 65, 63], [70, 70, 27, 27], color="#991b1b", lw=1.4, ls=":")
+    ax.plot([71, 65, 65, 63], [71, 71, 27, 27], color="#991b1b", lw=1.4, ls=":")
     ax.annotate('', xy=(63, 27), xytext=(64.5, 27),
                 arrowprops=dict(arrowstyle="->", color="#991b1b", lw=1.4))
-    ax.text(65, 47, "1:N (job_id)", ha='center', va='center', fontsize=6.8, color="#991b1b", fontweight='bold',
+    ax.text(65, 49, "1:N (job_id)", ha='center', va='center', fontsize=6.8, color="#991b1b", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#991b1b", lw=0.7))
 
     # Arrow: TestCase -> TestStep (1:N steps) - Pure Horizontal Left from Col 2 to Col 1! ZERO CROSSING!
-    ax.annotate('', xy=(29, 24.5), xytext=(37, 24.5),
+    ax.annotate('', xy=(29, 26), xytext=(37, 26),
                 arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.8))
-    ax.text(33, 27.0, "1:N steps", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
+    ax.text(33, 28.5, "1:N steps", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#7c3aed", lw=0.9))
 
     # Arrow: TestCase -> TestResult (1:N results) - Pure Horizontal Right from Col 2 to Col 3! ZERO CROSSING!
-    ax.annotate('', xy=(71, 24.5), xytext=(63, 24.5),
+    ax.annotate('', xy=(71, 26), xytext=(63, 26),
                 arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8, ls="--"))
-    ax.text(67, 27.0, "1:N (results)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+    ax.text(67, 28.5, "1:N (results)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
 
     # Arrow: TestRun -> TestResult (1:N details) - Pure Vertical Down in Col 3! ZERO CROSSING!
-    ax.annotate('', xy=(84, 33), xytext=(84, 39),
+    ax.annotate('', xy=(84, 34), xytext=(84, 40),
                 arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8))
-    ax.text(84, 36.0, "1:N (details)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+    ax.text(84, 37.0, "1:N (details)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
 
-    # Arrow: TestCase -> AIEvaluationLog (1:N) - Pure Vertical Down in Col 2! ZERO CROSSING!
-    ax.annotate('', xy=(50, 14.5), xytext=(50, 16.0),
+    # Arrow: TestCase -> AIEvaluationLog (1:N eval) - Pure Vertical Down in Col 2! ZERO CROSSING!
+    ax.annotate('', xy=(50, 16.5), xytext=(50, 19.5),
                 arrowprops=dict(arrowstyle="->", color="#475569", lw=1.5))
-    ax.text(50, 15.25, "1:N", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
+    ax.text(50, 18.0, "1:N (eval)", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.15", fc="#ffffff", ec="#475569", lw=0.7))
 
     plt.tight_layout()
-    plt.savefig('docs/images/erd_diagram.png', bbox_inches='tight', dpi=220)
+    plt.savefig('docs/images/erd_diagram.png', bbox_inches='tight', pad_inches=0.25, dpi=220)
     plt.close()
     print("Successfully updated docs/images/erd_diagram.png")
 

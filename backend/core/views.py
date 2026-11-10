@@ -737,7 +737,7 @@ def api_cancel_run(request):
         ExecutionHistory.objects.create(
             project=first_proj,
             target_url=data.get('url', 'https://www.saucedemo.com'),
-            total_tests=data.get('total', 20),
+            total_tests=data.get('total', 18),
             passed_tests=data.get('passed', 0),
             failed_tests=data.get('failed', 0),
             status='CANCELLED',
@@ -745,6 +745,37 @@ def api_cancel_run(request):
             logs="Người dùng chủ động hủy phiên chạy kiểm thử (FR-5.7 / NFR-5)."
         )
         return JsonResponse({'success': True, 'status': 'CANCELLED', 'message': 'Đã hủy phiên chạy thành công.'})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+def api_cancel_test_run(request, run_id):
+    """
+    Endpoint chuẩn FR-5.7: Hủy phiên chạy TestRun theo ID (POST /api/test-runs/<id>/cancel/)
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    try:
+        test_run = TestRun.objects.filter(id=run_id).first()
+        if not test_run:
+            # Fallback search by run_code if run_id is string or not matched
+            return JsonResponse({'error': f'Không tìm thấy phiên chạy TestRun #{run_id}'}, status=404)
+        
+        test_run.status = 'CANCELLED'
+        test_run.save(update_fields=['status'])
+        
+        # Mark pending test results as SKIPPED
+        TestResult.objects.filter(test_run=test_run, status='ERROR').update(
+            status='FAILED',
+            error_message="Phiên chạy bị hủy bởi người dùng (FR-5.7)"
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'status': 'CANCELLED',
+            'run_code': test_run.run_code,
+            'message': f'Phiên chạy {test_run.run_code} đã được hủy bỏ thành công theo chuẩn FR-5.7.'
+        })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 

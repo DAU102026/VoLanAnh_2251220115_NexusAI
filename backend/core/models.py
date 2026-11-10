@@ -163,7 +163,8 @@ class TestRun(models.Model):
         ('CANCELLED', 'Đã hủy bỏ (Cancelled)'),
     ]
     TRIGGER_CHOICES = [
-        ('MANUAL', 'Kích hoạt thủ công'),
+        ('MANUAL', 'Kích hoạt thủ công từ giao diện'),
+        ('API', 'Kích hoạt qua API REST'),
     ]
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='runs')
