@@ -97,7 +97,9 @@ Google Gemini phân tích danh sách phần tử DOM và sinh Test Case gồm:
 
 Mô hình AI sử dụng:
 
-- Google Gemini 2.5 Flash.
+- Google Gemini 2.5 Flash (chuẩn hóa thay thế hoàn toàn Gemini 1.5 Flash đã ngừng cung cấp).
+- Ước tính token: Mỗi request tiêu thụ khoảng 1.300–1.500 tokens input (Prompt + 30 DOM elements) và 800–1.200 tokens output (JSON test cases) -> Tổng khoảng 2.100–2.700 tokens/request.
+- Quota & Giới hạn: Hạn mức Free Tier 15 RPM (Requests Per Minute) và 1.500 RPD (Requests Per Day). Hệ thống thiết lập độ trễ (delay) từ 4–5 giây giữa các request, đảm bảo hoàn toàn không vượt quá giới hạn.
 
 Các kịch bản có dữ liệu đăng nhập sử dụng biến giữ chỗ:
 
@@ -127,7 +129,7 @@ Trạng thái xử lý:
        |
        +--> ARCHIVED     Kịch bản bị từ chối
 
-Kịch bản bị từ chối được lưu ở trạng thái ARCHIVED để bảo toàn lịch sử đánh giá, không xóa cứng khỏi hệ thống.
+Kịch bản bị từ chối được chuyển sang trạng thái ARCHIVED (Lưu vết, không xóa vật lý CASCADE) để bảo toàn bản ghi đánh giá và không làm sai lệch tỷ lệ chấp thuận AI (approved_count / generated_count).
 
 ### 3.5. Multi-step Test Design
 

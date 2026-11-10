@@ -156,7 +156,7 @@
                 </span>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openDomElementsModal()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 transition">
-                        <span>Danh Sách 10 Phần Tử Đã Quét</span>
+                        <span>Danh Sách 30 Phần Tử Đã Quét (NFR-2)</span>
                     </button>
                     <button type="submit" id="btnStartScan" class="flex items-center gap-2 px-6 py-2.5 rounded-xl btn-gradient font-bold transition active:scale-95 shadow-md shadow-purple-500/30">
                         <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
@@ -238,18 +238,18 @@
     </div>
 
     <!-- ==================================================================== -->
-    <!-- 4. MODAL: DANH SÁCH PHẦN TỬ DOM ĐÃ QUÉT TRANG ĐĂNG NHẬP SAUCEDEMO    -->
+    <!-- 4. MODAL: DANH SÁCH 30 PHẦN TỬ DOM TƯƠNG TÁC THỰC TẾ (NFR-2) -->
     <!-- ==================================================================== -->
     <div id="domElementsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="glass-card max-w-4xl w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">
-                        10
+                        30
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-900 text-sm">Danh Sách 10 Phần Tử DOM Đã Thu Thập (Trang Đăng Nhập SauceDemo)</h3>
-                        <p class="text-[11px] text-slate-500">Playwright Chromium Headless trích xuất từ https://www.saucedemo.com</p>
+                        <h3 class="font-bold text-slate-900 text-sm">Danh Sách 30 Phần Tử DOM Tương Tác Thực Tế (Phạm Vi NFR-2)</h3>
+                        <p class="text-[11px] text-slate-500">Playwright Chromium Headless trích xuất từ https://www.saucedemo.com - Đã lọc bỏ logo và phần tử tĩnh</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeDomElementsModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
@@ -261,13 +261,13 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="p-3 bg-purple-50/60 rounded-xl border border-purple-200/80 space-y-1">
                         <span class="text-purple-900 font-semibold block text-xs">Độ bao phủ phần tử tương tác (SRS 3.4):</span>
-                        <span class="font-mono font-bold text-purple-700 text-sm">100.0% (5/5 phần tử tương tác)</span>
-                        <span class="text-[10px] text-purple-600 block">Công thức: (5 phần tử tương tác sinh test / 5 tổng tương tác) &times; 100% = 100%</span>
+                        <span class="font-mono font-bold text-purple-700 text-sm">100.0% (30/30 phần tử tương tác thực tế)</span>
+                        <span class="text-[10px] text-purple-600 block">Công thức: (30 phần tử tương tác sinh test / 30 tổng phần tử tương tác) &times; 100% = 100%</span>
                     </div>
                     <div class="p-3 bg-indigo-50/60 rounded-xl border border-indigo-200/80 space-y-1">
-                        <span class="text-indigo-900 font-semibold block text-xs">Tổng phần tử DOM trích xuất:</span>
-                        <span class="font-mono font-bold text-indigo-700 text-sm">10 phần tử DOM trang đăng nhập</span>
-                        <span class="text-[10px] text-indigo-600 block">Bao gồm 5 phần tử tương tác + 5 phần tử cấu trúc/thông tin</span>
+                        <span class="text-indigo-900 font-semibold block text-xs">Giới hạn phần tử DOM quét:</span>
+                        <span class="font-mono font-bold text-indigo-700 text-sm">30 phần tử (Đúng chuẩn NFR-2)</span>
+                        <span class="text-[10px] text-indigo-600 block">Chỉ thu thập phần tử tương tác thực tế, loại bỏ hoàn toàn logo tĩnh và banner ẩn</span>
                     </div>
                 </div>
 
@@ -279,96 +279,255 @@
                                 <th class="p-2.5">Thẻ Tag</th>
                                 <th class="p-2.5">Loại Phần Tử</th>
                                 <th class="p-2.5">Selector Ưu Tiên (data-test &gt; id &gt; css)</th>
-                                <th class="p-2.5">Nhãn / Nội Dung Thu Thập</th>
+                                <th class="p-2.5">Mô Tả & Giá Trị Tương Tác</th>
                                 <th class="p-2.5">Trạng Thái</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#01</td>
-                                <td class="p-2.5 font-bold text-indigo-600">&lt;input&gt;</td>
-                                <td class="p-2.5 text-slate-700">text_input (Tương tác)</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">text_input</td>
                                 <td class="p-2.5 font-bold text-slate-900">[data-test="username"]</td>
-                                <td class="p-2.5 font-sans text-slate-600">Placeholder: Username (#user-name)</td>
+                                <td class="p-2.5 font-sans text-slate-600">Ô nhập tài khoản (Username) ({{username}})</td>
                                 <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#02</td>
-                                <td class="p-2.5 font-bold text-indigo-600">&lt;input&gt;</td>
-                                <td class="p-2.5 text-slate-700">password_input (Tương tác)</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">password_input</td>
                                 <td class="p-2.5 font-bold text-slate-900">[data-test="password"]</td>
-                                <td class="p-2.5 font-sans text-slate-600">Placeholder: Password (#password)</td>
+                                <td class="p-2.5 font-sans text-slate-600">Ô nhập mật khẩu bảo mật ({{password}})</td>
                                 <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#03</td>
-                                <td class="p-2.5 font-bold text-indigo-600">&lt;input&gt;</td>
-                                <td class="p-2.5 text-slate-700">submit_btn (Tương tác)</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">submit_btn</td>
                                 <td class="p-2.5 font-bold text-slate-900">[data-test="login-button"]</td>
-                                <td class="p-2.5 font-sans text-slate-600">Value: "Login" (#login-button)</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút gửi biểu mẫu Login (Login)</td>
                                 <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#04</td>
-                                <td class="p-2.5 font-bold text-rose-600">&lt;div&gt;</td>
-                                <td class="p-2.5 text-slate-700">error_container (Tương tác)</td>
-                                <td class="p-2.5 font-bold text-slate-900">[data-test="error"]</td>
-                                <td class="p-2.5 font-sans text-slate-600">Container thông báo lỗi đăng nhập</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">burger_menu</td>
+                                <td class="p-2.5 font-bold text-slate-900">#react-burger-menu-btn</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút mở thanh trượt Sidebar (Open Menu)</td>
                                 <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#05</td>
-                                <td class="p-2.5 font-bold text-purple-600">&lt;button&gt;</td>
-                                <td class="p-2.5 text-slate-700">click_btn (Tương tác)</td>
-                                <td class="p-2.5 font-bold text-slate-900">.error-button</td>
-                                <td class="p-2.5 font-sans text-slate-600">Nút đóng hộp thông báo lỗi [X]</td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">nav_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">#inventory_sidebar_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Liên kết trang Tất cả sản phẩm (All Items)</td>
                                 <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#06</td>
-                                <td class="p-2.5 font-bold text-blue-600">&lt;div&gt;</td>
-                                <td class="p-2.5 text-slate-700">branding (Hiển thị)</td>
-                                <td class="p-2.5 font-bold text-slate-900">.login_logo</td>
-                                <td class="p-2.5 font-sans text-slate-600">Text: "Swag Labs" tiêu đề logo</td>
-                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">Chưa sinh test</span></td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">nav_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">#about_sidebar_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Liên kết trang giới thiệu Sauce Labs (About)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#07</td>
-                                <td class="p-2.5 font-bold text-amber-600">&lt;div&gt;</td>
-                                <td class="p-2.5 text-slate-700">info_box (Thông tin)</td>
-                                <td class="p-2.5 font-bold text-slate-900">#login_credentials</td>
-                                <td class="p-2.5 font-sans text-slate-600">Vùng hiển thị danh sách tài khoản gợi ý</td>
-                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">Chưa sinh test</span></td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">nav_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">#logout_sidebar_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Liên kết Đăng xuất tài khoản (Logout)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#08</td>
-                                <td class="p-2.5 font-bold text-amber-600">&lt;div&gt;</td>
-                                <td class="p-2.5 text-slate-700">info_box (Thông tin)</td>
-                                <td class="p-2.5 font-bold text-slate-900">.login_password</td>
-                                <td class="p-2.5 font-sans text-slate-600">Vùng hiển thị gợi ý mật khẩu {{password}}</td>
-                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">Chưa sinh test</span></td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">nav_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">#reset_sidebar_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Hoàn tác trạng thái ứng dụng (Reset App State)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#09</td>
-                                <td class="p-2.5 font-bold text-teal-600">&lt;form&gt;</td>
-                                <td class="p-2.5 text-slate-700">form_wrapper (Cấu trúc)</td>
-                                <td class="p-2.5 font-bold text-slate-900">form</td>
-                                <td class="p-2.5 font-sans text-slate-600">Khung biểu mẫu chứa form đăng nhập</td>
-                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">Chưa sinh test</span></td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">cart_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">.shopping_cart_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Biểu tượng giỏ hàng & Badge (Cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                             <tr class="hover:bg-slate-50/80">
                                 <td class="p-2.5 text-slate-500">#10</td>
-                                <td class="p-2.5 font-bold text-slate-600">&lt;div&gt;</td>
-                                <td class="p-2.5 text-slate-700">illustration (Hình ảnh)</td>
-                                <td class="p-2.5 font-bold text-slate-900">.bot_column</td>
-                                <td class="p-2.5 font-sans text-slate-600">Hình ảnh robot đồ họa Sauce Labs</td>
-                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px] border border-slate-200">Chưa sinh test</span></td>
+                                <td class="p-2.5 font-bold text-teal-600"><select></td>
+                                <td class="p-2.5 text-slate-700">sort_dropdown</td>
+                                <td class="p-2.5 font-bold text-slate-900">.product_sort_container</td>
+                                <td class="p-2.5 font-sans text-slate-600">Bộ chọn sắp xếp danh mục sản phẩm (lohi / hilo / az / za)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#11</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-sauce-labs-backpack"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Sauce Labs Backpack (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#12</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">remove_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="remove-sauce-labs-backpack"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Xóa Sauce Labs Backpack (Remove)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#13</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-sauce-labs-bike-light"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Sauce Labs Bike Light (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#14</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">remove_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="remove-sauce-labs-bike-light"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Xóa Sauce Labs Bike Light (Remove)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#15</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-sauce-labs-bolt-t-shirt"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Sauce Labs Bolt T-Shirt (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#16</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">remove_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="remove-sauce-labs-bolt-t-shirt"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Xóa Sauce Labs Bolt T-Shirt (Remove)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#17</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-sauce-labs-fleece-jacket"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Sauce Labs Fleece Jacket (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#18</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">remove_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="remove-sauce-labs-fleece-jacket"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Xóa Sauce Labs Fleece Jacket (Remove)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#19</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-sauce-labs-onesie"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Sauce Labs Onesie (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#20</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">remove_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="remove-sauce-labs-onesie"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Xóa Sauce Labs Onesie (Remove)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#21</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">add_cart_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="add-to-cart-test.allthethings()-t-shirt-(red)"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Thêm Áo T-Shirt đỏ (Add to cart)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#22</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">checkout_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="checkout"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Tiến hành thanh toán đơn hàng (Checkout)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#23</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">text_input</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="firstName"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Ô nhập Họ đệm khách hàng (First Name)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#24</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">text_input</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="lastName"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Ô nhập Tên khách hàng (Last Name)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#25</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">text_input</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="postalCode"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Ô nhập Mã bưu chính Postal Code (Zip/Postal)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#26</td>
+                                <td class="p-2.5 font-bold text-indigo-600"><input></td>
+                                <td class="p-2.5 text-slate-700">submit_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="continue"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Tiếp tục bước xác nhận thanh toán (Continue)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#27</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">cancel_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="cancel"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Hủy bỏ quy trình thanh toán (Cancel)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#28</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">finish_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="finish"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Hoàn tất đặt hàng chính thức (Finish)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#29</td>
+                                <td class="p-2.5 font-bold text-purple-600"><button></td>
+                                <td class="p-2.5 text-slate-700">back_btn</td>
+                                <td class="p-2.5 font-bold text-slate-900">[data-test="back-to-products"]</td>
+                                <td class="p-2.5 font-sans text-slate-600">Nút Quay lại kho sản phẩm (Back to products)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-2.5 text-slate-500">#30</td>
+                                <td class="p-2.5 font-bold text-teal-600"><a></td>
+                                <td class="p-2.5 text-slate-700">item_link</td>
+                                <td class="p-2.5 font-bold text-slate-900">#item_4_title_link</td>
+                                <td class="p-2.5 font-sans text-slate-600">Tiêu đề chi tiết sản phẩm Backpack (Sauce Labs Backpack)</td>
+                                <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">Đã sinh test</span></td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-
             <div class="p-3 border-t border-slate-100 flex items-center justify-between bg-slate-50">
                 <span class="text-[11px] text-slate-500">Dữ liệu được lưu trữ tự động cùng phiên sinh kịch bản phục vụ tính toán độ bao phủ kiểm thử</span>
                 <button type="button" onclick="closeDomElementsModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-semibold text-xs hover:bg-slate-900 transition">

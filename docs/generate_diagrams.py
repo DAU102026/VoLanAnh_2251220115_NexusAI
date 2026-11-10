@@ -1,0 +1,524 @@
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import matplotlib
+import os
+
+matplotlib.rcParams['font.sans-serif'] = ['Segoe UI', 'Arial', 'DejaVu Sans']
+matplotlib.rcParams['font.family'] = 'sans-serif'
+os.makedirs('docs/images', exist_ok=True)
+
+# ==============================================================================
+# 1. HÌNH 1: SƠ ĐỒ KIẾN TRÚC PHÂN TẦNG VÀ HỆ THỐNG WORKER NỀN (NEXUSAI)
+# ==============================================================================
+def generate_architecture_diagram():
+    fig, ax = plt.subplots(figsize=(18, 12), dpi=220)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
+    ax.axis('off')
+
+    # Canvas background
+    fig.patch.set_facecolor('#f8fafc')
+    ax.set_facecolor('#f8fafc')
+
+    # -------------------------------------------------------------
+    # LAYER 1: PRESENTATION LAYER (y = 86 to 97.5)
+    # -------------------------------------------------------------
+    p1 = patches.FancyBboxPatch((4, 86), 92, 11.5, boxstyle="round,pad=0.4", ec="#0284c7", fc="#f0f9ff", lw=2)
+    ax.add_patch(p1)
+    ax.text(6.5, 94.5, "1. TẦNG GIAO DIỆN (PRESENTATION LAYER)", fontsize=10.5, fontweight='bold', color='#0369a1')
+    ax.text(6.5, 90.0, 
+            "• Django Templates, HTML5 & Tailwind CSS (Giao diện Dark Glassmorphism hiện đại)\n"
+            "• Vanilla JavaScript & AJAX Fetch (Tương tác bất đồng bộ không tải lại trang)\n"
+            "• Chart.js Dashboard (Trực quan hóa Pass/Fail, Severity) • Real-time Execution Polling Widget (Tiến độ 0% -> 100%)",
+            fontsize=8.5, color='#0f172a', va='center', linespacing=1.35)
+
+    # Arrow 1 -> 2 (Downwards)
+    ax.annotate('', xy=(50, 75.5), xytext=(50, 86),
+                arrowprops=dict(arrowstyle="<->", color="#0284c7", lw=2.2))
+    ax.text(50, 80.5, "HTTP REST API / AJAX (Async Polling & Non-blocking Dispatch)", 
+            ha='center', va='center', fontsize=8.2, color='#0369a1', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.3", fc="#ffffff", ec="#0284c7", lw=1))
+
+    # -------------------------------------------------------------
+    # LAYER 2: APPLICATION & LOGIC LAYER (y = 60 to 75.5)
+    # -------------------------------------------------------------
+    p2 = patches.FancyBboxPatch((4, 60), 92, 15.5, boxstyle="round,pad=0.4", ec="#16a34a", fc="#f0fdf4", lw=2)
+    ax.add_patch(p2)
+    ax.text(6.5, 72.5, "2. TẦNG ĐIỀU PHỐI VÀ NGHIỆP VỤ (DJANGO APPLICATION LAYER)", fontsize=10.5, fontweight='bold', color='#15803d')
+    ax.text(6.5, 65.5,
+            "• URL Routing (nexus_ai/urls.py, core/urls.py) & View Controllers điều phối luồng\n"
+            "• Authentication & Dual RBAC: Phân quyền cấp hệ thống (Admin, User) & cấp dự án (ProjectMember: Owner, QA Lead, Dev...)\n"
+            "• Business Services: Quản lý Dự án, TestCase, TestStep tuần tự, khởi tạo phiên chạy TestRun\n"
+            "• SSRF Protection Filter (Chặn loopback/private IP, Whitelist web demo, Redirect check) & Pydantic Schema Validator",
+            fontsize=8.3, color='#0f172a', va='center', linespacing=1.35)
+
+    # Dispatch arrows from Layer 2
+    # Left arrow down to Redis
+    ax.annotate('', xy=(26, 52), xytext=(26, 60),
+                arrowprops=dict(arrowstyle="->", color="#ea580c", lw=2.2))
+    ax.text(26, 56.0, "Đẩy Job bất đồng bộ (<100ms)", 
+            ha='center', va='center', fontsize=8.0, color='#c2410c', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#ea580c", lw=1))
+
+    # Right arrow down to MySQL
+    ax.annotate('', xy=(78, 52), xytext=(78, 60),
+                arrowprops=dict(arrowstyle="<->", color="#059669", lw=2.2))
+    ax.text(78, 56.0, "Django ORM (Read / Write)", 
+            ha='center', va='center', fontsize=8.0, color='#059669', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#059669", lw=1))
+
+    # -------------------------------------------------------------
+    # LAYER 3: TASK BROKER & QUEUE (y = 39 to 52, x = 4 to 48)
+    # -------------------------------------------------------------
+    p3 = patches.FancyBboxPatch((4, 39), 44, 13, boxstyle="round,pad=0.4", ec="#ea580c", fc="#fff7ed", lw=2)
+    ax.add_patch(p3)
+    ax.text(6.5, 48.5, "3. HÀNG ĐỢI TÁC VỤ (TASK BROKER - REDIS)", fontsize=9.5, fontweight='bold', color='#c2410c')
+    ax.text(6.5, 43.5,
+            "• Redis 7.x In-Memory Message Broker / Celery Task Queue\n"
+            "• Quản lý 2 hàng đợi độc lập:\n"
+            "  - scan_and_generate_queue: Tác vụ cào DOM & sinh test case bằng AI\n"
+            "  - test_execution_queue: Tác vụ thực thi kịch bản kiểm thử",
+            fontsize=7.8, color='#0f172a', va='center', linespacing=1.25)
+
+    # Arrow 3 -> 4 (Worker Consume)
+    ax.annotate('', xy=(26, 32), xytext=(26, 39),
+                arrowprops=dict(arrowstyle="->", color="#c2410c", lw=2.2))
+    ax.text(26, 35.5, "Worker nhận Job chạy ngầm", 
+            ha='center', va='center', fontsize=8.0, color='#c2410c', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#c2410c", lw=1))
+
+    # -------------------------------------------------------------
+    # LAYER 4: BACKGROUND WORKER ENGINE (y = 15 to 32, x = 4 to 48)
+    # -------------------------------------------------------------
+    p4 = patches.FancyBboxPatch((4, 15), 44, 17, boxstyle="round,pad=0.4", ec="#7c3aed", fc="#faf5ff", lw=2)
+    ax.add_patch(p4)
+    ax.text(6.5, 29.0, "4. WORKER NỀN TỰ ĐỘNG (BACKGROUND WORKER ENGINE)", fontsize=9.2, fontweight='bold', color='#6d28d9')
+    ax.text(6.5, 21.5,
+            "• Celery Multi-threaded Background Workers độc lập\n"
+            "• Playwright Headless Chromium Engine (Context cô lập)\n"
+            "• Thực thi tuần tự TestStep, kiểm tra Assertion, chụp Screenshot lỗi\n"
+            "• AI Pipeline: Rút gọn DOM, gọi Gemini 2.5 Flash, xử lý Retry 2 lần\n"
+            "• Thẩm định 5 cấp độ (Schema, DOM Grounding, Assertion, Dry-run)",
+            fontsize=7.4, color='#0f172a', va='center', linespacing=1.25)
+
+    # -------------------------------------------------------------
+    # LAYER 5: PERSISTENCE & STORAGE (y = 15 to 52, x = 58 to 96)
+    # -------------------------------------------------------------
+    p5 = patches.FancyBboxPatch((58, 15), 38, 37, boxstyle="round,pad=0.4", ec="#059669", fc="#ecfdf5", lw=2)
+    ax.add_patch(p5)
+    ax.text(60.5, 49.0, "5. TẦNG DỮ LIỆU & LƯU TRỮ (PERSISTENCE LAYER)", fontsize=9.5, fontweight='bold', color='#047857')
+    ax.text(60.5, 32.5,
+            "• MySQL 8.0 Relational Database (Toàn vẹn ACID, Foreign Keys):\n"
+            "  - User, UserProfile (Tài khoản & System RBAC: Admin, User)\n"
+            "  - Project (kèm test_credentials mã hóa AES-256, is_deleted)\n"
+            "  - ProjectMember (Phân quyền dự án: Owner, QA Lead, Dev...)\n"
+            "  - TestCase, TestStep (Kịch bản đa bước & 8 loại Assertion)\n"
+            "  - AIGenerationJob (Quản lý phiên sinh test, token, thời gian)\n"
+            "  - TestRun (Phiên chạy kiểm thử ngầm, error_tests)\n"
+            "  - TestResult (Chi tiết ca test, snapshot các bước thực thi)\n"
+            "  - AIEvaluationLog (Nhật ký thẩm định AI, reviewer_id)\n\n"
+            "• Media & Artifact Storage (Hệ thống tệp lưu trữ):\n"
+            "  - Failure Screenshots (Bằng chứng ảnh chụp màn hình lỗi)\n"
+            "  - Playwright Trace Logs & Execution JSON History",
+            fontsize=7.5, color='#0f172a', va='center', linespacing=1.25)
+
+    # Bidirectional Connecting Arrows between Layer 4 (Worker) and Layer 5 (Storage)
+    # Arrow 1: Worker reads TestCase / TestStep from MySQL (Requested by GVHD!)
+    ax.annotate('', xy=(48, 26), xytext=(58, 26),
+                arrowprops=dict(arrowstyle="->", color="#059669", lw=2.0))
+    ax.text(53, 28.2, "Đọc TestCase &\nTestStep từ CSDL", 
+            ha='center', va='center', fontsize=7.2, color='#047857', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#059669", lw=0.9))
+
+    # Arrow 2: Worker writes TestResult & Screenshots into MySQL
+    ax.annotate('', xy=(58, 19), xytext=(48, 19),
+                arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=2.0))
+    ax.text(53, 16.5, "Ghi TestResult,\nJob & Screenshot", 
+            ha='center', va='center', fontsize=7.2, color='#6d28d9', fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#7c3aed", lw=0.9))
+
+    # -------------------------------------------------------------
+    # LAYER 6: HỆ THỐNG BÊN NGOÀI (EXTERNAL SERVICES) (y = 1 to 10.5)
+    # -------------------------------------------------------------
+    # Box 6A: Google Gemini 2.5 Flash API (x = 4 to 48)
+    p6a = patches.FancyBboxPatch((4, 1), 44, 9.5, boxstyle="round,pad=0.35", ec="#dc2626", fc="#fef2f2", lw=1.8, ls="--")
+    ax.add_patch(p6a)
+    ax.text(6.5, 7.8, "HỆ THỐNG BÊN NGOÀI: GOOGLE GEMINI 2.5 FLASH API", fontsize=8.8, fontweight='bold', color='#b91c1c')
+    ax.text(6.5, 4.2, 
+            "• Google Generative AI Cloud Service (Context Window 1M tokens)\n"
+            "• Tiếp nhận prompt DOM rút gọn, suy luận và phản hồi mảng JSON Test Case",
+            fontsize=7.4, color='#0f172a', va='center', linespacing=1.2)
+
+    # Box 6B: Target Websites (x = 52 to 96)
+    p6b = patches.FancyBboxPatch((52, 1), 44, 9.5, boxstyle="round,pad=0.35", ec="#d97706", fc="#fffbeb", lw=1.8, ls="--")
+    ax.add_patch(p6b)
+    ax.text(54.5, 7.8, "HỆ THỐNG BÊN NGOÀI: WEBSITE KIỂM THỬ MỤC TIÊU", fontsize=8.8, fontweight='bold', color='#b45309')
+    ax.text(54.5, 4.2, 
+            "• NexusAI Web Demo nội bộ (Được cấu hình Whitelist an toàn)\n"
+            "• Website kiểm thử chuẩn: SauceDemo, The-Internet Herokuapp, DemoQA",
+            fontsize=7.4, color='#0f172a', va='center', linespacing=1.2)
+
+    # Arrows between Worker and External Systems
+    # Worker <-> Gemini API
+    ax.annotate('', xy=(20, 10.5), xytext=(20, 15),
+                arrowprops=dict(arrowstyle="<->", color="#b91c1c", lw=2.0))
+    ax.text(20, 12.8, "Gửi DOM Prompt / Nhận JSON Test Case", ha='center', va='center',
+            fontsize=6.8, color="#b91c1c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b91c1c", lw=0.8))
+
+    # Worker <-> Target Website
+    ax.annotate('', xy=(68, 10.5), xytext=(48, 15),
+                arrowprops=dict(arrowstyle="<->", color="#b45309", lw=2.0))
+    ax.text(60, 12.8, "Playwright cào DOM & Thực thi hành động", ha='center', va='center',
+            fontsize=6.8, color="#b45309", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b45309", lw=0.8))
+
+    plt.tight_layout()
+    plt.savefig('docs/images/architecture_diagram.png', bbox_inches='tight', dpi=220)
+    plt.close()
+    print("Successfully updated docs/images/architecture_diagram.png")
+
+
+# ==============================================================================
+# 2. HÌNH 2: SƠ ĐỒ THỰC THỂ QUAN HỆ CƠ SỞ DỮ LIỆU (ERD - NEXUSAI)
+# ==============================================================================
+def generate_erd_diagram():
+    fig, ax = plt.subplots(figsize=(16.5, 11.5), dpi=220)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-1, 95)
+    ax.axis('off')
+
+    fig.patch.set_facecolor('#ffffff')
+    ax.set_facecolor('#ffffff')
+
+    # NOTE: Title and subtitle inside image removed as requested
+
+    # Helper function to draw an entity card
+    def draw_entity(x, y, w, h, title, fields, border_color='#0284c7', header_bg='#1e40af', body_bg='#eff6ff', font_size=7.4):
+        card = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3", ec=border_color, fc=body_bg, lw=1.6)
+        ax.add_patch(card)
+        header_h = 3.6
+        header_bar = patches.Rectangle((x, y + h - header_h), w, header_h, ec=border_color, fc=header_bg, lw=1.6)
+        ax.add_patch(header_bar)
+        ax.text(x + w/2, y + h - header_h/2, title, ha='center', va='center', fontsize=9.2, fontweight='bold', color='#ffffff')
+        # Use Segoe UI / sans-serif with proper Vietnamese support
+        ax.text(x + 1.2, y + h - header_h - 1.1, fields, ha='left', va='top', fontsize=font_size, color='#1e293b', linespacing=1.24)
+
+    # -------------------------------------------------------------
+    # PERFECT 3x3 ORTHOGONAL GRID
+    # Column 1: x = 3 to 29 (w = 26)
+    # Column 2: x = 37 to 63 (w = 26)
+    # Column 3: x = 71 to 97 (w = 26)
+    # -------------------------------------------------------------
+
+    # ROW 1 (TOP):
+    # 1. UserProfile (Col 1, top, y = 73 to 91)
+    draw_entity(3, 73, 26, 18, "UserProfile",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• user_id (FK -> User.id, 1:1, CASCADE)\n"
+                "• role (VARCHAR: admin | user)\n"
+                "• created_at (DATETIME)",
+                "#0284c7", "#1e40af", "#eff6ff")
+
+    # 2. User (Col 2, top, y = 72 to 92)
+    draw_entity(37, 72, 26, 20, "User (auth_user)",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• username (VARCHAR 150, UNIQUE)\n"
+                "• email (VARCHAR 254)\n"
+                "• password (VARCHAR 128, HASH)\n"
+                "• is_active (BOOLEAN)\n"
+                "• date_joined (DATETIME)",
+                "#0284c7", "#1e40af", "#eff6ff")
+
+    # 3. AIGenerationJob (Col 3, top, y = 69 to 93) - NEW ENTITY REQUESTED!
+    draw_entity(71, 69, 26, 24, "AIGenerationJob",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• project_id (FK -> Project.id)\n"
+                "• target_url (VARCHAR 500, URL cào)\n"
+                "• status (PENDING | CRAWLING |\n"
+                "          GENERATING | COMPLETED | FAILED)\n"
+                "• prompt_tokens, completion_tokens (INT)\n"
+                "• duration (FLOAT, thời gian sinh)\n"
+                "• generated_count, approved_count (INT)\n"
+                "• rejected_count (INT, từ chối)\n"
+                "• scanned_elements_json (JSON, 30 DOM)\n"
+                "• created_by_id (FK -> User.id)\n"
+                "• created_at, updated_at (DATETIME)",
+                "#b91c1c", "#991b1b", "#fef2f2")
+
+    # Arrow: User -> UserProfile (1:1) - Pure Horizontal Left in Row 1!
+    ax.annotate('', xy=(29, 82), xytext=(37, 82),
+                arrowprops=dict(arrowstyle="->", color="#1e40af", lw=1.8))
+    ax.text(33, 84.5, "1:1 (profile)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#1e40af", lw=0.9))
+
+    # Arrow: User -> AIGenerationJob (1:N triggers) - Pure Horizontal Right in Row 1!
+    ax.annotate('', xy=(71, 82), xytext=(63, 82),
+                arrowprops=dict(arrowstyle="->", color="#b91c1c", lw=1.8))
+    ax.text(67, 84.5, "1:N (runs)", ha='center', va='center', fontsize=7.6, color="#b91c1c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b91c1c", lw=0.9))
+
+    # ROW 2 (MIDDLE):
+    # 4. ProjectMember (Col 1, middle, y = 39 to 64)
+    draw_entity(3, 39, 26, 25, "ProjectMember",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• project_id (FK -> Project.id)\n"
+                "• user_id (FK -> User.id)\n"
+                "• role (VARCHAR: OWNER | QA_LEAD |\n"
+                "        QA_ENGINEER | DEV | VIEWER)\n"
+                "• joined_at (DATETIME)\n"
+                "[CONSTRAINT: UNIQUE(project, user)]",
+                "#0d9488", "#0f766e", "#f0fdfa")
+
+    # 5. Project (Col 2, middle, y = 39 to 65)
+    draw_entity(37, 39, 26, 26, "Project",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• name (VARCHAR 255, Tên dự án)\n"
+                "• url (VARCHAR 500, Target Website)\n"
+                "• description (TEXT, Mô tả dự án)\n"
+                "• owner_id (FK -> User.id)\n"
+                "• test_credentials (TEXT, mã hóa AES)\n"
+                "• is_deleted (BOOL, Soft Delete 30d)\n"
+                "• created_at, updated_at (DATETIME)",
+                "#0d9488", "#0f766e", "#f0fdfa")
+
+    # 6. TestRun (Col 3, middle, y = 39 to 65)
+    draw_entity(71, 39, 26, 26, "TestRun",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• project_id (FK -> Project.id)\n"
+                "• run_code (VARCHAR 50, UNIQUE)\n"
+                "• trigger_type (MANUAL)\n"
+                "• status (QUEUED|RUNNING|COMPLETED|FAILED)\n"
+                "• total_tests, passed_tests, failed_tests\n"
+                "• error_tests (INT) | duration (FLOAT)\n"
+                "• triggered_by_id (FK -> User.id)\n"
+                "• started_at, completed_at (DATETIME)",
+                "#ea580c", "#c2410c", "#fff7ed")
+
+    # Arrow: User -> Project (1:N owns) - Pure Vertical Down in Col 2!
+    ax.annotate('', xy=(50, 65), xytext=(50, 72),
+                arrowprops=dict(arrowstyle="->", color="#1e40af", lw=1.8))
+    ax.text(50, 68.5, "1:N (owns)", ha='center', va='center', fontsize=7.6, color="#1e40af", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#1e40af", lw=0.9))
+
+    # Arrow: User -> ProjectMember (1:N member) - Diagonal through clear margin
+    ax.annotate('', xy=(24, 64), xytext=(37, 74),
+                arrowprops=dict(arrowstyle="->", color="#0d9488", lw=1.8))
+    ax.text(29, 70, "1:N (member)", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#0d9488", lw=0.9))
+
+    # Arrow: Project -> ProjectMember (1:N) - Pure Horizontal Left!
+    ax.annotate('', xy=(29, 52), xytext=(37, 52),
+                arrowprops=dict(arrowstyle="->", color="#0d9488", lw=1.8))
+    ax.text(33, 54.5, "1:N", ha='center', va='center', fontsize=7.6, color="#0d9488", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#0d9488", lw=0.9))
+
+    # Arrow: Project -> TestRun (1:N executes) - Pure Horizontal Right!
+    ax.annotate('', xy=(71, 52), xytext=(63, 52),
+                arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8))
+    ax.text(67, 54.5, "1:N (executes)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
+
+    # Arrow: Project -> AIGenerationJob (1:N jobs) - Up to Col 3!
+    ax.plot([63, 67, 67, 71], [59, 59, 73, 73], color="#b91c1c", lw=1.6)
+    ax.annotate('', xy=(71, 73), xytext=(69, 73),
+                arrowprops=dict(arrowstyle="->", color="#b91c1c", lw=1.6))
+    ax.text(67, 66, "1:N (jobs)", ha='center', va='center', fontsize=7.2, color="#b91c1c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#b91c1c", lw=0.8))
+
+    # Arrow: User -> TestRun (1:N triggered_by) - Down to TestRun!
+    ax.plot([63, 69, 69, 71], [75, 75, 61, 61], color="#ea580c", lw=1.5)
+    ax.annotate('', xy=(71, 61), xytext=(69.5, 61),
+                arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.5))
+    ax.text(69, 70, "1:N (runs)", ha='center', va='center', fontsize=7.0, color="#ea580c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.7))
+
+    # Arrow: User -> AIEvaluationLog (1:N reviewer_id) - Down left corridor!
+    ax.plot([37, 32, 32, 37], [74, 74, 7.5, 7.5], color="#475569", lw=1.4, ls="--")
+    ax.annotate('', xy=(37, 7.5), xytext=(34.5, 7.5),
+                arrowprops=dict(arrowstyle="->", color="#475569", lw=1.4))
+    ax.text(32, 42, "1:N (reviews)", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#475569", lw=0.7))
+
+    # ROW 3 (BOTTOM):
+    # 7. TestStep (Col 1, bottom, y = 3 to 33)
+    draw_entity(3, 3, 26, 30, "TestStep",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• test_case_id (FK -> TestCase.id)\n"
+                "• step_order (INT, Thứ tự 1..N)\n"
+                "• action_type (navigate, fill, click,\n"
+                "  hover, select_option, press_key,\n"
+                "  wait_for_selector, scroll)\n"
+                "• target_selector (VARCHAR 255)\n"
+                "• input_value (TEXT, {{username}}...)\n"
+                "• assertion_type (nullable, 8 types)\n"
+                "• expected_value (TEXT, nullable)\n"
+                "• expected_error_message (TEXT)\n"
+                "• description (VARCHAR 255)",
+                "#7c3aed", "#6d28d9", "#faf5ff")
+
+    # 8. TestCase (Col 2, bottom, y = 16 to 33)
+    draw_entity(37, 16, 26, 17, "TestCase",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• project_id (FK -> Project.id)\n"
+                "• generation_job_id (FK -> AIGenJob)\n"
+                "• name (VARCHAR 255, Tên kịch bản)\n"
+                "• description (TEXT)\n"
+                "• severity (CRITICAL|HIGH|MED|LOW)\n"
+                "• priority (VARCHAR 10: P1|P2|P3)\n"
+                "• is_ai_generated (BOOLEAN)\n"
+                "• status (DRAFT | ACTIVE | ARCHIVED)\n"
+                "• created_at (DATETIME)",
+                "#7c3aed", "#6d28d9", "#faf5ff", font_size=7.2)
+
+    # 9. TestResult (Col 3, bottom, y = 3 to 33)
+    draw_entity(71, 3, 26, 30, "TestResult",
+                "• id (PK, INT, AUTO_INCREMENT)\n"
+                "• test_run_id (FK -> TestRun.id)\n"
+                "• test_case_id (FK -> TestCase.id)\n"
+                "• status (PASSED | FAILED | ERROR)\n"
+                "• duration (FLOAT, thời gian chạy)\n"
+                "• error_message (TEXT, chi tiết lỗi)\n"
+                "• failed_step_number (INT)\n"
+                "• screenshot_path (VARCHAR 500)\n"
+                "• trace_path (VARCHAR 500, trace file)\n"
+                "• step_results_log (JSON snapshot)\n"
+                "• executed_at (DATETIME)",
+                "#ea580c", "#c2410c", "#fff7ed", font_size=7.3)
+
+    # 10. AIEvaluationLog (Below TestCase in Col 2, y = 0.5 to 14.5, enlarged to prevent text overflow)
+    draw_entity(37, 0.5, 26, 14.0, "AIEvaluationLog",
+                "• id (PK, INT) | test_case_id (FK -> TestCase)\n"
+                "• schema_valid, dom_grounded, assertion_valid (BOOL)\n"
+                "• dry_run_status (NOT_RUN | PASSED | FAILED)\n"
+                "• quality_score (FLOAT 0..100) | review_status\n"
+                "• reviewer_id (FK -> User.id) | created_at",
+                "#475569", "#334155", "#f1f5f9", font_size=6.7)
+
+    # Arrow: Project -> TestCase (1:N contains) - Pure Vertical Down in Col 2!
+    ax.annotate('', xy=(50, 33), xytext=(50, 39),
+                arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.8))
+    ax.text(50, 36.0, "1:N (contains)", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#7c3aed", lw=0.9))
+
+    # Arrow: AIGenerationJob -> TestCase (1:N generates)
+    ax.plot([71, 65, 65, 63], [70, 70, 27, 27], color="#991b1b", lw=1.4, ls=":")
+    ax.annotate('', xy=(63, 27), xytext=(64.5, 27),
+                arrowprops=dict(arrowstyle="->", color="#991b1b", lw=1.4))
+    ax.text(65, 47, "1:N (job_id)", ha='center', va='center', fontsize=6.8, color="#991b1b", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#991b1b", lw=0.7))
+
+    # Arrow: TestCase -> TestStep (1:N steps) - Pure Horizontal Left from Col 2 to Col 1! ZERO CROSSING!
+    ax.annotate('', xy=(29, 24.5), xytext=(37, 24.5),
+                arrowprops=dict(arrowstyle="->", color="#7c3aed", lw=1.8))
+    ax.text(33, 27.0, "1:N steps", ha='center', va='center', fontsize=7.6, color="#7c3aed", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#7c3aed", lw=0.9))
+
+    # Arrow: TestCase -> TestResult (1:N results) - Pure Horizontal Right from Col 2 to Col 3! ZERO CROSSING!
+    ax.annotate('', xy=(71, 24.5), xytext=(63, 24.5),
+                arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8, ls="--"))
+    ax.text(67, 27.0, "1:N (results)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
+
+    # Arrow: TestRun -> TestResult (1:N details) - Pure Vertical Down in Col 3! ZERO CROSSING!
+    ax.annotate('', xy=(84, 33), xytext=(84, 39),
+                arrowprops=dict(arrowstyle="->", color="#ea580c", lw=1.8))
+    ax.text(84, 36.0, "1:N (details)", ha='center', va='center', fontsize=7.6, color="#ea580c", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.2", fc="#ffffff", ec="#ea580c", lw=0.9))
+
+    # Arrow: TestCase -> AIEvaluationLog (1:N) - Pure Vertical Down in Col 2! ZERO CROSSING!
+    ax.annotate('', xy=(50, 14.5), xytext=(50, 16.0),
+                arrowprops=dict(arrowstyle="->", color="#475569", lw=1.5))
+    ax.text(50, 15.25, "1:N", ha='center', va='center', fontsize=7.0, color="#475569", fontweight='bold',
+            bbox=dict(boxstyle="round,pad=0.15", fc="#ffffff", ec="#475569", lw=0.7))
+
+    plt.tight_layout()
+    plt.savefig('docs/images/erd_diagram.png', bbox_inches='tight', dpi=220)
+    plt.close()
+    print("Successfully updated docs/images/erd_diagram.png")
+
+
+# ==============================================================================
+# 3. HÌNH 4: KHUNG ĐÁNH GIÁ CHẤT LƯỢNG TEST CASE DO AI SINH (AI TEST QUALITY)
+# ==============================================================================
+def generate_ai_evaluation_diagram():
+    fig, ax = plt.subplots(figsize=(14, 9), dpi=220)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 95)
+    ax.axis('off')
+
+    fig.patch.set_facecolor('#ffffff')
+    ax.set_facecolor('#ffffff')
+
+    # Levels definition (y_pos is bottom of box, h=17.5)
+    levels = [
+        ("CẤP ĐỘ 1: TÍNH HỢP LỆ CÚ PHÁP (SYNTACTIC & SCHEMA VALIDITY)",
+         "• Kiểm tra cấu trúc JSON phản hồi từ Gemini 2.5 Flash API theo Schema chuẩn hóa (Pydantic / jsonschema)\n"
+         "• Bắt buộc chứa các trường: title (tên kịch bản), severity, priority, mảng steps\n"
+         "• Mỗi step gồm: step_order (1..N), action_type hợp lệ (8 loại), target_selector; assertion_type cho phép để trống\n"
+         "• Cơ chế xử lý: Thử lại tối đa 2 lần kèm feedback lỗi để AI tự sửa; nếu vẫn sai mới từ chối và ghi log",
+         "#0284c7", "#0284c7", "#f0f9ff", 72),
+        
+        ("CẤP ĐỘ 2: ĐỘ BÁM SÁT DOM THỰC TẾ (DOM GROUNDING & SELECTOR VALIDITY)",
+         "• Quy tắc Level 2: Toàn bộ Selector trên URL ban đầu phải thực sự tồn tại trên mảng 30 phần tử DOM đã cào\n"
+         "• Quy định trang sau: Các bước sau hành động navigate hoặc click submit được xem là bối cảnh trang mới, kiểm tra bằng text/URL\n"
+         "• Thang điểm ưu tiên tính bền vững của Selector: data-testid / data-cy (100đ) > id (90đ) > name (80đ) > text/role (70đ) > class (50đ)\n"
+         "• Giảm thiểu tối đa hiện tượng ảo giác (Hallucination) khi mô hình ngôn ngữ tự bịa ra selector không có thật",
+         "#16a34a", "#15803d", "#f0fdf4", 49),
+        
+        ("CẤP ĐỘ 3: GIÁ TRỊ KIỂM CHỨNG & ASSERTION (ASSERTION QUALITY & DENSITY)",
+         "• Bắt buộc mỗi TestCase phải chứa ít nhất 1 bước kiểm chứng (Assertion Step) có ý nghĩa nghiệp vụ rõ ràng\n"
+         "• Hỗ trợ 8 loại Assertion kiểm chứng chuẩn; các bước thuần thao tác (fill, click) không bắt buộc assertion thừa\n"
+         "• Loại bỏ triệt để các assertion rỗng (assert True, kiểm tra điều kiện hiển nhiên không mang giá trị test)\n"
+         "• Cơ chế xử lý: Đánh giá mật độ Assertion Density; kịch bản không có bước kiểm chứng sẽ bị trừ điểm chất lượng",
+         "#ca8a04", "#a16207", "#fefce8", 26),
+        
+        ("CẤP ĐỘ 4 & 5: DRY-RUN KHẢ THI VÀ PHÊ DUYỆT CHUYÊN GIA (HITL REVIEW)",
+         "• Cấp độ 4 - Headless Dry-run: Worker chạy thử nghiệm kịch bản trong môi trường sandbox; ghi nhận trường dry_run_status\n"
+         "• Cấp độ 5 - Human-in-the-Loop: Kịch bản đạt chuẩn lưu DRAFT; QA Lead bấm Duyệt (Approve), Sửa (Modify) hoặc Từ chối (Reject)\n"
+         "• Bảo toàn dữ liệu Rejection: Kịch bản bị từ chối chuyển sang ARCHIVED (không xóa cứng) để bảo vệ toàn vẹn AIEvaluationLog\n"
+         "• Lưu vết bản ghi AIEvaluationLog và thống kê chỉ số QA Acceptance Rate (%) chính xác 100% trên Dashboard",
+         "#7c3aed", "#6d28d9", "#faf5ff", 3)
+    ]
+
+    card_h = 17.5
+    for title, desc, border, header_bg, bg, y in levels:
+        # Outer Card
+        p = patches.FancyBboxPatch((4, y), 92, card_h, boxstyle="round,pad=0.4", ec=border, fc=bg, lw=1.8)
+        ax.add_patch(p)
+        
+        # Header banner inside the card
+        header_h = 3.6
+        header_rect = patches.Rectangle((4, y + card_h - header_h), 92, header_h, ec=border, fc=header_bg, lw=1.6)
+        ax.add_patch(header_rect)
+        
+        # Header text
+        ax.text(6.5, y + card_h - header_h/2, title, ha='left', va='center', fontsize=9.2, fontweight='bold', color='#ffffff')
+        
+        # Description text starts BELOW the header bar with va='top'
+        ax.text(6.5, y + card_h - header_h - 1.2, desc, ha='left', va='top', fontsize=8.2, color='#1e293b', linespacing=1.32)
+
+    # Connecting arrows between cards (Clean, centered in gap with white pill badges)
+    arrow_data = [
+        (72, "100% Khớp JSON Schema"),
+        (49, "Selector tồn tại thực tế trên DOM"),
+        (26, "Có Assertion kiểm chứng hợp lệ")
+    ]
+    for y_top_box_bottom, label in arrow_data:
+        ax.annotate('', xy=(50, y_top_box_bottom - 5.5), xytext=(50, y_top_box_bottom),
+                    arrowprops=dict(arrowstyle="->", color="#475569", lw=2.0))
+        ax.text(50, y_top_box_bottom - 2.75, label, 
+                ha='center', va='center', fontsize=7.8, color="#334155", fontweight='bold',
+                bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#94a3b8", lw=0.9))
+
+    plt.tight_layout()
+    plt.savefig('docs/images/ai_evaluation_framework.png', bbox_inches='tight', dpi=220)
+    plt.close()
+    print("Successfully updated docs/images/ai_evaluation_framework.png")
+
+
+if __name__ == '__main__':
+    generate_architecture_diagram()
+    generate_erd_diagram()
+    generate_ai_evaluation_diagram()
+    print("ALL 3 REQUESTED DIAGRAMS HAVE BEEN REDESIGNED AND REGENERATED CLEANLY WITHOUT TOP TITLES!")

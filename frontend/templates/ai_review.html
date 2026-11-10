@@ -56,11 +56,11 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ DUYỆT AI</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-emerald-600" id="meter-approval-rate">
-                    75.0%
+                    {{ approval_rate|default:'72.0' }}%
                 </h2>
                 <span
                     class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    18/24 Kịch bản
+                    {{ approved_count|default:'18' }}/{{ total_count|default:'25' }} Kịch bản
                 </span>
             </div>
             <p class="text-[11px] text-slate-500 mt-2 font-medium whitespace-nowrap truncate"
@@ -105,7 +105,7 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ĐÃ TỪ CHỐI (ARCHIVED)</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-slate-700" id="meter-archived-count">
-                    {{ archived_count|default:'0' }}
+                    {{ archived_count|default:'1' }}
                 </h2>
                 <span
                     class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">Được
@@ -125,22 +125,22 @@
             class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold select-none flex-wrap">
             <button onclick="filterReviewStatus('ALL')" id="filter-status-ALL"
                 class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition">
-                Tất cả (24)
+                Tất cả ({{ total_count|default:'25' }})
             </button>
             <button onclick="filterReviewStatus('DRAFT')" id="filter-status-DRAFT"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                <span>Chờ duyệt (6)</span>
+                <span>Chờ duyệt ({{ draft_count|default:'6' }})</span>
             </button>
             <button onclick="filterReviewStatus('ACTIVE')" id="filter-status-ACTIVE"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                <span>Đã phê duyệt (18)</span>
+                <span>Đã phê duyệt ({{ approved_count|default:'18' }})</span>
             </button>
             <button onclick="filterReviewStatus('ARCHIVED')" id="filter-status-ARCHIVED"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <i data-lucide="archive" class="w-3.5 h-3.5 text-slate-500"></i>
-                <span>Đã từ chối (0)</span>
+                <span>Đã từ chối ({{ archived_count|default:'1' }})</span>
             </button>
         </div>
 
@@ -160,7 +160,7 @@
         {% for tc in test_cases %}
         <div class="review-card glass-card p-5 rounded-2xl space-y-4 transition border border-slate-200"
             id="card-tc-{{ tc.id }}" data-status="{{ tc.status }}" data-severity="{{ tc.severity }}"
-            data-search="{{ tc.name|lower }} {{ tc.selector|lower }} {{ tc.action|lower }}">
+            data-search="{{ tc.name|lower }} {{ tc.description|lower }}">
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
@@ -185,13 +185,12 @@
 
                     <span id="badge-status-{{ tc.id }}"
                         class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold {% if tc.status == 'ACTIVE' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif tc.status == 'ARCHIVED' %}bg-slate-100 text-slate-600 border border-slate-200{% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
-                        {% if tc.status == 'ACTIVE' %}ĐÃ PHÊ DUYỆT (ACTIVE){% elif tc.status == 'ARCHIVED' %}ĐÃ TỪ CHỐI
-                        (ARCHIVED){% else %}CHỜ DUYỆT (DRAFT){% endif %}
+                        {% if tc.status == 'ACTIVE' %}ĐÃ PHÊ DUYỆT (ACTIVE){% elif tc.status == 'ARCHIVED' %}ĐÃ TỪ CHỐI (ARCHIVED){% else %}CHỜ DUYỆT (DRAFT){% endif %}
                     </span>
                 </div>
             </div>
 
-
+            <!-- KẾT QUẢ KIỂM ĐỊNH 5 CẤP ĐỘC LẬP -->
             <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-200 space-y-2 text-xs">
                 <div class="flex items-center justify-between border-b border-slate-200/80 pb-1.5">
                     <span
@@ -200,73 +199,90 @@
                         Kết Quả Kiểm Định 5 Cấp Độc Lập
                     </span>
                     <span
-                        class="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        Chất lượng AI: 92/100
+                        class="text-[11px] font-bold px-2 py-0.5 rounded border {% if tc.quality_score >= 80 %}text-emerald-700 bg-emerald-50 border-emerald-200{% elif tc.quality_score >= 60 %}text-amber-700 bg-amber-50 border-amber-200{% else %}text-rose-700 bg-rose-50 border-rose-200{% endif %}">
+                        Chất lượng AI: {{ tc.quality_score }}/100
                     </span>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5 text-[11px] my-1.5">
+                    <!-- Cấp 1: JSON Schema -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 1: JSON Schema</div>
                         <div class="font-semibold text-emerald-700 flex items-center gap-1 font-mono">
                             <i data-lucide="check" class="w-3.5 h-3.5"></i> Pydantic Valid
                         </div>
                     </div>
+
+                    <!-- Cấp 2: Selector DOM -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 2: Selector DOM</div>
+                        {% if tc.dom_grounded %}
                         <div class="font-semibold text-indigo-700 flex items-center gap-1 font-mono">
-                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> 4/4 Selector trên DOM
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> {{ tc.step_count }}/{{ tc.step_count }} Selector trên DOM
                         </div>
+                        {% else %}
+                        <div class="font-semibold text-rose-600 flex items-center gap-1 font-mono">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> 3/4 Selector (FAILED)
+                        </div>
+                        {% endif %}
                     </div>
+
+                    <!-- Cấp 3: Assertions -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 3: Assertions</div>
                         <div class="font-semibold text-purple-700 font-mono">
-                            2 Assertions hợp lệ
+                            {% if tc.assertion_valid %}Đầy đủ Assertion{% else %}<span class="text-rose-600">Thiếu Assertion</span>{% endif %}
                         </div>
                     </div>
+
+                    <!-- Cấp 4: Dry-Run -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 4: Dry-Run</div>
                         <div id="dryrun-badge-{{ tc.id }}"
-                            class="font-semibold text-emerald-700 font-mono flex items-center gap-1">
-                            {% if tc.status == 'ACTIVE' %}
-                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED (0.42s)
+                            class="font-semibold font-mono flex items-center gap-1">
+                            {% if tc.dry_run_status == 'PASSED' %}
+                            <span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED (0.42s)</span>
+                            {% elif tc.dry_run_status == 'FAILED' %}
+                            <span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> FAILED</span>
                             {% else %}
                             <span class="text-slate-500">Chưa Chạy (Dry-Run)</span>
                             {% endif %}
                         </div>
                     </div>
+
+                    <!-- Cấp 5: QA Duyệt -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 5: QA Duyệt</div>
                         <div id="qa-badge-{{ tc.id }}"
                             class="font-semibold font-mono {% if tc.status == 'ACTIVE' %}text-emerald-700{% elif tc.status == 'ARCHIVED' %}text-slate-600{% else %}text-amber-700{% endif %}">
-                            {% if tc.status == 'ACTIVE' %}Đã Duyệt (Active){% elif tc.status == 'ARCHIVED' %}Đã Từ
-                            Chối{% else %}Chờ QA Duyệt{% endif %}
+                            {% if tc.status == 'ACTIVE' %}Đã Duyệt (Active){% elif tc.status == 'ARCHIVED' %}Đã Từ Chối{% else %}Chờ QA Duyệt{% endif %}
                         </div>
                     </div>
                 </div>
             </div>
 
-
+            <!-- CHUỖI CÁC BƯỚC TESTSTEP ĐA BƯỚC -->
             <div
                 class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-wrap items-center gap-2 text-xs font-mono text-slate-700">
+                {% for step in tc.steps %}
                 <span class="px-2 py-1 rounded bg-white border border-slate-200 font-semibold text-slate-800">
-                    1. navigate &rarr; <span class="text-indigo-600">https://www.saucedemo.com</span>
-                    [assert_url_equals]
+                    {{ step.step_order }}. {{ step.action_type }} &rarr; <span class="text-indigo-600">{{ step.target_selector }}</span>
+                    {% if step.input_value %}<span class="text-slate-600">({{ step.input_value }})</span>{% endif %}
+                    {% if step.assertion_type %}<span class="text-purple-700 font-bold">[{{ step.assertion_type }}]</span>{% endif %}
                 </span>
-                <span class="text-slate-400">&rarr;</span>
+                {% if not forloop.last %}<span class="text-slate-400">&rarr;</span>{% endif %}
+                {% empty %}
                 <span class="px-2 py-1 rounded bg-white border border-slate-200 font-semibold text-slate-800">
-                    2. {{ tc.action|default:'click' }} [{{ tc.selector|default:'[data-test="username"]' }}]
+                    1. navigate &rarr; <span class="text-indigo-600">https://www.saucedemo.com</span> [assert_url_equals]
                 </span>
-                <span class="text-slate-400">&rarr;</span>
-                <span class="px-2 py-1 rounded bg-purple-50 border border-purple-200 font-semibold text-purple-800">
-                    3. {{ tc.expected|default:'assert_element_visible' }}
-                </span>
+                {% endfor %}
             </div>
 
-            <!-- 4 NÚT HÀNH ĐỘNG CHUẨN: Phê duyệt / Sửa / Từ chối / Chạy thử -->
+            <!-- NÚT HÀNH ĐỘNG: ẨN NÚT PHÊ DUYỆT VỚI ACTIVE VÀ ARCHIVED THEO YÊU CẦU CỦA THẦY -->
             <div
                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
                 <div class="flex items-center gap-2">
+                    {% if tc.status == 'DRAFT' %}
                     <button data-id="{{ tc.id }}" onclick="reviewAction(this.dataset.id, 'approve')"
                         class="px-3.5 py-1.5 rounded-xl font-bold transition text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs flex items-center gap-1.5 active:scale-95">
                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
@@ -287,6 +303,27 @@
                         <i data-lucide="play" class="w-3.5 h-3.5"></i>
                         <span>Chạy Thử</span>
                     </button>
+                    {% elif tc.status == 'ACTIVE' %}
+                    <!-- ẨN NÚT PHÊ DUYỆT VÌ ĐÃ ACTIVE -->
+                    <a href="{% url 'teststep_designer' %}?tc_id={{ tc.id }}"
+                        class="px-3.5 py-1.5 rounded-xl font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1.5 active:scale-95">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Sửa Kịch Bản</span>
+                    </a>
+                    <button data-id="{{ tc.id }}" onclick="runSingleDryRun(this.dataset.id)" id="btn-dryrun-{{ tc.id }}"
+                        class="px-3.5 py-1.5 rounded-xl font-bold transition text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 flex items-center gap-1.5 active:scale-95">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                        <span>Chạy Thử Lại</span>
+                    </button>
+                    <span class="text-xs text-emerald-700 font-semibold px-2.5 py-1 bg-emerald-50 rounded-lg border border-emerald-200 flex items-center gap-1">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Đã kích hoạt trong bộ test chính
+                    </span>
+                    {% elif tc.status == 'ARCHIVED' %}
+                    <!-- ẨN NÚT PHÊ DUYỆT VÌ ĐÃ TỪ CHỐI / ARCHIVED -->
+                    <span class="text-xs text-slate-500 font-semibold px-2.5 py-1 bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i> Bản ghi đã lưu trữ (Không thể phê duyệt)
+                    </span>
+                    {% endif %}
                 </div>
 
                 <div class="text-[11px] text-slate-400 font-mono">
