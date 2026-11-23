@@ -57,7 +57,7 @@
         </div>
       </div>
       <div class="flex items-baseline gap-2">
-        <span class="text-3xl font-display font-extrabold text-slate-900 counter-value" data-value="{{ total_tenants|default:'4' }}">{{ total_tenants|default:"4" }}</span>
+        <span class="text-3xl font-display font-extrabold text-slate-900 counter-value" data-value="{{ total_projects|default:'4' }}">{{ total_projects|default:"4" }}</span>
         <span class="text-xs text-slate-400 font-medium">dự án</span>
       </div>
       <span class="text-xs text-indigo-700 font-semibold block">Không gian kiểm thử độc lập</span>
@@ -87,10 +87,10 @@
         </div>
       </div>
       <div class="flex items-baseline gap-2">
-        <span class="text-3xl font-display font-extrabold text-emerald-700 counter-value" data-value="{{ total_test_cases|default:'24' }}">{{ total_test_cases|default:"24" }}</span>
+        <span class="text-3xl font-display font-extrabold text-emerald-700 counter-value" data-value="{{ total_tests }}">{{ total_tests }}</span>
         <span class="text-xs text-slate-400 font-medium">kịch bản</span>
       </div>
-      <span class="text-xs text-emerald-700 font-semibold block">18 Chính thức / 6 Nháp</span>
+      <span class="text-xs text-emerald-700 font-semibold block">{{ active_tests_count }} Chính thức / {{ draft_tests_count }} Nháp</span>
     </div>
 
     <!-- Executions -->
@@ -102,10 +102,10 @@
         </div>
       </div>
       <div class="flex items-baseline gap-2">
-        <span class="text-3xl font-display font-extrabold text-amber-700 counter-value" data-value="{{ total_executions|default:'12' }}">{{ total_executions|default:"12" }}</span>
+        <span class="text-3xl font-display font-extrabold text-amber-700 counter-value" data-value="{{ total_runs_count }}">{{ total_runs_count }}</span>
         <span class="text-xs text-slate-400 font-medium">phiên chạy</span>
       </div>
-      <span class="text-xs text-amber-700 font-semibold block">100% hoàn thành</span>
+      <span class="text-xs text-amber-700 font-semibold block">{{ completed_runs_count }} Hoàn thành • {{ failed_runs_count }} Lỗi • {{ cancelled_runs_count }} Hủy</span>
     </div>
   </div>
 
@@ -159,7 +159,7 @@
                 <a href="{% url 'project_detail' 1 %}" class="hover:text-indigo-600 transition">SauceDemo E-Commerce Core</a>
               </td>
               <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">https://www.saucedemo.com</td>
-              <td class="py-3.5 px-4 text-center font-mono font-bold text-indigo-600">24</td>
+              <td class="py-3.5 px-4 text-center font-mono font-bold text-indigo-600">25</td>
               <td class="py-3.5 px-4 text-right">
                 <a href="{% url 'project_detail' 1 %}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition">Chi tiết</a>
               </td>
@@ -186,9 +186,9 @@
             </tr>
             <tr class="hover:bg-slate-50/60 transition">
               <td class="py-3.5 px-4 font-semibold text-slate-900">
-                <a href="#" class="hover:text-indigo-600 transition">Tiki E-Commerce Demo</a>
+                <a href="#" class="hover:text-indigo-600 transition">NexusAI Web Demo Nội Bộ</a>
               </td>
-              <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">https://tiki.vn</td>
+              <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">http://web-demo-app.internal</td>
               <td class="py-3.5 px-4 text-center font-mono font-bold text-indigo-600">0</td>
               <td class="py-3.5 px-4 text-right">
                 <span class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold text-slate-500">Chi tiết</span>
@@ -261,8 +261,8 @@
               <i data-lucide="database" class="w-4 h-4"></i>
             </div>
             <div>
-              <span class="font-bold text-slate-800 block">Cơ Sở Dữ Liệu MariaDB</span>
-              <span class="text-[11px] text-slate-400">MySQL InnoDB Engine &bull; Port 3307</span>
+              <span class="font-bold text-slate-800 block">Cơ Sở Dữ Liệu MySQL 8.0</span>
+              <span class="text-[11px] text-slate-400">MySQL InnoDB Engine &bull; Port 3306</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
