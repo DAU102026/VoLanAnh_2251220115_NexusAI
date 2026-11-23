@@ -173,15 +173,36 @@
     <!-- TAB 2: THÀNH VIÊN & 5 VAI TRÒ DỰ ÁN -->
     <div id="tab-content-members" class="space-y-4 hidden">
         <div class="glass-card rounded-2xl p-6 border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
                     <h3 class="font-display font-bold text-[13.5px] text-slate-900">Phân Quyền Thành Viên Dự Án</h3>
                     <p class="text-xs text-slate-500">Hỗ trợ 5 cấp độ vai trò thành viên: Owner, QA Lead, QA Engineer, Developer, Viewer.</p>
                 </div>
-                <button type="button" onclick="alert('Đã cập nhật danh sách phân quyền dự án!')" class="px-4 py-2 btn-gradient rounded-xl text-xs font-semibold">
+                <button type="button" onclick="saveProjectMembers()" class="px-4 py-2 btn-gradient rounded-xl text-xs font-semibold shrink-0">
                     Lưu Quyền
                 </button>
             </div>
+
+            {% if available_users %}
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-slate-700">Thêm thành viên:</span>
+                <select id="addMemberUserId" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium">
+                    {% for u in available_users %}
+                    <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.email|default:u.username }})</option>
+                    {% endfor %}
+                </select>
+                <select id="addMemberRole" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold">
+                    <option value="QA_LEAD">QA Lead</option>
+                    <option value="QA_ENGINEER" selected>QA Engineer</option>
+                    <option value="DEVELOPER">Developer</option>
+                    <option value="VIEWER">Viewer</option>
+                    <option value="OWNER">Owner</option>
+                </select>
+                <button type="button" onclick="addProjectMember()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition">
+                    + Thêm
+                </button>
+            </div>
+            {% endif %}
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -191,15 +212,16 @@
                             <th class="p-3">EMAIL</th>
                             <th class="p-3">VAI TRÒ DỰ ÁN</th>
                             <th class="p-3">TRẠNG THÁI</th>
+                            <th class="p-3 text-right">THAO TÁC</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        {% for m in project.members.all %}
-                        <tr>
+                    <tbody class="divide-y divide-slate-100" id="projectMembersBody">
+                        {% for m in project_members %}
+                        <tr class="member-row" data-user-id="{{ m.user.id }}">
                             <td class="p-3 font-bold text-slate-900">{{ m.user.get_full_name|default:m.user.username }}</td>
                             <td class="p-3 font-mono text-slate-500">{{ m.user.email }}</td>
                             <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
+                                <select class="member-role-select p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
                                     <option value="OWNER" {% if m.role == 'OWNER' %}selected{% endif %}>Owner</option>
                                     <option value="QA_LEAD" {% if m.role == 'QA_LEAD' %}selected{% endif %}>QA Lead</option>
                                     <option value="QA_ENGINEER" {% if m.role == 'QA_ENGINEER' %}selected{% endif %}>QA Engineer</option>
@@ -208,77 +230,19 @@
                                 </select>
                             </td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
+                            <td class="p-3 text-right">
+                                {% if project.owner_id != m.user.id %}
+                                <button type="button" onclick="removeProjectMember({{ m.user.id }})" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition">
+                                    Gỡ
+                                </button>
+                                {% else %}
+                                <span class="text-[11px] text-slate-400 font-mono">Chủ sở hữu</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td class="p-3 font-bold text-slate-900">Võ Lan Anh</td>
-                            <td class="p-3 font-mono text-slate-500">anh@example.com</td>
-                            <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
-                                    <option value="OWNER" selected>Owner</option>
-                                    <option value="QA_LEAD">QA Lead</option>
-                                    <option value="QA_ENGINEER">QA Engineer</option>
-                                    <option value="DEVELOPER">Developer</option>
-                                    <option value="VIEWER">Viewer</option>
-                                </select>
-                            </td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
-                        </tr>
-                        <tr>
-                            <td class="p-3 font-bold text-slate-900">Trần Minh Quân</td>
-                            <td class="p-3 font-mono text-slate-500">quan@example.com</td>
-                            <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
-                                    <option value="OWNER">Owner</option>
-                                    <option value="QA_LEAD" selected>QA Lead</option>
-                                    <option value="QA_ENGINEER">QA Engineer</option>
-                                    <option value="DEVELOPER">Developer</option>
-                                    <option value="VIEWER">Viewer</option>
-                                </select>
-                            </td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
-                        </tr>
-                        <tr>
-                            <td class="p-3 font-bold text-slate-900">Lê Hoàng Nam</td>
-                            <td class="p-3 font-mono text-slate-500">nam@example.com</td>
-                            <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
-                                    <option value="OWNER">Owner</option>
-                                    <option value="QA_LEAD">QA Lead</option>
-                                    <option value="QA_ENGINEER" selected>QA Engineer</option>
-                                    <option value="DEVELOPER">Developer</option>
-                                    <option value="VIEWER">Viewer</option>
-                                </select>
-                            </td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
-                        </tr>
-                        <tr>
-                            <td class="p-3 font-bold text-slate-900">Phạm Đức Duy</td>
-                            <td class="p-3 font-mono text-slate-500">duy@example.com</td>
-                            <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
-                                    <option value="OWNER">Owner</option>
-                                    <option value="QA_LEAD">QA Lead</option>
-                                    <option value="QA_ENGINEER">QA Engineer</option>
-                                    <option value="DEVELOPER" selected>Developer</option>
-                                    <option value="VIEWER">Viewer</option>
-                                </select>
-                            </td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
-                        </tr>
-                        <tr>
-                            <td class="p-3 font-bold text-slate-900">Nguyễn Thu Hà</td>
-                            <td class="p-3 font-mono text-slate-500">ha@example.com</td>
-                            <td class="p-3">
-                                <select class="p-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-xs">
-                                    <option value="OWNER">Owner</option>
-                                    <option value="QA_LEAD">QA Lead</option>
-                                    <option value="QA_ENGINEER">QA Engineer</option>
-                                    <option value="DEVELOPER">Developer</option>
-                                    <option value="VIEWER" selected>Viewer</option>
-                                </select>
-                            </td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px]">Hoạt động</span></td>
+                            <td colspan="5" class="p-6 text-center text-slate-400">Chưa có thành viên nào trong dự án.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -292,20 +256,21 @@
         <div class="glass-card p-6 rounded-2xl space-y-4 max-w-2xl border border-slate-200">
             <h3 class="font-display font-bold text-base text-slate-900">Cấu Hình Chung Dự Án (Chỉnh Sửa)</h3>
             
-            <form onsubmit="event.preventDefault(); alert('💾 Đã lưu cấu hình dự án thành công!');" class="space-y-4 text-xs">
+            <form method="POST" action="{% url 'update_project' project.id %}" class="space-y-4 text-xs">
+                {% csrf_token %}
                 <div>
                     <label class="font-bold text-slate-700 uppercase tracking-wider text-[11px] block mb-1">TÊN DỰ ÁN <span class="text-rose-500">*</span></label>
-                    <input type="text" value="{{ project.name }}" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold" />
+                    <input type="text" name="name" value="{{ project.name }}" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 font-semibold" />
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 uppercase tracking-wider text-[11px] block mb-1">URL MỤC TIÊU <span class="text-rose-500">*</span></label>
-                    <input type="url" value="{{ project.url }}" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 font-mono" />
+                    <input type="url" name="url" value="{{ project.url }}" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 font-mono" />
                 </div>
 
                 <div>
                     <label class="font-bold text-slate-700 uppercase tracking-wider text-[11px] block mb-1">MÔ TẢ DỰ ÁN</label>
-                    <textarea rows="3" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-800 leading-relaxed">{{ project.description }}</textarea>
+                    <textarea rows="3" name="description" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-800 leading-relaxed">{{ project.description }}</textarea>
                 </div>
 
                 
@@ -323,11 +288,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="text-slate-600 text-[11px] block mb-1 font-medium">Biến tài khoản test (Username):</label>
-                            <input type="text" value="{{username}}" placeholder="{{username}}" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+                            <input type="text" name="cred_username" value="{{ cred_username|default:'' }}" placeholder="&#123;&#123;username&#125;&#125;" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
                         </div>
                         <div>
                             <label class="text-slate-600 text-[11px] block mb-1 font-medium">Biến mật khẩu test (Password):</label>
-                            <input type="password" value="" placeholder="{{password}} (Để trống nếu không đổi)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
+                            <input type="password" name="cred_password" value="" placeholder="&#123;&#123;password&#125;&#125; (Để trống nếu không đổi)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono">
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-500">
@@ -379,5 +344,59 @@
             }
         });
     }
+
+    async function addProjectMember() {
+        const userId = document.getElementById('addMemberUserId').value;
+        const role = document.getElementById('addMemberRole').value;
+        const resp = await fetch('/projects/{{ project.id }}/members/add/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: Number(userId), role: role })
+        });
+        const d = await resp.json();
+        if (!resp.ok || !d.success) {
+            alert('❌ ' + (d.error || `HTTP ${resp.status}`));
+            return;
+        }
+        window.location.href = '/projects/{{ project.id }}/?tab=members';
+    }
+
+    async function saveProjectMembers() {
+        const rows = document.querySelectorAll('.member-row');
+        for (const row of rows) {
+            const uid = row.getAttribute('data-user-id');
+            const role = row.querySelector('.member-role-select').value;
+            const resp = await fetch(`/projects/{{ project.id }}/members/${uid}/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: role })
+            });
+            if (!resp.ok) {
+                const d = await resp.json().catch(() => ({}));
+                alert('❌ Không thể lưu quyền: ' + (d.error || `HTTP ${resp.status}`));
+                return;
+            }
+        }
+        alert('✅ Đã lưu phân quyền thành viên dự án vào CSDL!');
+    }
+
+    async function removeProjectMember(userId) {
+        if (!confirm('Xác nhận gỡ thành viên này khỏi dự án?')) return;
+        const resp = await fetch(`/projects/{{ project.id }}/members/${userId}/remove/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const d = await resp.json();
+        if (!resp.ok || !d.success) {
+            alert('❌ ' + (d.error || `HTTP ${resp.status}`));
+            return;
+        }
+        window.location.href = '/projects/{{ project.id }}/?tab=members';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const tabParam = new URLSearchParams(window.location.search).get('tab');
+        if (tabParam) switchTab(tabParam);
+    });
 </script>
 {% endblock %}
