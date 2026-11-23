@@ -29,13 +29,19 @@
           <span>Rỗng</span>
         </button>
       </div>
-      <a href="/admin/auth/user/add/" target="_blank"
+      <button type="button" onclick="openCreateUserModal()"
         class="flex items-center gap-2 px-4 py-2 btn-gradient text-white text-xs font-semibold rounded-xl shadow-xs transition active:scale-95">
         <i data-lucide="user-plus" class="w-4 h-4"></i>
         <span>Thêm Người Dùng</span>
-      </a>
+      </button>
     </div>
   </div>
+
+  {% if iam_error %}
+  <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+    {{ iam_error }}
+  </div>
+  {% endif %}
 
   <!-- STATS OVERVIEW CARDS (4 KPI METRICS) -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -170,11 +176,25 @@
               {% endif %}
             </td>
             <td class="py-3.5 px-4 text-slate-500">{{ m.date_joined|date:"d/m/Y H:i" }}</td>
-            <td class="py-3.5 px-4 text-right">
-              <a href="/admin/auth/user/{{ m.id }}/change/" target="_blank"
-                class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
-                Sửa quyền
-              </a>
+            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+              <form method="POST" action="{% url 'iam' %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_role">
+                <input type="hidden" name="user_id" value="{{ m.id }}">
+                <button type="submit"
+                  class="px-2.5 py-1 bg-white hover:bg-indigo-50 border border-slate-200 rounded-lg text-xs font-semibold text-indigo-700 transition shadow-xs">
+                  Đổi Role
+                </button>
+              </form>
+              <form method="POST" action="{% url 'iam' %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_active">
+                <input type="hidden" name="user_id" value="{{ m.id }}">
+                <button type="submit"
+                  class="px-2.5 py-1 bg-white hover:bg-rose-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                  {% if m.is_active %}Khóa{% else %}Mở khóa{% endif %}
+                </button>
+              </form>
             </td>
           </tr>
           {% empty %}
@@ -388,5 +408,55 @@
       }
     });
   }
+
+  function openCreateUserModal() {
+    document.getElementById('modalCreateUser').classList.remove('hidden');
+  }
+  function closeCreateUserModal() {
+    document.getElementById('modalCreateUser').classList.add('hidden');
+  }
 </script>
+
+<!-- MODAL THÊM NGƯỜI DÙNG IAM -->
+<div id="modalCreateUser" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="glass-card max-w-md w-full bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 class="font-bold text-base text-slate-900">Tạo Tài Khoản Người Dùng Mới</h3>
+      <button type="button" onclick="closeCreateUserModal()" class="p-1 text-slate-400 hover:text-slate-700">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form method="POST" action="{% url 'iam' %}" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_user">
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Username *</label>
+        <input type="text" name="username" required placeholder="vd: qa_tester" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Email *</label>
+        <input type="email" name="email" required placeholder="tester@example.com" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Họ và Tên</label>
+        <input type="text" name="full_name" placeholder="Nguyễn Văn A" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Mật khẩu (tối thiểu 6 ký tự) *</label>
+        <input type="password" name="password" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Vai trò Hệ thống</label>
+        <select name="role" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 font-semibold">
+          <option value="user" selected>User (Kiểm thử / Thành viên)</option>
+          <option value="admin">Admin (Quản trị toàn hệ thống)</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold">Hủy</button>
+        <button type="submit" class="px-4 py-2 rounded-xl btn-gradient text-white font-bold">Tạo Tài Khoản</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
