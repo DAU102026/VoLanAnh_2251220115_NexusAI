@@ -70,17 +70,17 @@
                 <div class="dashboard-status-row flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
                     <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
                         class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i> Gemini 2.5 Flash Connected
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i> Gemini 2.5 Flash Sẵn Sàng
                     </span>
                     <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
                         class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md">
                         <span
                             class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span>
-                        Playwright Chromium Ready
+                        Playwright Chromium Sẵn Sàng
                     </span>
                     <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
                         class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i> SSRF Guard Active
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i> Bảo Vệ SSRF Kích Hoạt
                     </span>
                 </div>
 
@@ -117,104 +117,121 @@
     </div>
 
     <!-- ==================================================================== -->
-    <!-- 2. 4 STAT METRIC CARDS (Chuẩn Nguyên Bản 4 Cột Gốc Không Bị Tràn)    -->
+    <!-- 2. 5 STAT METRIC CARDS (5 Thẻ KPI Thống Nhất)                  -->
     <!-- ==================================================================== -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
 
         <!-- Card 1: Tổng số dự án -->
         <div
-            class="glass-card p-5 rounded-2xl flex flex-col justify-between border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/25 to-white/90 shadow-sm">
-            <div class="flex items-start justify-between">
-                <div>
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
                     <span
-                        class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG
-                        SỐ DỰ ÁN</span>
-                    <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="dashKpiProjects">4</div>
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG SỐ DỰ ÁN</span>
+                    <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="dashKpiProjects">{{ total_projects }}</div>
                 </div>
                 <div
-                    class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
-                    <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/20">
+                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
-                <span class="text-emerald-600 font-semibold flex items-center gap-1"
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span class="text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/60 flex items-center gap-1 text-xs whitespace-nowrap"
                     id="dashKpiProjectsSub">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Web E-Commerce Demo
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> {{ total_projects }} Dự án mẫu
                 </span>
-                <a href="{% url 'projects' %}" class="text-indigo-600 hover:underline font-bold">Chi tiết &rarr;</a>
+                <a href="{% url 'projects' %}" class="text-indigo-600 hover:underline font-bold text-xs whitespace-nowrap">Chi tiết &rarr;</a>
             </div>
         </div>
 
-        <!-- Card 2: Tổng test cases -->
+        <!-- Card 2: Tổng kịch bản -->
         <div
-            class="glass-card p-5 rounded-2xl flex flex-col justify-between border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/25 to-white/90 shadow-sm">
-            <div class="flex items-start justify-between">
-                <div>
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
                     <span
-                        class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG
-                        TEST CASES</span>
-                    <div class="text-3xl font-display font-extrabold text-purple-700 mt-1" id="dashKpiTests">25</div>
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG KỊCH BẢN</span>
+                    <div class="text-3xl font-display font-extrabold text-purple-700 mt-1" id="dashKpiTests">{{ total_tests }}</div>
                 </div>
                 <div
-                    class="w-11 h-11 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-purple-500/30">
-                    <i data-lucide="list-checks" class="w-5 h-5"></i>
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-500/20">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
                 <span
-                    class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/60 text-[11px]"
-                    id="dashKpiTestsSub">18 Active / 6 Draft</span>
-                <a href="{% url 'testcases' %}" class="text-purple-600 hover:underline font-bold">Xem danh sách</a>
+                    class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiTestsSub">{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp</span>
+                <a href="{% url 'testcases' %}" class="text-purple-600 hover:underline font-bold text-xs whitespace-nowrap">Xem DS &rarr;</a>
             </div>
         </div>
 
-        <!-- Card 3: Tỷ lệ PASS trung bình -->
+        <!-- Card 3: Tổng phiên chạy -->
         <div
-            class="glass-card p-5 rounded-2xl flex flex-col justify-between border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/25 to-white/90 shadow-sm">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ
-                        LỆ PASS TRUNG BÌNH</span>
-                    <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="dashKpiPassRate">92.4%</div>
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-blue-500 bg-gradient-to-br from-white/95 via-blue-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG PHIÊN CHẠY</span>
+                    <div class="text-3xl font-display font-extrabold text-blue-700 mt-1" id="dashKpiRuns">{{ total_runs_count }}</div>
                 </div>
                 <div
-                    class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
-                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/20">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
                 <span
-                    class="text-emerald-700 font-semibold flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-[11px]"
-                    id="dashKpiPassRateSub">
-                    16 Passed / 2 Failed
-                </span>
-                <span class="text-slate-500 font-mono text-[11px]" id="dashKpiTotalRunsSub">18 Test Cases</span>
+                    class="text-blue-700 font-semibold px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiRunsSub">{{ completed_runs_count }} Đạt / {{ failed_runs_count }} Lỗi</span>
+                <a href="{% url 'history' %}" class="text-blue-600 hover:underline font-bold text-xs whitespace-nowrap">Lịch sử &rarr;</a>
             </div>
         </div>
 
-        <!-- Card 4: Tỷ lệ duyệt AI -->
+        <!-- Card 4: Tỷ lệ Đạt trung bình -->
         <div
-            class="glass-card p-5 rounded-2xl flex flex-col justify-between border-t-4 border-t-rose-500 bg-gradient-to-br from-white/95 via-rose-50/25 to-white/90 shadow-sm">
-            <div class="flex items-start justify-between">
-                <div>
-                    <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ
-                        LỆ DUYỆT AI</span>
-                    <div class="text-3xl font-display font-extrabold text-rose-600 mt-1" id="dashKpiAiAccept">75.0%</div>
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ ĐẠT TB</span>
+                    <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="dashKpiPassRate">{{ pass_rate }}%</div>
                 </div>
                 <div
-                    class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/30">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
                 <span
-                    class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-[11px]"
-                    id="dashKpiAiAcceptSub">18/24 kịch bản được duyệt</span>
-                <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold">Màn duyệt</a>
+                    class="text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiPassRateSub" title="Phiên gần nhất đạt {{ latest_pass_rate }}% ({{ passed_tests }} Đạt / {{ failed_tests }} Lỗi)">Mới nhất: {{ latest_pass_rate }}%</span>
+                <a href="{% url 'analytics' %}" class="text-emerald-600 hover:underline font-bold text-xs whitespace-nowrap">Thống kê &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 5: Tỷ lệ duyệt AI -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-rose-500 bg-gradient-to-br from-white/95 via-rose-50/20 to-white/90 shadow-sm">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ DUYỆT AI</span>
+                    <div class="text-3xl font-display font-extrabold text-rose-600 mt-1" id="dashKpiAiAccept">{{ ai_accept_rate }}%</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-500/20">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span
+                    class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiAiAcceptSub">{{ active_tests_count }}/{{ total_tests }} Đã duyệt</span>
+                <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold text-xs whitespace-nowrap">Màn duyệt &rarr;</a>
             </div>
         </div>
 
@@ -234,12 +251,12 @@
                         class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Đường Xu Hướng Tỷ
                         Lệ Đạt (10 Phiên Gần Nhất)</h2>
                     <p class="text-[11px] text-slate-400 truncate">Theo dõi tiến trình độ tin cậy và tỷ lệ Pass qua đúng
-                        10 phiên TestRun (bỏ PENDING)</p>
+                        10 phiên TestRun gần nhất</p>
                 </div>
                 <div class="shrink-0 flex items-center gap-2">
                     <span
                         class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đạt TB: 92.4%
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đạt TB 10 phiên: {{ trend_avg_pass_rate }}%
                     </span>
                 </div>
             </div>
@@ -256,11 +273,11 @@
                     <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
                         class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Kết Quả Phiên Gần
                         Nhất</h2>
-                    <p class="text-[11px] text-slate-400">Tổng số: 18 Test Cases (RUN-0148)</p>
+                    <p class="text-[11px] text-slate-400">{{ latest_total }} Kịch bản (Phiên #001)</p>
                 </div>
                 <span
                     class="whitespace-nowrap shrink-0 text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                    88.9% Passed
+                    {{ latest_pass_rate }}% Đạt
                 </span>
             </div>
 
@@ -272,16 +289,16 @@
             <!-- Chú thích đếm số test case theo chuẩn hệ thống -->
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
                 <div class="p-2 bg-emerald-50 rounded-xl border border-emerald-200">
-                    <span class="text-[11px] font-mono text-emerald-800 block font-medium">PASSED</span>
-                    <strong class="text-sm font-bold text-emerald-700">16 Test</strong>
+                    <span class="text-[11px] font-mono text-emerald-800 block font-bold">THÀNH CÔNG</span>
+                    <strong class="text-sm font-bold text-emerald-700">{{ passed_tests }}</strong>
                 </div>
                 <div class="p-2 bg-rose-50 rounded-xl border border-rose-200">
-                    <span class="text-[11px] font-mono text-rose-800 block font-medium">FAILED</span>
-                    <strong class="text-sm font-bold text-rose-700">2 Test</strong>
+                    <span class="text-[11px] font-mono text-rose-800 block font-bold">THẤT BẠI</span>
+                    <strong class="text-sm font-bold text-rose-700">{{ failed_tests }}</strong>
                 </div>
                 <div class="p-2 bg-amber-50 rounded-xl border border-amber-200">
-                    <span class="text-[11px] font-mono text-amber-800 block font-medium">ERROR</span>
-                    <strong class="text-sm font-bold text-amber-700">0 Test</strong>
+                    <span class="text-[11px] font-mono text-amber-800 block font-bold">SỰ CỐ</span>
+                    <strong class="text-sm font-bold text-amber-700">{{ error_tests }}</strong>
                 </div>
             </div>
 
@@ -289,24 +306,24 @@
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
                 <div class="flex items-center justify-between text-slate-700 font-bold text-[11px] uppercase">
                     <span>Phân Bổ Độ Nghiêm Trọng</span>
-                    <span class="font-mono text-slate-500">25 Tests</span>
+                    <span class="font-mono text-slate-500">{{ total_tests }} Tests</span>
                 </div>
                 <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
                     <div class="p-1.5 bg-rose-100/60 rounded border border-rose-200">
                         <span class="text-rose-700 font-bold block">Critical</span>
-                        <span class="font-mono text-slate-800 font-semibold">6</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ crit }}</span>
                     </div>
                     <div class="p-1.5 bg-amber-100/60 rounded border border-amber-200">
                         <span class="text-amber-800 font-bold block">High</span>
-                        <span class="font-mono text-slate-800 font-semibold">8</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ high }}</span>
                     </div>
                     <div class="p-1.5 bg-blue-100/60 rounded border border-blue-200">
                         <span class="text-blue-700 font-bold block">Medium</span>
-                        <span class="font-mono text-slate-800 font-semibold">7</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ med }}</span>
                     </div>
                     <div class="p-1.5 bg-slate-200/60 rounded border border-slate-300">
                         <span class="text-slate-700 font-bold block">Low</span>
-                        <span class="font-mono text-slate-800 font-semibold">4</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ low }}</span>
                     </div>
                 </div>
             </div>
@@ -386,110 +403,67 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
-                    <!-- Row 1: SauceDemo Passed -->
-                    <tr class="hover:bg-slate-50/60 transition dash-run-row">
-                        <td class="py-3.5 px-4 font-mono font-semibold text-indigo-700">
+                    {% for r in recent_runs %}
+                    <tr class="hover:bg-slate-50/60 transition dash-run-row {% if r.status == 'FAILED' %}bg-rose-50/20{% elif r.status == 'CANCELLED' %}bg-slate-50/40{% endif %}">
+                        <td class="py-3.5 px-4 font-mono font-semibold {% if r.status == 'FAILED' %}text-rose-600{% elif r.status == 'CANCELLED' %}text-slate-600{% else %}text-indigo-700{% endif %}">
                             <a href="{% url 'reports' %}" class="hover:underline">
-                                #RUN-20261104-001
+                                {{ r.code }}
                             </a>
                         </td>
                         <td class="py-3.5 px-4">
-                            <span class="font-bold text-slate-900 block text-xs">SauceDemo E-Commerce</span>
-                            <span class="text-[11px] font-mono text-slate-400">https://www.saucedemo.com</span>
+                            <span class="font-bold text-slate-900 block text-xs">{{ r.project_name }}</span>
+                            <span class="text-[11px] font-mono text-slate-400 block truncate whitespace-nowrap max-w-[220px]">{{ r.project_url }}</span>
                         </td>
                         <td class="py-3.5 px-4">
-                            <span
-                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                            {% if r.status == 'COMPLETED' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
                                 <i data-lucide="check" class="w-3 h-3"></i> COMPLETED
                             </span>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="w-16 h-1.5 bg-emerald-100 rounded-full overflow-hidden">
-                                    <div class="w-[90%] h-full bg-emerald-500 rounded-full"></div>
-                                </div>
-                                <span class="font-mono text-[11px] font-semibold text-emerald-700">18 / 20 (90%)</span>
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">42s</td>
-                        <td class="py-3.5 px-4 text-slate-500">14:20 Hôm nay</td>
-                        <td class="py-3.5 px-4 text-right">
-                            <a href="{% url 'reports' %}"
-                                class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
-                                Báo Cáo
-                            </a>
-                        </td>
-                    </tr>
-
-                    <!-- Row 2: The-Internet Herokuapp Failed -->
-                    <tr class="hover:bg-slate-50/60 transition dash-run-row">
-                        <td class="py-3.5 px-4 font-mono font-semibold text-rose-600">
-                            <a href="{% url 'reports' %}" class="hover:underline">
-                                #RUN-20261103-002
-                            </a>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <span class="font-bold text-slate-900 block text-xs">The-Internet Herokuapp</span>
-                            <span class="text-[11px] font-mono text-slate-400">https://the-internet.herokuapp.com</span>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <span
-                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 font-mono">
-                                <i data-lucide="x" class="w-3 h-3"></i> FAILED
+                            {% elif r.status == 'FAILED' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 font-mono">
+                                <i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> FAILED
                             </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 font-mono">
+                                <i data-lucide="ban" class="w-3 h-3 text-slate-500"></i> {{ r.status }}
+                            </span>
+                            {% endif %}
                         </td>
                         <td class="py-3.5 px-4">
                             <div class="flex items-center gap-2">
-                                <div class="w-16 h-1.5 bg-rose-100 rounded-full overflow-hidden">
-                                    <div class="w-[85%] h-full bg-rose-500 rounded-full"></div>
+                                <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct < 90 %}bg-amber-100{% else %}bg-emerald-100{% endif %} rounded-full overflow-hidden shrink-0">
+                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct < 90 %}bg-amber-500{% else %}bg-emerald-500{% endif %} rounded-full" style="width: {{ r.pass_pct }}%"></div>
                                 </div>
-                                <span class="font-mono text-[11px] font-semibold text-rose-700">17 / 20 (85%)</span>
+                                {% if r.status == 'FAILED' %}
+                                <div class="leading-tight">
+                                    <span class="font-mono text-[11px] font-bold text-rose-700 block">{{ r.passed_tests }} / {{ r.total_tests }}</span>
+                                    <span class="text-[10px] text-rose-600 font-medium whitespace-nowrap block">(Lỗi hạ tầng)</span>
+                                </div>
+                                {% elif r.status == 'CANCELLED' %}
+                                <div class="leading-tight">
+                                    <span class="font-mono text-[11px] font-bold text-slate-700 block">{{ r.passed_tests }} / {{ r.total_tests }}</span>
+                                    <span class="text-[10px] text-slate-500 font-medium whitespace-nowrap block">(Hủy bỏ)</span>
+                                </div>
+                                {% else %}
+                                <span class="font-mono text-[11px] font-semibold {% if r.pass_pct < 90 %}text-amber-700{% else %}text-emerald-700{% endif %}">{{ r.passed_tests }} / {{ r.total_tests }} ({{ r.pass_pct }}%)</span>
+                                {% endif %}
                             </div>
                         </td>
-                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">58s</td>
-                        <td class="py-3.5 px-4 text-slate-500">16:30 Hôm qua</td>
+                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">{{ r.duration }}s</td>
+                        <td class="py-3.5 px-4 text-slate-500">{{ r.executed_at|date:"H:i d/m" }}</td>
                         <td class="py-3.5 px-4 text-right">
-                            <a href="{% url 'reports' %}"
-                                class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition shadow-xs">
+                            {% if r.status == 'FAILED' %}
+                            <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition shadow-xs">
                                 Xem Lỗi
                             </a>
-                        </td>
-                    </tr>
-
-                    <!-- Row 3: DemoQA Practice -->
-                    <tr class="hover:bg-slate-50/60 transition dash-run-row">
-                        <td class="py-3.5 px-4 font-mono font-semibold text-indigo-700">
-                            <a href="{% url 'reports' %}" class="hover:underline">
-                                #RUN-20261102-003
-                            </a>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <span class="font-bold text-slate-900 block text-xs">DemoQA Practice</span>
-                            <span class="text-[11px] font-mono text-slate-400">https://demoqa.com</span>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <span
-                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
-                                <i data-lucide="check" class="w-3 h-3"></i> COMPLETED
-                            </span>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <div class="flex items-center gap-2">
-                                <div class="w-16 h-1.5 bg-emerald-100 rounded-full overflow-hidden">
-                                    <div class="w-full h-full bg-emerald-500 rounded-full"></div>
-                                </div>
-                                <span class="font-mono text-[11px] font-semibold text-emerald-700">20 / 20 (100%)</span>
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700">35s</td>
-                        <td class="py-3.5 px-4 text-slate-500">09:10 02/11</td>
-                        <td class="py-3.5 px-4 text-right">
-                            <a href="{% url 'reports' %}"
-                                class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                            {% else %}
+                            <a href="{% url 'reports' %}" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
                                 Báo Cáo
                             </a>
+                            {% endif %}
                         </td>
                     </tr>
+                    {% endfor %}
 
                     <!-- DYNAMIC EMPTY ROW (Hiện khi rỗng) -->
                     <tr id="dashRunsEmptyRow" class="hidden">
@@ -551,10 +525,12 @@
             runsRows.forEach(r => r.classList.add('hidden'));
             runsEmptyRow.classList.remove('hidden');
 
-            if (kpiProjects) kpiProjects.textContent = '00';
+            if (kpiProjects) kpiProjects.textContent = '0';
             if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<span class="text-slate-400">Chưa tạo dự án</span>';
             if (kpiTests) kpiTests.textContent = '0';
-            if (kpiTestsSub) kpiTestsSub.textContent = '0 Active / 0 Draft';
+            if (kpiTestsSub) kpiTestsSub.textContent = '0 Duyệt / 0 Nháp';
+            if (kpiRuns) kpiRuns.textContent = '0';
+            if (kpiRunsSub) kpiRunsSub.textContent = '0 Phiên chạy';
             if (kpiPassRate) kpiPassRate.textContent = '0.0%';
             if (kpiPassRateSub) kpiPassRateSub.textContent = 'Chưa có phiên chạy';
             if (kpiAiAccept) kpiAiAccept.textContent = '0.0%';
@@ -574,14 +550,16 @@
             runsRows.forEach(r => r.classList.remove('hidden'));
             runsEmptyRow.classList.add('hidden');
 
-            if (kpiProjects) kpiProjects.textContent = '4';
-            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i> Web E-Commerce Demo';
-            if (kpiTests) kpiTests.textContent = '25';
-            if (kpiTestsSub) kpiTestsSub.textContent = '18 Active / 6 Draft';
-            if (kpiPassRate) kpiPassRate.textContent = '92.4%';
-            if (kpiPassRateSub) kpiPassRateSub.textContent = '16 Passed / 2 Failed';
-            if (kpiAiAccept) kpiAiAccept.textContent = '75.0%';
-            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '18/24 kịch bản được duyệt';
+            if (kpiProjects) kpiProjects.textContent = '{{ total_projects }}';
+            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i> {{ total_projects }} Dự án mẫu';
+            if (kpiTests) kpiTests.textContent = '{{ total_tests }}';
+            if (kpiTestsSub) kpiTestsSub.textContent = '{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp';
+            if (kpiRuns) kpiRuns.textContent = '{{ total_runs_count }}';
+            if (kpiRunsSub) kpiRunsSub.textContent = '{{ completed_runs_count }} Đạt / {{ failed_runs_count }} Lỗi';
+            if (kpiPassRate) kpiPassRate.textContent = '{{ pass_rate }}%';
+            if (kpiPassRateSub) kpiPassRateSub.textContent = 'Mới nhất: {{ latest_pass_rate }}%';
+            if (kpiAiAccept) kpiAiAccept.textContent = '{{ ai_accept_rate }}%';
+            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '{{ active_tests_count }}/{{ total_tests }} Đã duyệt';
 
             heroTitle.textContent = 'Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI';
             heroSub.textContent = 'Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.';
@@ -616,11 +594,11 @@
     new Chart(ctxTrend, {
         type: 'line',
         data: {
-            labels: ['Phiên 1', 'Phiên 2', 'Phiên 3', 'Phiên 4', 'Phiên 5', 'Phiên 6', 'Phiên 7', 'Phiên 8', 'Phiên 9', 'Phiên 10'],
+            labels: {{ trend_labels_json|safe }},
             datasets: [
                 {
                     label: 'Tỷ Lệ Đạt (%)',
-                    data: [94.4, 94.4, 88.9, 94.4, 94.4, 88.9, 94.4, 88.9, 94.4, 91.5],
+                    data: {{ trend_pass_rates_json|safe }},
                     borderColor: '#6366F1',
                     borderWidth: 3,
                     backgroundColor: gradIndigo,
@@ -657,9 +635,9 @@
     new Chart(ctxDonut, {
         type: 'doughnut',
         data: {
-            labels: ['Passed (16)', 'Failed (2)', 'Error (0)'],
+            labels: ['Đạt ({{ passed_tests }})', 'Lỗi ({{ failed_tests }})', 'Sự cố ({{ error_tests }})'],
             datasets: [{
-                data: [16, 2, 0],
+                data: [Number('{{ passed_tests }}') || 0, Number('{{ failed_tests }}') || 0, Number('{{ error_tests }}') || 0],
                 backgroundColor: ['#10B981', '#F43F5E', '#F59E0B'],
                 borderWidth: 3,
                 borderColor: '#FFFFFF',
