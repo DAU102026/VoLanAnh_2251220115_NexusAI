@@ -182,7 +182,7 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-slate-900">Cơ Sở Dữ Liệu</h3>
-              <span class="text-[11px] text-slate-400">MySQL / MariaDB</span>
+              <span class="text-[11px] text-slate-400">MySQL 8.0</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -193,10 +193,10 @@
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Hệ quản trị:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">MariaDB 10.4 / MySQL</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">MySQL 8.0 (Port 3306 - InnoDB)</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Mã hóa mật khẩu:</span>
+            <span class="whitespace-nowrap">Mã hóa tài khoản kiểm thử:</span>
             <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">AES-256</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
@@ -249,32 +249,28 @@
     <div class="glass-card p-6 rounded-2xl space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
-          <span>Danh Sách Tên Miền Cho Phép (SSRF Whitelist)</span>
+          <i data-lucide="shield" class="w-4 h-4 text-indigo-600"></i>
+          <span>Bộ Lọc Domain SSRF Whitelist</span>
         </h3>
         <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[11px] font-mono border border-slate-200">
-          Chỉ Hostname Demo
+          Chỉ Hostname Nội Bộ
         </span>
       </div>
 
       <p class="text-xs text-slate-500 leading-relaxed">
-        Danh sách hostname service web demo được phép quét DOM và kiểm thử tự động theo tiêu chuẩn bảo mật hệ thống. Tuyệt đối không mở các địa chỉ nội bộ như localhost hoặc 127.0.0.1 để bảo vệ máy chủ hệ thống.
+        Danh sách hostname nội bộ / service mạng riêng được phép kiểm thử. Các website công khai (như SauceDemo, the-internet, DemoQA) không cần khai báo tại đây. Nhập danh sách hostname (không bao gồm giao thức http:// hay https://).
       </p>
 
       <div class="space-y-2">
         <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px] block">
-          DANH SÁCH TÊN MIỀN HỢP LỆ (MỖI TÊN MIỀN 1 DÒNG)
+          DANH SÁCH HOSTNAME NỘI BỘ ĐƯỢC PHÉP (MỖI HOSTNAME 1 DÒNG)
         </label>
-        <textarea id="ssrf_whitelist" rows="5" 
-                  class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-800 leading-relaxed outline-none focus:bg-white focus:border-indigo-500 transition" placeholder="web-demo-app.internal&#10;saucedemo.com&#10;the-internet.herokuapp.com&#10;demoqa.com&#10;tiki.vn">saucedemo.com
-the-internet.herokuapp.com
-demoqa.com
-tiki.vn
-web-demo-app.internal</textarea>
+        <textarea id="ssrf_whitelist" rows="3" 
+                  class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-800 leading-relaxed outline-none focus:bg-white focus:border-indigo-500 transition" placeholder="web-demo-app.internal">web-demo-app.internal</textarea>
       </div>
 
       <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-        <span class="text-slate-600 font-medium">Bảo vệ dải IP riêng tư (RFC 1918 &amp; Loopback)</span>
+        <span class="text-slate-600 font-medium">Bảo vệ dải IP riêng tư (Chặn truy cập trái phép)</span>
         <span class="text-emerald-600 font-semibold flex items-center gap-1">
           <i data-lucide="check" class="w-3.5 h-3.5"></i> Đang kích hoạt
         </span>
@@ -350,7 +346,7 @@ function runClusterHealthcheck() {
   setTimeout(() => {
     btn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i> <span>Hệ thống trực tuyến 100%</span>';
     if (window.lucide) lucide.createIcons();
-    alert("✅ KIỂM TRA HỆ THỐNG THÀNH CÔNG:\n- Động cơ Playwright: Hoạt động\n- Mô hình Google Gemini 2.5 Flash: Hoạt động\n- Hàng đợi Redis Broker & Celery Workers (4/4): Hoạt động\n- Cơ sở dữ liệu MariaDB: Hoạt động\n- Bộ lọc an toàn SSRF: Hoạt động");
+    alert("✅ KIỂM TRA HỆ THỐNG THÀNH CÔNG:\n- Động cơ Playwright: Hoạt động\n- Mô hình Google Gemini 2.5 Flash: Hoạt động\n- Hàng đợi Redis Broker & Celery Workers (4/4): Hoạt động\n- Cơ sở dữ liệu MySQL 8.0: Hoạt động\n- Bộ lọc an toàn SSRF: Hoạt động");
   }, 800);
 }
 
