@@ -197,28 +197,33 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100" id="trashTableBody">
-                        <!-- Dự án mẫu trong thùng rác -->
-                        <tr class="hover:bg-slate-50" id="trash-item-sample">
+                        {% for tp in trashed_projects %}
+                        <tr class="hover:bg-slate-50" id="trash-item-{{ tp.id }}">
                             <td class="p-3.5 font-bold text-slate-900 flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                                <span>SauceDemo Mobile Staging (Lưu Trữ Cũ)</span>
+                                <span>{{ tp.name }}</span>
                             </td>
-                            <td class="p-3.5 font-mono text-slate-600">https://m.saucedemo.com</td>
-                            <td class="p-3.5 text-slate-500">31/10/2026</td>
+                            <td class="p-3.5 font-mono text-slate-600">{{ tp.url }}</td>
+                            <td class="p-3.5 text-slate-500">{{ tp.updated_at|date:"d/m/Y" }}</td>
                             <td class="p-3.5">
                                 <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold font-mono text-[11px]">
-                                    Còn 20 ngày
+                                    Đang lưu trữ
                                 </span>
                             </td>
                             <td class="p-3.5 text-right space-x-2">
-                                <button type="button" onclick="restoreProject('SauceDemo Mobile Staging (Lưu Trữ Cũ)')" class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200 transition">
+                                <button type="button" data-id="{{ tp.id }}" data-name="{{ tp.name }}" onclick="restoreProject(this.dataset.id, this.dataset.name)" class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200 transition">
                                     Khôi phục
                                 </button>
-                                <button type="button" onclick="openHardDeleteModal('SauceDemo Mobile Staging (Lưu Trữ Cũ)')" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg border border-rose-200 transition">
+                                <button type="button" data-id="{{ tp.id }}" data-name="{{ tp.name }}" onclick="openHardDeleteModal(this.dataset.name, this.dataset.id)" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg border border-rose-200 transition">
                                     Xóa Vĩnh Viễn
                                 </button>
                             </td>
                         </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="p-8 text-center text-slate-400 text-xs">Thùng rác hiện đang trống.</td>
+                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
@@ -337,12 +342,16 @@
     function executeSoftDelete() {
         closeSoftDeleteModal();
         if (currentDeleteTargetId) {
-            window.location.href = `/delete-project/${currentDeleteTargetId}/`;
+            fetch(`/projects/${currentDeleteTargetId}/delete/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            }).then(() => window.location.reload());
         }
     }
 
     // Modal xóa cứng
-    function openHardDeleteModal(name) {
+    function openHardDeleteModal(name, id) {
+        currentDeleteTargetId = id || currentDeleteTargetId;
         currentDeleteTargetName = name;
         document.getElementById('hardDeleteTargetName').innerText = name;
         document.getElementById('hardDeleteInputConfirm').value = '';
@@ -367,16 +376,20 @@
     }
 
     function executeHardDelete() {
-        alert(`🗑️ Đã xóa vĩnh viễn dự án "${currentDeleteTargetName}" khỏi hệ thống CSDL.`);
         closeHardDeleteModal();
-        const item = document.getElementById('trash-item-sample');
-        if (item) item.remove();
+        if (currentDeleteTargetId) {
+            fetch(`/projects/${currentDeleteTargetId}/hard-delete/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            }).then(() => window.location.reload());
+        }
     }
 
-    function restoreProject(name) {
-        alert(`✅ Đã khôi phục thành công dự án "${name}" trở lại danh sách hoạt động.`);
-        const item = document.getElementById('trash-item-sample');
-        if (item) item.remove();
+    function restoreProject(id, name) {
+        fetch(`/projects/${id}/restore/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        }).then(() => window.location.reload());
     }
 
     let isProjectEmpty = false;
