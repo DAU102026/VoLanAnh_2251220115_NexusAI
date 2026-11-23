@@ -5,6 +5,7 @@
     {% load static %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}NexusAI{% endblock %}</title>
 
     <!-- Google Fonts: Inter, Plus Jakarta Sans, JetBrains Mono -->
@@ -1358,7 +1359,7 @@
                                 class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors"></i>
                             <span class="font-semibold text-xs whitespace-nowrap">Quản Lý Dự Án</span>
                         </div>
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/60 whitespace-nowrap">{{ all_projects|length|default:4 }}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/60 whitespace-nowrap">{% if all_projects %}{{ all_projects|length }}{% else %}4{% endif %}</span>
                     </a>
                 </div>
 
@@ -1451,7 +1452,8 @@
                     </a>
                 </div>
 
-                <!-- Group 4: HỆ THỐNG -->
+                {% if is_system_admin %}
+                <!-- Group 4: HỆ THỐNG (Chỉ hiển thị cho Quản trị viên hệ thống) -->
                 <div class="space-y-1">
                     <span class="px-3 text-[10.5px] font-mono uppercase tracking-wider font-bold text-slate-400">HỆ
                         THỐNG</span>
@@ -1474,6 +1476,7 @@
                         </div>
                     </a>
                 </div>
+                {% endif %}
 
             </nav>
         </div>
@@ -1484,11 +1487,30 @@
                 class="flex items-center justify-between p-2 rounded-xl bg-white/90 border border-slate-200/90 shadow-xs">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div
-                        class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                        VA</div>
+                        class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs uppercase">
+                        {% if request.user.first_name and request.user.last_name %}
+                        {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
+                        {% else %}
+                        {{ request.user.username|slice:":2" }}
+                        {% endif %}
+                    </div>
                     <div class="min-w-0">
-                        <span class="font-semibold text-xs text-slate-900 block truncate">Võ Lan Anh</span>
-                        <span class="text-[11px] text-indigo-600 block truncate font-medium">Admin (Quản trị)</span>
+                        <span class="font-semibold text-xs text-slate-900 block truncate">
+                            {{ request.user.get_full_name|default:request.user.username }}
+                        </span>
+                        {% if is_system_admin %}
+                        <span class="text-[11px] text-indigo-600 block truncate font-medium">Admin</span>
+                        {% elif request.user.username == 'qalead' %}
+                        <span class="text-[11px] text-purple-600 block truncate font-medium">QA Lead</span>
+                        {% elif request.user.username == 'qa_engineer' %}
+                        <span class="text-[11px] text-emerald-600 block truncate font-medium">QA Engineer</span>
+                        {% elif request.user.username == 'developer' %}
+                        <span class="text-[11px] text-sky-600 block truncate font-medium">Developer</span>
+                        {% elif request.user.username == 'viewer' %}
+                        <span class="text-[11px] text-slate-500 block truncate font-medium">Viewer</span>
+                        {% else %}
+                        <span class="text-[11px] text-emerald-600 block truncate font-medium">QA Engineer</span>
+                        {% endif %}
                     </div>
                 </div>
                 <a href="{% url 'logout' %}" title="Đăng xuất"
@@ -1611,10 +1633,12 @@
                 </div>
                 <div class="flex items-center gap-4 text-xs font-medium">
                     <span class="flex items-center gap-1.5 text-indigo-600"><i data-lucide="cpu"
-                            class="w-3.5 h-3.5"></i> Google Gemini 2.5 Flash</span>
+                            class="w-3.5 h-3.5"></i> Google Gemini 3.5 Flash-Lite</span>
                     <span class="flex items-center gap-1.5 text-emerald-600"><i data-lucide="terminal"
                             class="w-3.5 h-3.5"></i> Playwright Chromium</span>
+                    {% if is_system_admin %}
                     <a href="{% url 'settings' %}" class="text-purple-600 hover:underline">Cấu hình hệ thống</a>
+                    {% endif %}
                 </div>
             </div>
         </footer>
@@ -1777,6 +1801,30 @@
             });
         }
         document.addEventListener('DOMContentLoaded', runCounters);
+
+        // Tự động gắn X-CSRFToken cho mọi fetch same-origin không phải GET/HEAD
+        function getCsrfToken() {
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta && meta.content && meta.content !== 'NOTPROVIDED') return meta.content;
+            const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+        (function () {
+            const origFetch = window.fetch;
+            window.fetch = function (input, init) {
+                init = init || {};
+                const method = (init.method || 'GET').toUpperCase();
+                if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+                    const headers = new Headers(init.headers || {});
+                    if (!headers.has('X-CSRFToken')) {
+                        const tok = getCsrfToken();
+                        if (tok) headers.set('X-CSRFToken', tok);
+                    }
+                    init.headers = headers;
+                }
+                return origFetch.call(this, input, init);
+            };
+        })();
     </script>
     {% block extra_scripts %}{% endblock %}
 </body>
