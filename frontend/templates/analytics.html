@@ -51,15 +51,15 @@
       <div class="flex items-start justify-between">
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TEST CASES</span>
-          <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="kpiAnalyticsTests">{{ total_tests|default:"25" }}</div>
+          <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="kpiAnalyticsTests">{{ total_tests }}</div>
         </div>
         <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
           <i data-lucide="list-checks" class="w-5 h-5"></i>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500" id="kpiAnalyticsTestsSub">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-medium">18 Active / 6 Draft / 1 Archived (4 dự án)</span>
+      <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 whitespace-nowrap" id="kpiAnalyticsTestsSub">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+        <span>{{ active_tests_count }} Active • {{ draft_tests_count }} Draft • {{ archived_tests_count }} Archived</span>
       </div>
     </div>
 
@@ -68,7 +68,7 @@
       <div class="flex items-start justify-between">
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ ĐẠT TRUNG BÌNH</span>
-          <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="kpiAnalyticsPassRate">92.4%</div>
+          <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="kpiAnalyticsPassRate">{{ pass_rate }}%</div>
         </div>
         <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
@@ -76,7 +76,7 @@
       </div>
       <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 text-xs text-emerald-700 font-semibold" id="kpiAnalyticsPassRateSub">
         <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
-        <span>Vượt mục tiêu chất lượng (&gt; 90%)</span>
+        <span>Phiên mới nhất: {{ latest_pass_rate }}%</span>
       </div>
     </div>
 
@@ -84,8 +84,8 @@
     <div class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between border-t-4 border-t-cyan-500 bg-gradient-to-br from-white/95 via-cyan-50/25 to-white/90 shadow-md group">
       <div class="flex items-start justify-between">
         <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">THỜI LƯỢNG TB / TC</span>
-          <div class="text-3xl font-display font-extrabold text-cyan-700 mt-1" id="kpiAnalyticsDuration">1.8s</div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">THỜI LƯỢNG TB / PHIÊN</span>
+          <div class="text-3xl font-display font-extrabold text-cyan-700 mt-1" id="kpiAnalyticsDuration">{{ avg_duration }}s</div>
         </div>
         <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white flex items-center justify-center shadow-md shadow-cyan-500/30">
           <i data-lucide="timer" class="w-5 h-5"></i>
@@ -102,15 +102,15 @@
       <div class="flex items-start justify-between">
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ DUYỆT AI</span>
-          <div class="text-3xl font-display font-extrabold text-purple-600 mt-1" id="kpiAnalyticsAiAccept">75.0%</div>
+          <div class="text-3xl font-display font-extrabold text-purple-600 mt-1" id="kpiAnalyticsAiAccept">{{ ai_accept_rate }}%</div>
         </div>
         <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-purple-500/30">
           <i data-lucide="sparkles" class="w-5 h-5"></i>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 text-xs text-purple-700 font-semibold" id="kpiAnalyticsAiAcceptSub">
-        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-        <span>18/24 kịch bản AI sinh được QA duyệt</span>
+      <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 text-xs text-purple-700 font-semibold whitespace-nowrap" id="kpiAnalyticsAiAcceptSub">
+        <i data-lucide="check-check" class="w-3.5 h-3.5 flex-shrink-0"></i>
+        <span>{{ active_tests_count }}/{{ total_tests }} kịch bản đã duyệt</span>
       </div>
     </div>
   </div>
@@ -128,7 +128,7 @@
             <p class="text-[11px] text-slate-400">Phân bổ kết quả thực thi chi tiết</p>
           </div>
           <span class="whitespace-nowrap shrink-0 text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200/60">
-            18 Tests
+            {{ latest_total }} Tests
           </span>
         </div>
 
@@ -139,15 +139,15 @@
         <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center text-xs">
           <div class="p-2.5 bg-emerald-50/70 rounded-xl border border-emerald-100">
             <span class="text-[11px] text-emerald-800 font-medium block">THÀNH CÔNG</span>
-            <strong class="text-base font-bold text-emerald-700">16</strong>
+            <strong class="text-base font-bold text-emerald-700">{{ passed_tests }}</strong>
           </div>
           <div class="p-2.5 bg-rose-50/70 rounded-xl border border-rose-100">
             <span class="text-[11px] text-rose-800 font-medium block">THẤT BẠI</span>
-            <strong class="text-base font-bold text-rose-700">2</strong>
+            <strong class="text-base font-bold text-rose-700">{{ failed_tests }}</strong>
           </div>
           <div class="p-2.5 bg-amber-50/70 rounded-xl border border-amber-100">
             <span class="text-[11px] text-amber-800 font-medium block">SỰ CỐ</span>
-            <strong class="text-base font-bold text-amber-700">0</strong>
+            <strong class="text-base font-bold text-amber-700">{{ error_tests }}</strong>
           </div>
         </div>
       </div>
@@ -160,7 +160,7 @@
             <p class="text-[11px] text-slate-400">Số lượng test cases phân loại theo mức độ ảnh hưởng</p>
           </div>
           <span class="whitespace-nowrap shrink-0 text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-            25 Test Cases
+            {{ total_tests }} Test Cases
           </span>
         </div>
 
@@ -169,7 +169,7 @@
         </div>
 
         <div class="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-100">
-          <span class="whitespace-nowrap">Nhóm Critical & High: <strong class="text-slate-800">{{ crit|default:6|add:high|default:8 }}</strong> ca kiểm thử</span>
+          <span class="whitespace-nowrap">Nhóm Critical & High: <strong class="text-slate-800">{{ crit_high_total }}</strong> ca kiểm thử</span>
           <span class="whitespace-nowrap text-indigo-600 font-medium flex items-center gap-1">
             <i data-lucide="shield-alert" class="w-3.5 h-3.5 shrink-0"></i>
             Ưu tiên kiểm thử tự động hồi quy
@@ -184,14 +184,14 @@
       <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 flex-nowrap">
         <div class="min-w-0">
           <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Xu Hướng Thực Thi & Tỷ Lệ Đạt (10 Phiên Gần Nhất)</h2>
-          <p class="text-[11px] text-slate-400">Biểu đồ giám sát tính ổn định của hệ thống theo đúng 10 phiên liên tiếp (loại bỏ PENDING)</p>
+          <p class="text-[11px] text-slate-400">Biểu đồ giám sát tính ổn định của hệ thống theo 10 phiên chạy gần nhất</p>
         </div>
         <div class="flex items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đạt TB: 92.4%
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đạt TB 10 phiên: {{ trend_avg_pass_rate }}%
           </span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
-            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Thất bại TB: 7.6%
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Thất bại TB 10 phiên: {{ trend_avg_fail_rate }}%
           </span>
         </div>
       </div>
@@ -273,14 +273,14 @@
       chartsData.classList.remove('hidden');
       chartsEmpty.classList.add('hidden');
 
-      kpiTests.textContent = '24';
-      kpiTestsSub.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span class="font-medium">18 Hoạt động, 6 Bản nháp</span>';
-      kpiPassRate.textContent = '90.5%';
-      kpiPassRateSub.innerHTML = '<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> <span>Đạt mục tiêu chất lượng (≥ 90%)</span>';
-      kpiDuration.textContent = '1.8s';
+      kpiTests.textContent = '{{ total_tests }}';
+      kpiTestsSub.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span class="font-medium">{{ active_tests_count }} Hoạt động, {{ draft_tests_count }} Bản nháp</span>';
+      kpiPassRate.textContent = '{{ pass_rate }}%';
+      kpiPassRateSub.innerHTML = '<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> <span>Phiên mới nhất: {{ latest_pass_rate }}%</span>';
+      kpiDuration.textContent = '{{ avg_duration }}s';
       kpiDurationSub.innerHTML = '<i data-lucide="zap" class="w-3.5 h-3.5 text-cyan-500"></i> <span>Tối ưu Playwright Chromium</span>';
-      kpiAiAccept.textContent = '75.0%';
-      kpiAiAcceptSub.innerHTML = '<i data-lucide="check-check" class="w-3.5 h-3.5"></i> <span>18/24 kịch bản được QA phê duyệt</span>';
+      kpiAiAccept.textContent = '{{ ai_accept_rate }}%';
+      kpiAiAcceptSub.innerHTML = '<i data-lucide="check-check" class="w-3.5 h-3.5 flex-shrink-0"></i> <span>{{ active_tests_count }}/{{ total_tests }} kịch bản đã duyệt</span>';
     }
     if (window.lucide) lucide.createIcons();
   }
@@ -304,20 +304,20 @@
   });
 
   // Metrics loaded from Django Context
-  const passedVal = Number('{{ passed|default:16 }}') || 16;
-  const failedVal = Number('{{ failed|default:2 }}') || 2;
+  const passedVal = Number('{{ passed }}') || 0;
+  const failedVal = Number('{{ failed }}') || 0;
 
-  const critVal = 5;
-  const highVal = 8;
-  const medVal = 7;
-  const lowVal = 4;
+  const critVal = Number('{{ crit }}') || 0;
+  const highVal = Number('{{ high }}') || 0;
+  const medVal = Number('{{ med }}') || 0;
+  const lowVal = Number('{{ low }}') || 0;
 
   // 1. Status Donut Chart
   const ctxStatus = document.getElementById('statusChart').getContext('2d');
   new Chart(ctxStatus, {
     type: 'doughnut',
     data: {
-      labels: ['Đạt (Passed: 16)', 'Không đạt (Failed: 2)'],
+      labels: ['Đạt (Passed: {{ passed }})', 'Không đạt (Failed: {{ failed }})'],
       datasets: [{
         data: [passedVal, failedVal],
         backgroundColor: ['#10B981', '#F43F5E'],
@@ -383,11 +383,11 @@
   new Chart(ctxTrend, {
     type: 'line',
     data: {
-      labels: ['Phiên 1', 'Phiên 2', 'Phiên 3', 'Phiên 4', 'Phiên 5', 'Phiên 6', 'Phiên 7', 'Phiên 8', 'Phiên 9', 'Phiên 10'],
+      labels: {{ trend_labels_json|safe }},
       datasets: [
         {
           label: 'Tỷ lệ đạt (%)',
-          data: [94.4, 94.4, 88.9, 94.4, 94.4, 88.9, 94.4, 88.9, 94.4, 91.5],
+          data: {{ trend_pass_rates_json|safe }},
           borderColor: '#10B981',
           backgroundColor: 'rgba(16, 185, 129, 0.08)',
           fill: true,
@@ -400,7 +400,7 @@
         },
         {
           label: 'Số ca kiểm thử thực thi',
-          data: [18, 18, 18, 18, 18, 18, 18, 18, 18, 18],
+          data: {{ trend_test_counts_json|safe }},
           borderColor: '#6366F1',
           backgroundColor: 'transparent',
           borderDash: [4, 4],
