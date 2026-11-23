@@ -28,7 +28,7 @@
                 <button type="button" onclick="setReviewViewMode(false)" id="btnRevModeData"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
                     <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
-                    <span>Dữ liệu (24)</span>
+                    <span>Dữ liệu (25)</span>
                 </button>
                 <button type="button" onclick="setReviewViewMode(true)" id="btnRevModeEmpty"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
@@ -117,6 +117,22 @@
 
     </div>
 
+    <!-- THÔNG BÁO QUY CHUẨN XỬ LÝ KỊCH BẢN TRƯỢT CẤP 2 (DOM GROUNDING) -->
+    <div class="glass-card p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-3 text-xs text-amber-900 shadow-2xs">
+        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        </div>
+        <div class="space-y-1">
+            <div class="font-bold flex items-center gap-2">
+                <span>Quy tắc thẩm định Cấp 2 (DOM Grounding): Kịch bản trượt Cấp 2 được xử lý như thế nào?</span>
+                <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-800 text-[10px] font-mono">DRAFT + CẢNH BÁO FAILED</span>
+            </div>
+            <p class="text-amber-800 leading-relaxed text-[11px]">
+                Theo kiến trúc kiểm định 5 cấp độ độc lập, các kịch bản AI sinh selector không tìm thấy trên DOM thực tế (ví dụ: <code class="font-mono bg-white/80 px-1 py-0.5 rounded border border-amber-300">TC-023</code>) <strong>KHÔNG bị loại bỏ ngay</strong>. Hệ thống tự động giữ lại ở trạng thái <strong>CHỜ DUYỆT (DRAFT)</strong> kèm cảnh báo đỏ <code class="font-mono font-bold text-rose-700">FAILED Cấp 2</code> để Tester/QA thẩm định thủ công, cho phép chỉnh sửa selector trong Designer hoặc Từ chối chuyển sang <strong>ĐÃ TỪ CHỐI (ARCHIVED)</strong> nhằm lưu vết đánh giá AI.
+            </p>
+        </div>
+    </div>
+
     <!-- ==================================================================== -->
     <!-- 3. FILTER & SEARCH BAR                                               -->
     <!-- ==================================================================== -->
@@ -166,7 +182,7 @@
                 <div class="flex items-center gap-3">
                     <span
                         class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
-                        TC-{{ tc.id|stringformat:"03d" }}
+                        TC-{{ forloop.counter|stringformat:"03d" }}
                     </span>
                     <h3 class="font-display font-bold text-sm text-slate-900">{{ tc.name }}</h3>
                 </div>
@@ -177,10 +193,13 @@
                         class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">CRITICAL</span>
                     {% elif tc.severity == 'HIGH' %}
                     <span
-                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">HIGH</span>
+                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-300">HIGH</span>
+                    {% elif tc.severity == 'MEDIUM' %}
+                    <span
+                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300">MEDIUM</span>
                     {% else %}
                     <span
-                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">MEDIUM</span>
+                        class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">LOW</span>
                     {% endif %}
 
                     <span id="badge-status-{{ tc.id }}"
@@ -216,13 +235,21 @@
                     <!-- Cấp 2: Selector DOM -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 2: Selector DOM</div>
-                        {% if tc.dom_grounded %}
+                        {% if tc.cap2_failed %}
+                        <div class="font-semibold text-rose-600 flex items-center gap-1 font-mono text-xs">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> {{ tc.cap2_desc }}
+                        </div>
+                        {% elif tc.cap2_desc %}
+                        <div class="font-semibold text-indigo-700 flex items-center gap-1 font-mono text-xs">
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> {{ tc.cap2_desc }}
+                        </div>
+                        {% elif tc.dom_grounded %}
                         <div class="font-semibold text-indigo-700 flex items-center gap-1 font-mono">
-                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> {{ tc.step_count }}/{{ tc.step_count }} Selector trên DOM
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> {{ tc.matched_selectors }}/{{ tc.selector_count }} Selector trên DOM
                         </div>
                         {% else %}
                         <div class="font-semibold text-rose-600 flex items-center gap-1 font-mono">
-                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> 3/4 Selector (FAILED)
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> {{ tc.matched_selectors }}/{{ tc.selector_count }} Selector (FAILED)
                         </div>
                         {% endif %}
                     </div>
@@ -230,9 +257,15 @@
                     <!-- Cấp 3: Assertions -->
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 3: Assertions</div>
-                        <div class="font-semibold text-purple-700 font-mono">
-                            {% if tc.assertion_valid %}Đầy đủ Assertion{% else %}<span class="text-rose-600">Thiếu Assertion</span>{% endif %}
+                        {% if tc.assertion_valid %}
+                        <div class="font-semibold text-purple-700 font-mono flex items-center gap-1">
+                            <i data-lucide="check" class="w-3.5 h-3.5 text-purple-600"></i> {{ tc.assertion_count }}/{{ tc.step_count }} Assertion hợp lệ
                         </div>
+                        {% else %}
+                        <div class="font-semibold text-rose-600 font-mono flex items-center gap-1">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> 0/{{ tc.step_count }} Thiếu Assertion (FAILED)
+                        </div>
+                        {% endif %}
                     </div>
 
                     <!-- Cấp 4: Dry-Run -->
@@ -241,9 +274,9 @@
                         <div id="dryrun-badge-{{ tc.id }}"
                             class="font-semibold font-mono flex items-center gap-1">
                             {% if tc.dry_run_status == 'PASSED' %}
-                            <span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED (0.42s)</span>
+                            <span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED ({{ tc.dry_run_duration }}s)</span>
                             {% elif tc.dry_run_status == 'FAILED' %}
-                            <span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> FAILED</span>
+                            <span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> FAILED (Timeout 10s)</span>
                             {% else %}
                             <span class="text-slate-500">Chưa Chạy (Dry-Run)</span>
                             {% endif %}
@@ -369,8 +402,9 @@
                     </div>
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 2: Selector DOM</div>
-                        <div class="font-semibold text-indigo-700 flex items-center gap-1 font-mono"><i
-                                data-lucide="crosshair" class="w-3.5 h-3.5"></i> 4/4 Selector trên DOM</div>
+                        <div class="font-semibold text-rose-600 flex items-center gap-1 font-mono text-xs">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i> 3/3 selector trên trang đã quét, 2 bước lỗi selector (#coupon-input) (FAILED)
+                        </div>
                     </div>
                     <div class="py-3 px-3.5 bg-white rounded-xl border border-slate-200 space-y-2 shadow-2xs">
                         <div class="text-slate-500 font-medium">Cấp 3: Assertions</div>
@@ -493,7 +527,7 @@
                     &rarr; <span class="text-indigo-600">[data-test="username"]</span> (120 ký tự)</span>
                 <span class="text-slate-400">&rarr;</span>
                 <span class="px-2 py-1 rounded bg-purple-50 border border-purple-200 font-semibold text-purple-800">3.
-                    wait &rarr; [[data-test="username"]] [assert_element_visible]</span>
+                    wait &rarr; [[data-test="username"]] [assert_visible]</span>
             </div>
             <div
                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
