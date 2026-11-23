@@ -14,7 +14,7 @@
           Báo Cáo Chi Tiết Phiên Chạy
         </h1>
         <span id="reportHeaderBadge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-          #RUN-20261104-001
+          {{ test_run.run_code|default:"#RUN-20261104-001" }}
         </span>
       </div>
       <p class="text-xs text-slate-500" id="reportHeaderSub">Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.</p>
@@ -41,9 +41,13 @@
         <i data-lucide="share-2" class="w-4 h-4 text-slate-500"></i>
         <span>Chia sẻ</span>
       </button>
-      <button onclick="window.print()" class="btn-gradient flex items-center gap-1.5 px-3.5 py-2 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-500/20 transition active:scale-95 whitespace-nowrap">
+      <a href="{% url 'export_test_report' %}{% if test_run %}?run_id={{ test_run.id }}{% endif %}" class="btn-gradient flex items-center gap-1.5 px-3.5 py-2 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-500/20 transition active:scale-95 whitespace-nowrap">
         <i data-lucide="download" class="w-4 h-4"></i>
-        <span>Xuất Báo Cáo</span>
+        <span>Xuất CSV (Excel)</span>
+      </a>
+      <button onclick="window.print()" class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition active:scale-95 whitespace-nowrap">
+        <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+        <span>In / PDF</span>
       </button>
     </div>
   </div>
@@ -59,8 +63,8 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Thời gian bắt đầu</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">14:20:10</div>
-            <span class="text-[11px] font-mono text-slate-500">04 Tháng 11, 2026</span>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.started_at|date:"H:i:s"|default:"14:20:10" }}</div>
+            <span class="text-[11px] font-mono text-slate-500">{{ test_run.started_at|date:"d/m/Y"|default:"04/11/2026" }}</span>
           </div>
         </div>
 
@@ -70,9 +74,9 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Thời gian hoàn thành</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">14:20:52</div>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.completed_at|date:"H:i:s"|default:"14:20:52" }}</div>
             <span class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Trạng thái: COMPLETED
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Trạng thái: {{ test_run.status|default:"COMPLETED" }}
             </span>
           </div>
         </div>
@@ -83,7 +87,7 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Tổng thời lượng thực thi</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">42.0 giây</div>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.duration|default:"42.0" }} giây</div>
             <span class="text-[11px] font-semibold text-emerald-600">Playwright Chromium (Python Worker)</span>
           </div>
         </div>
@@ -152,93 +156,76 @@
           </div>
           <div>
             <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="font-display font-bold text-slate-900">Chi Tiết Lỗi Kiểm Thử (Theo Từng Bước - TestStep)</h2>
-            <p class="text-xs text-slate-500">Kịch bản TC-003: Đăng nhập thất bại với tài khoản bị khóa locked_out_user</p>
+            {% if primary_defect %}
+            <p class="text-xs text-slate-500">Kịch bản {{ primary_defect.tc_code }}: {{ primary_defect.tc_name }} ({{ primary_defect.status }})</p>
+            {% else %}
+            <p class="text-xs text-slate-500">Chưa ghi nhận TestResult chi tiết cho phiên chạy này.</p>
+            {% endif %}
           </div>
         </div>
 
         <div class="flex items-center gap-2">
           <span class="px-2.5 py-1 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 font-mono text-xs font-semibold">
-            failed_step_number: 4
+            failed_step_number: {{ primary_defect.failed_step_number|default:"Không có lỗi" }}
           </span>
         </div>
       </div>
 
       <div class="p-6 space-y-4">
-        <!-- 4 Bước thực thi tuần tự của Test Case TC-003 -->
+        {% if primary_defect %}
         <div class="space-y-3 text-xs">
-          <!-- Step 1 -->
-          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
+          {% for st in primary_defect.steps %}
+          <div class="p-3.5 {% if st.status == 'FAILED' %}bg-rose-50 border-rose-200{% else %}bg-emerald-50/70 border-emerald-200{% endif %} rounded-xl border flex items-center justify-between transition hover:shadow-2xs">
             <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">1</span>
+              <span class="w-6 h-6 rounded-full {% if st.status == 'FAILED' %}bg-rose-500{% else %}bg-emerald-500{% endif %} text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">{{ st.step_order }}</span>
               <div class="space-y-1 min-w-0">
-                <div class="font-bold text-slate-900 text-xs">Hành động: navigate &rarr; URL: https://www.saucedemo.com</div>
-                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_url_equals ("https://www.saucedemo.com/")</div>
+                <div class="font-bold {% if st.status == 'FAILED' %}text-rose-900{% else %}text-slate-900{% endif %} text-xs">Hành động: {{ st.action }} &rarr; Target: {{ st.target|default:primary_defect.tc_name }}</div>
+                <div class="{% if st.status == 'FAILED' %}text-rose-600{% else %}text-slate-500{% endif %} text-[11px] font-mono leading-normal">
+                  {% if st.assertion_type %}assertion: {{ st.assertion_type }} ("{{ st.expected_value }}"){% else %}{{ st.description }}{% endif %}
+                  {% if st.error %} &bull; {{ st.error }}{% endif %}
+                </div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.38s)</span>
+            <span class="px-2.5 py-1 rounded-lg {% if st.status == 'FAILED' %}bg-rose-100 text-rose-800{% else %}bg-emerald-100 text-emerald-800{% endif %} font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">{{ st.status }} ({{ st.duration }}s)</span>
           </div>
-
-          <!-- Step 2 -->
-          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">2</span>
-              <div class="space-y-1 min-w-0">
-                <div class="font-bold text-slate-900 text-xs">Hành động: fill &rarr; Target: [data-test="username"] (locked_out_user)</div>
-                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_visible</div>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.12s)</span>
+          {% empty %}
+          <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-600 text-xs">
+            Phiên chạy hoàn tất trong {{ primary_defect.duration }}s (không phát sinh bước lỗi chi tiết).
           </div>
-
-          <!-- Step 3 -->
-          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">3</span>
-              <div class="space-y-1 min-w-0">
-                <div class="font-bold text-slate-900 text-xs">Hành động: fill &rarr; Target: [data-test="password"] ({{password}})</div>
-                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_visible</div>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.14s)</span>
-          </div>
-
-          <!-- Step 4 (LỖI) -->
-          <div class="p-3.5 bg-rose-50 rounded-xl border border-rose-200 flex items-center justify-between transition hover:shadow-2xs">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">4</span>
-              <div class="space-y-1 min-w-0">
-                <div class="font-bold text-rose-900 text-xs">Hành động: click &rarr; Target: [data-test="login-button"]</div>
-                <div class="text-rose-600 text-[11px] font-mono leading-normal">assertion: assert_text_contains ("Epic sadface: Sorry, this user has been locked out.") &bull; Lỗi: Quá thời gian chờ 10 giây</div>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">FAILED (10.0s)</span>
-          </div>
+          {% endfor %}
         </div>
 
-        <!-- Chi tiết thông điệp lỗi lưu trong CSDL -->
+        {% if primary_defect.error_message %}
         <div class="mt-4 p-4 bg-slate-900 rounded-xl text-rose-400 font-mono text-xs space-y-1.5 overflow-x-auto border border-slate-800 shadow-sm">
-          <div class="text-slate-400 font-semibold">[error_message trích xuất từ CSDL]:</div>
-          <div>TimeoutError: Timeout 10000ms exceeded while waiting for selector "[data-test='error']". Phần tử thông báo lỗi khóa tài khoản không hiển thị kịp thời hạn.</div>
-          <div class="text-slate-500 pt-1 text-[10.5px] font-sans">[step_results_log]: Worker Python Playwright đã tự động chụp ảnh màn hình lỗi tại thời điểm timeout kịch bản.</div>
+          <div class="text-slate-400 font-semibold">[error_message trích xuất từ TestResult trong CSDL]:</div>
+          <div>{{ primary_defect.error_message }}</div>
+          <div class="text-slate-500 pt-1 text-[10.5px] font-sans">[step_results_log]: Trích xuất từ bản ghi TestResult #{{ primary_defect.id }} trong CSDL.</div>
         </div>
+        {% endif %}
 
-        <!-- Thumbnail ảnh chụp lỗi -->
+        {% if primary_defect.screenshot_path %}
         <div class="flex items-center gap-3 pt-1">
           <div class="relative group cursor-pointer" onclick="openScreenshotModal()">
-            <img src="/static/media/screenshots/defect_tc_001_playwright_failure.png" onerror="this.src='https://placehold.co/400x250/1e293b/white?text=Failure+Screenshot+(Playwright)'"
+            <img src="/media/{{ primary_defect.screenshot_path }}" onerror="this.src='/static/media/screenshots/defect_tc_001_playwright_failure.png'"
               alt="Ảnh chụp màn hình lỗi Playwright" class="w-44 h-24 object-cover rounded-lg border border-rose-300 shadow-xs group-hover:scale-102 transition">
             <div class="absolute inset-0 bg-slate-950/40 rounded-lg flex items-center justify-center text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition">
               <i data-lucide="maximize-2" class="w-4 h-4 mr-1"></i> Bấm để phóng to
             </div>
           </div>
           <div class="text-xs space-y-1">
-            <span class="font-bold text-slate-800 block">Ảnh chụp lỗi tại Bước 4 (Failure Screenshot)</span>
-            <span class="text-slate-500 block text-[11px]">Được lưu trữ tự động trong CSDL và thư mục media/screenshots phục vụ đối soát.</span>
+            <span class="font-bold text-slate-800 block">Ảnh chụp lỗi tại Bước {{ primary_defect.failed_step_number|default:"—" }} (Failure Screenshot)</span>
+            <span class="text-slate-500 block text-[11px]">Lưu tại {{ primary_defect.screenshot_path }}</span>
             <button type="button" onclick="openScreenshotModal()" class="text-indigo-600 font-bold hover:underline text-[11px]">
               Xem ảnh kích thước đầy đủ &rarr;
             </button>
           </div>
         </div>
+        {% endif %}
+        {% else %}
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
+          Chưa có bản ghi TestResult chi tiết trong CSDL cho phiên chạy này. Hãy khởi chạy một phiên ở màn Thực thi để ghi TestResult thực tế.
+        </div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -276,7 +263,7 @@
           <i data-lucide="image" class="w-5 h-5 text-rose-600"></i>
           <div>
             <h3 class="font-bold text-sm text-slate-900">Ảnh Chụp Màn Hình Khi Lỗi (Failure Screenshot)</h3>
-            <p class="text-[11px] text-slate-500">Kịch bản TC-003: Đăng nhập thất bại với tài khoản bị khóa locked_out_user | Bước #4: click [data-test="login-button"] (Quá thời gian chờ 10 giây)</p>
+            <p class="text-[11px] text-slate-500">Kịch bản {{ primary_defect.tc_code }}: {{ primary_defect.tc_name }} | Bước #{{ primary_defect.failed_step_number|default:"—" }}</p>
           </div>
         </div>
         <button type="button" onclick="closeScreenshotModal()" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500 transition">
@@ -285,13 +272,13 @@
       </div>
 
       <div class="p-4 bg-slate-900 flex items-center justify-center max-h-[75vh] overflow-auto">
-        <img id="enlargedScreenshot" src="/static/media/screenshots/defect_tc_001_playwright_failure.png" 
-          onerror="this.src='https://placehold.co/900x550/1e293b/white?text=Screenshot+Loi+Playwright+-+Timeout+10s+span.shopping_cart_badge'"
+        <img id="enlargedScreenshot" src="{% if primary_defect.screenshot_path %}/media/{{ primary_defect.screenshot_path }}{% else %}/static/media/screenshots/defect_tc_001_playwright_failure.png{% endif %}" 
+          onerror="this.src='/static/media/screenshots/defect_tc_001_playwright_failure.png'"
           alt="Ảnh lỗi phóng to" class="max-w-full h-auto rounded-lg shadow-lg border border-slate-700">
       </div>
 
       <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-        <span>URL mục tiêu: https://www.saucedemo.com</span>
+        <span>URL mục tiêu: {{ test_run.project.url|default:"https://www.saucedemo.com" }}</span>
         <button type="button" onclick="closeScreenshotModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-semibold text-xs hover:bg-slate-900 transition">
           Đóng
         </button>
@@ -333,7 +320,7 @@
       }
       dataContainer.classList.remove('hidden');
       emptyContainer.classList.add('hidden');
-      headerBadge.textContent = '#RUN-20261104-001';
+      headerBadge.textContent = '{{ test_run.run_code|default:"#RUN-20261104-001" }}';
       headerBadge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs';
       headerSub.textContent = 'Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.';
     }
