@@ -486,6 +486,27 @@
     if (window.lucide) lucide.createIcons();
   }
 
+  function renumberSteps() {
+    const rows = document.querySelectorAll('#stepsTableBody tr');
+    rows.forEach((tr, i) => {
+      const firstCell = tr.querySelector('td:first-child');
+      if (firstCell) firstCell.textContent = '#' + String(i + 1).padStart(2, '0');
+    });
+  }
+
+  function moveStep(btn, dir) {
+    const row = btn.closest('tr');
+    const tbody = document.getElementById('stepsTableBody');
+    if (!row || !tbody) return;
+    if (dir < 0 && row.previousElementSibling) {
+      tbody.insertBefore(row, row.previousElementSibling);
+      renumberSteps();
+    } else if (dir > 0 && row.nextElementSibling) {
+      tbody.insertBefore(row.nextElementSibling, row);
+      renumberSteps();
+    }
+  }
+
   function deleteStep(btn) {
     const row = btn.closest('tr');
     const tbody = document.getElementById('stepsTableBody');
@@ -494,11 +515,62 @@
       return;
     }
     row.remove();
+    renumberSteps();
   }
 
-  function saveTestCase() {
-    const name = document.getElementById('tc_name').value;
-    alert(`✅ Đã lưu kịch bản "${name}"!\nLưu ý: Kịch bản đã được chuyển về trạng thái DRAFT để kiểm duyệt lại.`);
+  async function saveTestCase() {
+    const quickSel = document.getElementById('tc_quick_selector');
+    const tcId = quickSel ? quickSel.value : '{{ selected_tc.id|default:1 }}';
+    const name = document.getElementById('tc_name').value.trim();
+    const descEl = document.getElementById('tc_description');
+    const sevEl = document.getElementById('tc_severity');
+    const rows = document.querySelectorAll('#stepsTableBody tr');
+
+    const stepsPayload = [];
+    rows.forEach((tr, idx) => {
+      const selects = tr.querySelectorAll('select');
+      const inputs = tr.querySelectorAll('input');
+      stepsPayload.push({
+        order: idx + 1,
+        action: selects[0] ? selects[0].value : 'click',
+        selector: inputs[0] ? inputs[0].value.trim() : '',
+        value: inputs[1] ? inputs[1].value : '',
+        assertion_type: selects[1] ? selects[1].value : 'none',
+        expected: inputs[2] ? inputs[2].value : '',
+        description: inputs[3] ? inputs[3].value : ''
+      });
+    });
+
+    try {
+      const resp = await fetch(`/api/testcases/${tcId}/save/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name,
+          description: descEl ? descEl.value : '',
+          severity: sevEl ? sevEl.value : 'MEDIUM',
+          steps: stepsPayload
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        alert('❌ Lỗi lưu kịch bản: ' + (data.error || 'Không xác định'));
+        return;
+      }
+      const statusBadge = document.getElementById('tc_status_badge');
+      if (statusBadge) statusBadge.innerText = data.status;
+      if (Array.isArray(ALL_TEST_CASES)) {
+        const hit = ALL_TEST_CASES.find(c => String(c.id) === String(tcId));
+        if (hit) {
+          hit.name = name;
+          hit.status = data.status;
+          hit.steps = data.steps;
+        }
+      }
+      alert(`✅ Đã lưu kịch bản "${name}" (${data.step_count} bước) xuống CSDL!\nTrạng thái: ${data.status}`);
+    } catch (err) {
+      alert('❌ Lỗi kết nối khi lưu kịch bản: ' + err.message);
+    }
   }
 
   // Toàn bộ dữ liệu 25 Test Cases và các bước kiểm thử Playwright
@@ -574,10 +646,18 @@
           <input type="text" value="${(s.description || '').replace(/"/g, '&quot;')}" placeholder="Mô tả mục đích bước"
             class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 outline-none focus:bg-white focus:border-indigo-500" />
         </td>
-        <td class="py-3 px-2 text-center">
-          <button type="button" class="p-1 text-slate-400 hover:text-rose-600 rounded transition" title="Xóa bước" onclick="deleteStep(this)">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          </button>
+        <td class="py-3 px-2 text-center whitespace-nowrap">
+          <div class="inline-flex items-center gap-0.5">
+            <button type="button" class="p-1 text-slate-400 hover:text-indigo-600 rounded transition" title="Lên" onclick="moveStep(this, -1)">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" class="p-1 text-slate-400 hover:text-indigo-600 rounded transition" title="Xuống" onclick="moveStep(this, 1)">
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" class="p-1 text-slate-400 hover:text-rose-600 rounded transition" title="Xóa bước" onclick="deleteStep(this)">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         </td>
       `;
       tbody.appendChild(tr);
