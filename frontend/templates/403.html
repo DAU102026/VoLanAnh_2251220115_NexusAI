@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}403 - Truy Cập Bị Từ Chối | NexusAI{% endblock %}
+{% block breadcrumb %}Truy Cập Bị Từ Chối{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center py-12 px-4">
+    <div class="glass-card max-w-lg w-full p-8 rounded-3xl border border-slate-200/90 shadow-xl text-center space-y-6">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-500 shadow-sm">
+            <i data-lucide="shield-alert" class="w-8 h-8"></i>
+        </div>
+
+        <div class="space-y-2">
+            <span class="px-3 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-600 border border-rose-200 uppercase tracking-wider inline-block">
+                403 Forbidden
+            </span>
+            <h2 class="text-xl font-display font-extrabold text-slate-900 tracking-tight">
+                Không Có Quyền Truy Cập
+            </h2>
+            <p class="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
+                Tài nguyên này yêu cầu quyền Quản trị viên hệ thống. Vui lòng liên hệ Quản trị viên để được cấp quyền hoặc quay lại bảng điều khiển.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-3 pt-2">
+            <a href="{% url 'dashboard' %}" 
+                class="whitespace-nowrap px-5 py-2.5 rounded-xl btn-gradient font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
+                <span class="whitespace-nowrap">Về Bảng Điều Khiển</span>
+            </a>
+            <a href="{% url 'auth' %}?logout=1" 
+                class="whitespace-nowrap px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-2 shadow-2xs">
+                <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+                <span class="whitespace-nowrap">Đổi Tài Khoản</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
