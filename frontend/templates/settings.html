@@ -94,7 +94,7 @@
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Tên mô hình:</span>
-            <span class="font-mono text-purple-700 font-semibold whitespace-nowrap">Gemini 2.5 Flash</span>
+            <span class="font-mono text-purple-700 font-semibold whitespace-nowrap">Gemini 3.5 Flash-Lite</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Cấu hình biến môi trường:</span>
@@ -338,20 +338,38 @@
 </div>
 
 <script>
-function runClusterHealthcheck() {
+async function runClusterHealthcheck() {
   const btn = document.getElementById('btnHealthcheck');
   btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-indigo-600"></i> <span>Đang kiểm tra kết nối...</span>';
   if (window.lucide) lucide.createIcons();
 
-  setTimeout(() => {
-    btn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i> <span>Hệ thống trực tuyến 100%</span>';
+  try {
+    const resp = await fetch('/api/health/');
+    const d = await resp.json();
+    if (!resp.ok) {
+      throw new Error(d.error || `HTTP ${resp.status}`);
+    }
+    btn.innerHTML = d.success
+      ? '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i> <span>Hệ thống trực tuyến 100%</span>'
+      : '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> <span>Cảnh báo dịch vụ</span>';
     if (window.lucide) lucide.createIcons();
-    alert("✅ KIỂM TRA HỆ THỐNG THÀNH CÔNG:\n- Động cơ Playwright: Hoạt động\n- Mô hình Google Gemini 2.5 Flash: Hoạt động\n- Hàng đợi Redis Broker & Celery Workers (4/4): Hoạt động\n- Cơ sở dữ liệu MySQL 8.0: Hoạt động\n- Bộ lọc an toàn SSRF: Hoạt động");
-  }, 800);
+    alert(
+      `✅ KẾT QUẢ KIỂM TRA HẠ TẦNG THẬT (/api/health/):\n` +
+      `- CSDL (${d.database.engine}): ${d.database.ok ? 'Kết nối OK' : 'LỖI'}\n` +
+      `- Playwright Chromium: ${d.playwright.ok ? 'Sẵn sàng' : 'Chưa cài'}\n` +
+      `- Gemini AI (${d.gemini.model}): ${d.gemini.configured ? 'Đã cấu hình .env' : 'Thiếu GEMINI_API_KEY'}\n` +
+      `- Worker chạy nền: ${d.worker.engine}\n` +
+      `- SSRF Whitelist: ${d.ssrf_whitelist_count} domain nội bộ`
+    );
+  } catch (err) {
+    btn.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i> <span>Kiểm tra thất bại</span>';
+    if (window.lucide) lucide.createIcons();
+    alert('❌ Lỗi kiểm tra hạ tầng: ' + err.message);
+  }
 }
 
 function saveSettings() {
-  alert("💾 Đã lưu cấu hình hệ thống và danh sách SSRF Whitelist thành công!");
+  alert("ℹ️ Theo chuẩn bảo mật FR-8.3, cấu hình biến môi trường (.env) và SSRF Whitelist nằm ở settings.py/.env ở chế độ chỉ đọc trên giao diện.");
 }
 </script>
 {% endblock %}
