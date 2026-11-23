@@ -115,26 +115,44 @@ def scrape_and_analyze(url):
     genai.configure(api_key=api_key)
     
     prompt = f"""
-Bạn là Chuyên gia QA Automation. Hãy phân tích danh sách các phần tử HTML sau từ website: {url}
-Các phần tử (tối đa 30 phần tử tương tác đã cào từ DOM ban đầu):
+Bạn là Chuyên gia QA Automation cấp cao. Hãy phân tích danh sách các phần tử HTML sau được cào từ website: {url}
+Các phần tử tương tác (tối đa 30 phần tử đã cào từ DOM):
 {json.dumps(extracted_elements, ensure_ascii=False, indent=2)}
 
-Nhiệm vụ: Tạo ra danh sách các test case thực tế (Click button, Nhập input, Kiểm tra form) theo định dạng JSON array chuẩn:
+Nhiệm vụ: Tự động sinh ra khoảng 6 đến 8 kịch bản kiểm thử E2E đa bước hoàn chỉnh, có ý nghĩa nghiệp vụ trọn gói theo cấu trúc JSON array chuẩn:
 [
   {{
-    "name": "Tên kịch bản test ngắn gọn tiếng Việt",
-    "selector": "CSS selector từ danh sách",
-    "action": "click" hoặc "fill" hoặc "navigate",
-    "value": "giá trị nếu action là fill (dùng {{{{username}}}} hoặc {{{{password}}}} nếu là tài khoản/mật khẩu), còn click thì để rỗng",
-    "expected": "Kết quả kỳ vọng",
-    "severity": "CRITICAL" hoặc "HIGH" hoặc "MEDIUM" hoặc "LOW"
+    "name": "Tên kịch bản E2E bằng tiếng Việt (Ví dụ: Đăng nhập thành công với tài khoản tiêu chuẩn)",
+    "description": "Mô tả chi tiết luồng nghiệp vụ E2E từ đầu đến cuối",
+    "severity": "CRITICAL" | "HIGH" | "MEDIUM" | "LOW",
+    "priority": "P1" | "P2" | "P3",
+    "steps": [
+      {{
+        "step_order": 1,
+        "action_type": "navigate" | "fill" | "click" | "hover" | "select_option" | "press_key" | "wait_for_selector" | "scroll",
+        "target_selector": "CSS selector từ danh sách hoặc URL đích",
+        "input_value": "giá trị nếu action là fill (dùng {{{{username}}}} hoặc {{{{password}}}} cho tài khoản test), còn lại để chuỗi rỗng \"\"",
+        "assertion_type": "assert_url_equals" | "assert_url_contains" | "assert_text_equals" | "assert_text_contains" | "assert_value_equals" | "assert_visible" | "assert_not_visible" | "assert_element_count" | "",
+        "expected_value": "giá trị kỳ vọng kiểm tra (URL, text hoặc chuỗi mong muốn)",
+        "expected_error_message": "thông điệp lỗi nếu kiểm tra thất bại",
+        "description": "mô tả ngắn cho bước này"
+      }}
+    ]
   }}
 ]
-Quy tắc bảo mật: Tuyệt đối không sinh mật khẩu thật; chỉ dùng biến giữ chỗ {{{{username}}}} và {{{{password}}}}.
-Quy tắc Level 2 (DOM Grounding) & Ngữ cảnh trang sau:
-- Mọi selector ở trang đầu bắt buộc phải nằm trong danh sách phần tử DOM đã cào.
-- Các bước đứng sau hành động navigate sang URL mới hoặc click form submit được xem là bối cảnh trang mới, không bắt buộc dò DOM tĩnh mà kiểm tra bằng text/URL (ví dụ: assert_text_contains 'Products', assert_url_contains).
-Chỉ trả về DUY NHẤT mã JSON array, không kèm bất kỳ giải thích nào khác.
+
+QUY TẮC BẮT BUỘC (TUÂN THỦ THEO YÊU CẦU CỦA HỘI ĐỒNG ĐỒ ÁN):
+1. KHÔNG XÉ VỤN LUỒNG: Tuyệt đối KHÔNG tách luồng đăng nhập thành 4 kịch bản cụt (nhập username, nhập password, click nút, kiểm tra URL). Phải gộp lại thành một luồng đăng nhập E2E độc lập 4 bước chuẩn few-shot:
+   Bước 1: navigate -> {url} (assert_url_equals)
+   Bước 2: fill -> selector ô username với {{{{username}}}}
+   Bước 3: fill -> selector ô password với {{{{password}}}}
+   Bước 4: click -> selector nút login (assert_url_contains: /inventory.html hoặc trang đích)
+2. TIỀN ĐỀ ĐĂNG NHẬP: Các kịch bản kiểm thử tính năng sau khi đăng nhập (ví dụ: thêm sản phẩm vào giỏ hàng, xem giỏ hàng, checkout thanh toán, xóa sản phẩm) BẮT BUỘC phải có chuỗi bước đăng nhập hoàn chỉnh ở đầu luồng (bước 1 đến 4). Khi Playwright chạy trên phiên trình duyệt mới sạch (clean browser session) sẽ không bị lỗi do thiếu session/cookie.
+3. BẢO MẬT: Tuyệt đối không sinh mật khẩu thật; chỉ dùng biến giữ chỗ {{{{username}}}} và {{{{password}}}}.
+4. SELECTOR ƯU TIÊN: data-testid > id > name > class/css. Các selector bước đầu tiên bắt buộc phải nằm trong danh sách phần tử DOM đã cào.
+5. SỐ LƯỢNG KỊCH BẢN: Tập trung sinh 6 đến 8 luồng nghiệp vụ E2E thực tế có giá trị nhất (Đăng nhập thành công, Đăng nhập thiếu pass, Đăng nhập tài khoản khóa, Thêm hàng vào giỏ, Checkout đặt hàng, Checkout thiếu zipcode, Xóa hàng khỏi giỏ, Bộ đếm giỏ hàng).
+
+Chỉ trả về DUY NHẤT chuỗi JSON array hợp lệ, không bọc trong backticks markdown, không kèm lời giải thích nào khác.
 """
     # Model chuẩn hóa: Gemini 2.5 Flash (loại bỏ hoàn toàn Gemini 1.5 Flash)
     model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
@@ -159,51 +177,155 @@ Chỉ trả về DUY NHẤT mã JSON array, không kèm bất kỳ giải thích
     raise ValueError(f"AI không trả về định dạng JSON hợp lệ sau 2 lần thử: {last_error}")
 
 
-def execute_test_cases(url, test_cases):
+def execute_test_cases(url, test_cases, credentials=None):
     """
-    Thực thi danh sách test case trên trang bằng Playwright Python
+    Thực thi danh sách test case trên trang bằng Playwright Python:
+    - Hỗ trợ cả kịch bản đa bước (multi-step E2E flow với danh sách 'steps') và kịch bản đơn bước tương thích ngược.
+    - Tự động nạp tài khoản kiểm thử cho biến giữ chỗ {{username}} và {{password}}.
+    - Đầy đủ 8 hành động chuẩn (navigate, fill, click, hover, select_option, press_key, wait_for_selector, scroll).
+    - Đầy đủ 8 loại assertion chuẩn theo FR-3.4.
     """
     results = []
+    creds = credentials or {'username': 'standard_user', 'password': 'secret_sauce'}
     
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context()
-        page = context.new_page()
         
-        try:
-            page.goto(url, timeout=30000, wait_until='domcontentloaded')
-            page.wait_for_timeout(1000)
+        for tc in test_cases:
+            tc_id = tc.get('id')
+            tc_name = tc.get('name', 'Kịch bản kiểm thử')
+            steps = tc.get('steps', [])
+            start_time = time.time()
             
-            for tc in test_cases:
-                start_time = time.time()
-                selector = tc.get('selector', '')
-                action = tc.get('action', 'click')
-                val = tc.get('value', '')
-                
-                try:
-                    page.wait_for_selector(selector, timeout=5000)
+            # Mỗi kịch bản E2E được thực thi trong một Browser Context sạch độc lập (Clean Session)
+            context = browser.new_context(viewport={'width': 1280, 'height': 800})
+            page = context.new_page()
+            
+            tc_status = 'PASSED'
+            error_message = None
+            step_logs = []
+            
+            try:
+                if steps:
+                    # THỰC THI CHUỖI ĐA BƯỚC (MULTI-STEP E2E)
+                    for step in steps:
+                        s_order = step.get('step_order', 1)
+                        action = step.get('action_type', 'click')
+                        target = step.get('target_selector', '') or ''
+                        val = step.get('input_value', '') or ''
+                        assertion = step.get('assertion_type', '') or ''
+                        expected = step.get('expected_value', '') or ''
+                        step_desc = step.get('description', '') or action
+                        
+                        # Thay thế biến giữ chỗ tài khoản test
+                        if '{{username}}' in str(val):
+                            val = str(val).replace('{{username}}', creds.get('username', 'standard_user'))
+                        if '{{password}}' in str(val):
+                            val = str(val).replace('{{password}}', creds.get('password', 'secret_sauce'))
+                        
+                        s_start = time.time()
+                        
+                        # 1. Thực thi Hành Động (Action)
+                        if action == 'navigate':
+                            dest_url = target if target.startswith('http') else url
+                            page.goto(dest_url, timeout=15000, wait_until='domcontentloaded')
+                        elif action == 'fill':
+                            page.wait_for_selector(target, timeout=8000)
+                            page.fill(target, str(val))
+                        elif action == 'click':
+                            page.wait_for_selector(target, timeout=8000)
+                            page.click(target)
+                        elif action == 'hover':
+                            page.wait_for_selector(target, timeout=8000)
+                            page.hover(target)
+                        elif action == 'select_option':
+                            page.wait_for_selector(target, timeout=8000)
+                            page.select_option(target, str(val))
+                        elif action == 'press_key':
+                            page.keyboard.press(str(val) or 'Enter')
+                        elif action == 'wait_for_selector':
+                            page.wait_for_selector(target, timeout=10000)
+                        elif action == 'scroll':
+                            page.evaluate("window.scrollBy(0, 400)")
+                        
+                        page.wait_for_timeout(250)
+                        
+                        # 2. Kiểm Tra Điều Kiện Assertion (nếu có)
+                        if assertion:
+                            if assertion == 'assert_url_equals':
+                                if page.url != expected and not page.url.endswith(expected):
+                                    raise AssertionError(f"URL không khớp tuyệt đối: kỳ vọng '{expected}', thực tế '{page.url}'")
+                            elif assertion == 'assert_url_contains':
+                                if expected not in page.url:
+                                    raise AssertionError(f"URL không chứa chuỗi '{expected}': thực tế '{page.url}'")
+                            elif assertion == 'assert_text_equals':
+                                page.wait_for_selector(target, timeout=5000)
+                                actual_txt = page.inner_text(target).strip()
+                                if actual_txt != expected.strip():
+                                    raise AssertionError(f"Văn bản phần tử không khớp: kỳ vọng '{expected}', thực tế '{actual_txt}'")
+                            elif assertion == 'assert_text_contains':
+                                actual_txt = page.inner_text(target).strip() if target else page.content()
+                                if expected.strip() not in actual_txt:
+                                    raise AssertionError(f"Không tìm thấy đoạn text '{expected}' trong phần tử {target}")
+                            elif assertion == 'assert_value_equals':
+                                page.wait_for_selector(target, timeout=5000)
+                                actual_val = page.input_value(target)
+                                if actual_val != expected:
+                                    raise AssertionError(f"Giá trị ô nhập không khớp: kỳ vọng '{expected}', thực tế '{actual_val}'")
+                            elif assertion in ('assert_visible', 'assert_element_visible'):
+                                if not page.is_visible(target):
+                                    raise AssertionError(f"Phần tử {target} không hiển thị trên giao diện")
+                            elif assertion == 'assert_not_visible':
+                                if page.is_visible(target):
+                                    raise AssertionError(f"Phần tử {target} vẫn còn hiển thị (kỳ vọng ẩn)")
+                            elif assertion == 'assert_element_count':
+                                count = len(page.query_selector_all(target))
+                                if str(count) != str(expected):
+                                    raise AssertionError(f"Số lượng phần tử không khớp: kỳ vọng {expected}, thực tế {count}")
+                        
+                        s_dur = round(time.time() - s_start, 2)
+                        step_logs.append({
+                            'step_order': s_order,
+                            'action': action,
+                            'target': target,
+                            'status': 'PASSED',
+                            'duration': s_dur,
+                            'description': step_desc
+                        })
+                else:
+                    # THỰC THI ĐƠN BƯỚC TƯƠNG THÍCH NGƯỢC (LEGACY SINGLE-STEP)
+                    page.goto(url, timeout=20000, wait_until='domcontentloaded')
+                    selector = tc.get('selector', 'body')
+                    action = tc.get('action', 'click')
+                    val = tc.get('value', '')
+                    if '{{username}}' in str(val):
+                        val = str(val).replace('{{username}}', creds.get('username', 'standard_user'))
+                    if '{{password}}' in str(val):
+                        val = str(val).replace('{{password}}', creds.get('password', 'secret_sauce'))
+                        
+                    if selector and selector != 'body':
+                        page.wait_for_selector(selector, timeout=8000)
                     if action == 'fill':
                         page.fill(selector, str(val))
                     elif action == 'click':
                         page.click(selector)
-                    
-                    page.wait_for_timeout(500)
-                    duration = round(time.time() - start_time, 2)
-                    results.append({
-                        **tc,
-                        'status': 'PASSED',
-                        'duration': duration,
-                        'error': None
-                    })
-                except Exception as ex:
-                    duration = round(time.time() - start_time, 2)
-                    results.append({
-                        **tc,
-                        'status': 'FAILED',
-                        'duration': duration,
-                        'error': str(ex)[:150]
-                    })
-        finally:
-            browser.close()
+            except Exception as ex:
+                tc_status = 'FAILED'
+                error_message = str(ex)[:200]
+            finally:
+                context.close()
+                
+            duration = round(time.time() - start_time, 2)
+            results.append({
+                'id': tc_id,
+                'name': tc_name,
+                'status': tc_status,
+                'duration': duration,
+                'error': error_message,
+                'step_logs': step_logs,
+                'step_count': len(steps) if steps else 1
+            })
+            
+        browser.close()
             
     return results
