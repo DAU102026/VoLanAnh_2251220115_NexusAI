@@ -99,9 +99,9 @@
             <i data-lucide="list-ordered" class="w-4 h-4"></i>
           </div>
         </div>
-        <div class="text-3xl font-display font-bold text-slate-900">18</div>
+        <div class="text-3xl font-display font-bold text-slate-900">{{ latest_total }}</div>
         <span class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% (18/18 kịch bản ACTIVE đã chạy)
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% ({{ latest_total }}/{{ active_tests_count }} kịch bản ACTIVE đã chạy)
         </span>
       </div>
 
@@ -112,9 +112,9 @@
             <i data-lucide="check" class="w-4 h-4"></i>
           </div>
         </div>
-        <div class="text-3xl font-display font-bold text-emerald-600">92.4%</div>
+        <div class="text-3xl font-display font-bold text-emerald-600">{{ latest_pass_rate }}%</div>
         <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-          <div class="h-full bg-emerald-500 rounded-full" style="width: 92.4%"></div>
+          <div class="h-full bg-emerald-500 rounded-full" style="width: {{ latest_pass_rate }}%"></div>
         </div>
       </div>
 
@@ -125,7 +125,7 @@
             <i data-lucide="check-circle-2" class="w-4 h-4"></i>
           </div>
         </div>
-        <div class="text-3xl font-display font-bold text-indigo-600">17</div>
+        <div class="text-3xl font-display font-bold text-indigo-600">{{ passed_tests }}</div>
         <span class="text-xs text-slate-500">Hỗ trợ đầy đủ bộ 8 assertions</span>
       </div>
 
@@ -136,7 +136,7 @@
             <i data-lucide="alert-triangle" class="w-4 h-4"></i>
           </div>
         </div>
-        <div class="text-3xl font-display font-bold text-rose-600">1</div>
+        <div class="text-3xl font-display font-bold text-rose-600">{{ failed_tests }}</div>
         <span class="text-xs text-rose-600 font-semibold flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Timeout phần tử (&gt;10 giây)
         </span>
@@ -152,30 +152,30 @@
           </div>
           <div>
             <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="font-display font-bold text-slate-900">Chi Tiết Lỗi Kiểm Thử (Theo Từng Bước - TestStep)</h2>
-            <p class="text-xs text-slate-500">Kịch bản TC-001: Đăng nhập</p>
+            <p class="text-xs text-slate-500">Kịch bản TC-003: Đăng nhập thất bại với tài khoản bị khóa locked_out_user</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
           <span class="px-2.5 py-1 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 font-mono text-xs font-semibold">
-            failed_step_number: 3
+            failed_step_number: 4
           </span>
         </div>
       </div>
 
       <div class="p-6 space-y-4">
-        <!-- 3 Bước thực thi tuần tự của Test Case -->
+        <!-- 4 Bước thực thi tuần tự của Test Case TC-003 -->
         <div class="space-y-3 text-xs">
           <!-- Step 1 -->
           <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
             <div class="flex items-center gap-3.5 min-w-0">
               <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">1</span>
               <div class="space-y-1 min-w-0">
-                <div class="font-bold text-slate-900 text-xs">Hành động: navigate &rarr; URL: https://www.saucedemo.com/inventory.html</div>
-                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_url_contains ("/inventory.html")</div>
+                <div class="font-bold text-slate-900 text-xs">Hành động: navigate &rarr; URL: https://www.saucedemo.com</div>
+                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_url_equals ("https://www.saucedemo.com/")</div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.4s)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.38s)</span>
           </div>
 
           <!-- Step 2 -->
@@ -183,20 +183,32 @@
             <div class="flex items-center gap-3.5 min-w-0">
               <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">2</span>
               <div class="space-y-1 min-w-0">
-                <div class="font-bold text-slate-900 text-xs">Hành động: click &rarr; Target: [data-testid="add-to-cart-sauce-labs-backpack"]</div>
-                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: none</div>
+                <div class="font-bold text-slate-900 text-xs">Hành động: fill &rarr; Target: [data-test="username"] (locked_out_user)</div>
+                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_visible</div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.2s)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.12s)</span>
           </div>
 
-          <!-- Step 3 (LỖI) -->
+          <!-- Step 3 -->
+          <div class="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200 flex items-center justify-between transition hover:shadow-2xs">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">3</span>
+              <div class="space-y-1 min-w-0">
+                <div class="font-bold text-slate-900 text-xs">Hành động: fill &rarr; Target: [data-test="password"] ({{password}})</div>
+                <div class="text-slate-500 text-[11px] font-mono leading-normal">assertion: assert_visible</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">PASSED (0.14s)</span>
+          </div>
+
+          <!-- Step 4 (LỖI) -->
           <div class="p-3.5 bg-rose-50 rounded-xl border border-rose-200 flex items-center justify-between transition hover:shadow-2xs">
             <div class="flex items-center gap-3.5 min-w-0">
-              <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">3</span>
+              <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-mono font-bold flex items-center justify-center text-[11px] shrink-0">4</span>
               <div class="space-y-1 min-w-0">
-                <div class="font-bold text-rose-900 text-xs">Hành động: wait_for_selector &rarr; Target: span.shopping_cart_badge</div>
-                <div class="text-rose-600 text-[11px] font-mono leading-normal">assertion: assert_text_equals ("1") &bull; Lỗi: Quá thời gian chờ 10 giây</div>
+                <div class="font-bold text-rose-900 text-xs">Hành động: click &rarr; Target: [data-test="login-button"]</div>
+                <div class="text-rose-600 text-[11px] font-mono leading-normal">assertion: assert_text_contains ("Epic sadface: Sorry, this user has been locked out.") &bull; Lỗi: Quá thời gian chờ 10 giây</div>
               </div>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold font-mono text-[10px] shrink-0 whitespace-nowrap">FAILED (10.0s)</span>
@@ -206,8 +218,8 @@
         <!-- Chi tiết thông điệp lỗi lưu trong CSDL -->
         <div class="mt-4 p-4 bg-slate-900 rounded-xl text-rose-400 font-mono text-xs space-y-1.5 overflow-x-auto border border-slate-800 shadow-sm">
           <div class="text-slate-400 font-semibold">[error_message trích xuất từ CSDL]:</div>
-          <div>Timeout 10000ms exceeded while waiting for selector "span.shopping_cart_badge". Phần tử không xuất hiện trên DOM sau thao tác click.</div>
-          <div class="text-slate-500 pt-1 text-[10.5px] font-sans">[step_results_log]: Worker Python Playwright đã tự động chụp ảnh màn hình lỗi tại thời điểm sụp đổ kịch bản.</div>
+          <div>TimeoutError: Timeout 10000ms exceeded while waiting for selector "[data-test='error']". Phần tử thông báo lỗi khóa tài khoản không hiển thị kịp thời hạn.</div>
+          <div class="text-slate-500 pt-1 text-[10.5px] font-sans">[step_results_log]: Worker Python Playwright đã tự động chụp ảnh màn hình lỗi tại thời điểm timeout kịch bản.</div>
         </div>
 
         <!-- Thumbnail ảnh chụp lỗi -->
@@ -220,7 +232,7 @@
             </div>
           </div>
           <div class="text-xs space-y-1">
-            <span class="font-bold text-slate-800 block">Ảnh chụp lỗi tại Bước 3 (Failure Screenshot)</span>
+            <span class="font-bold text-slate-800 block">Ảnh chụp lỗi tại Bước 4 (Failure Screenshot)</span>
             <span class="text-slate-500 block text-[11px]">Được lưu trữ tự động trong CSDL và thư mục media/screenshots phục vụ đối soát.</span>
             <button type="button" onclick="openScreenshotModal()" class="text-indigo-600 font-bold hover:underline text-[11px]">
               Xem ảnh kích thước đầy đủ &rarr;
@@ -264,7 +276,7 @@
           <i data-lucide="image" class="w-5 h-5 text-rose-600"></i>
           <div>
             <h3 class="font-bold text-sm text-slate-900">Ảnh Chụp Màn Hình Khi Lỗi (Failure Screenshot)</h3>
-            <p class="text-[11px] text-slate-500">Kịch bản TC-001: Đăng nhập | Bước #3: wait_for_selector (Quá thời gian chờ 10 giây)</p>
+            <p class="text-[11px] text-slate-500">Kịch bản TC-003: Đăng nhập thất bại với tài khoản bị khóa locked_out_user | Bước #4: click [data-test="login-button"] (Quá thời gian chờ 10 giây)</p>
           </div>
         </div>
         <button type="button" onclick="closeScreenshotModal()" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500 transition">
@@ -279,7 +291,7 @@
       </div>
 
       <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-        <span>URL mục tiêu: https://www.saucedemo.com/inventory.html</span>
+        <span>URL mục tiêu: https://www.saucedemo.com</span>
         <button type="button" onclick="closeScreenshotModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-semibold text-xs hover:bg-slate-900 transition">
           Đóng
         </button>
