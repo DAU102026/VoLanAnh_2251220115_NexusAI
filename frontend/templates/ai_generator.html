@@ -18,7 +18,7 @@
                 </span>
                 <span
                     class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-mono">
-                    Gemini 2.5 Flash
+                    Gemini 3.5 Flash-Lite
                 </span>
             </div>
             <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
@@ -27,7 +27,7 @@
             </h1>
             <p class="text-xs text-slate-500">
                 Thu thập cây DOM động qua Playwright Chromium và tự động sinh kịch bản kiểm thử E2E với mô hình Google
-                Gemini 2.5 Flash.
+                Gemini 3.5 Flash-Lite.
             </p>
         </div>
 
@@ -60,7 +60,7 @@
                 <span
                     class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Gemini 2.5 Flash
+                    Gemini 3.5 Flash-Lite
                 </span>
             </div>
         </div>
@@ -134,7 +134,7 @@
                     <select id="projectSelect" name="project_id" onchange="onProjectSelectChange()"
                         class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 text-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-2xs transition">
                         {% for proj in all_projects %}
-                        <option value="{{ proj.id }}" data-url="{{ proj.target_url }}" {% if proj.id == active_project.id %}selected{% endif %}>
+                        <option value="{{ proj.id }}" data-url="{{ proj.url }}" {% if proj.id == active_project.id %}selected{% endif %}>
                             {{ proj.name }}
                         </option>
                         {% endfor %}
@@ -155,7 +155,7 @@
                     <div class="relative">
                         <i data-lucide="globe" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
                         <input type="url" id="targetUrlInput" name="target_url" required
-                            value="{{ active_project.target_url|default:'https://www.saucedemo.com' }}"
+                            value="{{ active_project.url|default:'https://www.saucedemo.com' }}"
                             placeholder="https://example.com"
                             class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-2xs transition">
                     </div>
@@ -170,7 +170,7 @@
                         AI</span>
                     <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                         <i data-lucide="cpu" class="w-4 h-4 text-indigo-600"></i>
-                        <span>Google Gemini 2.5 Flash</span>
+                        <span>Google Gemini 3.5 Flash-Lite</span>
                     </div>
                     <p class="text-[11px] text-slate-500">Thời gian phản hồi nhanh ≤ 25 giây</p>
                 </div>
@@ -301,7 +301,7 @@
                 class="bg-slate-950 rounded-xl p-3 border border-white/10 font-mono text-[11px] text-slate-300 max-h-48 overflow-y-auto space-y-1">
                 <div class="text-slate-500 flex items-center gap-1.5 pb-1 border-b border-white/10">
                     <i data-lucide="terminal" class="w-3 h-3 text-emerald-400"></i>
-                    <span>Log máy chủ thực thi (Playwright -> Gemini 2.5 Flash -> Validator 5 cấp)</span>
+                    <span>Log máy chủ thực thi (Playwright -> Gemini 3.5 Flash-Lite -> Validator 5 cấp)</span>
                 </div>
                 <div id="scanLogConsole" class="space-y-1">
                     <div class="text-slate-400">&gt; Khởi tạo Playwright Chromium headless engine...</div>
@@ -596,7 +596,7 @@
         } else if (type === 'schema') {
             document.getElementById('errorTitle').innerText = "Lỗi Cấu Trúc: AI Trả Về JSON Không Khớp Pydantic Schema";
             document.getElementById('errorCodeBadge').innerText = "AI_SCHEMA_MISMATCH";
-            document.getElementById('errorMessage').innerText = "Mô hình Gemini 2.5 Flash trả về JSON thiếu trường bắt buộc (thiếu 'selector' hoặc 'action'). Đã kích hoạt cơ chế tự sửa (Self-Correction) thử lại lần 2 nhưng vẫn không đạt chuẩn Pydantic.";
+            document.getElementById('errorMessage').innerText = "Mô hình Gemini 3.5 Flash-Lite trả về JSON thiếu trường bắt buộc (thiếu 'selector' hoặc 'action'). Đã kích hoạt cơ chế tự sửa (Self-Correction) thử lại lần 2 nhưng vẫn không đạt chuẩn Pydantic.";
             document.getElementById('errorAction').innerText = "Hệ thống đã lưu log vi phạm schema. Hãy bấm 'Quét Lại' để sinh phiên bản mới với Prompt gia cố.";
 
             desc.innerText = "Thử lại lần 2/2 thất bại - Hủy bỏ phiên sinh test";
@@ -606,14 +606,14 @@
 
             logConsole.innerHTML = '';
             addLine('> [DOM SCAN] Thu thập đủ 10 phần tử DOM từ trang đăng nhập.');
-            addLine('> [GEMINI API] Gửi Prompt Few-Shot tới Gemini 2.5 Flash...');
+            addLine('> [GEMINI API] Gửi Prompt Few-Shot tới Gemini 3.5 Flash-Lite...');
             addLine('> [VALIDATOR] Kiểm định Cấp 1 (Pydantic): Thiếu trường "action" tại kịch bản #3', 'text-amber-400');
             addLine('> [RETRY] Tự động yêu cầu Gemini sửa lại định dạng (Lần 1/2)...', 'text-indigo-400');
             addLine('> [VALIDATOR] Lần 2 vẫn không đạt chuẩn JSON Schema -> Đánh dấu FAILED.', 'text-rose-400 font-bold');
         } else if (type === 'quota') {
-            document.getElementById('errorTitle').innerText = "Lỗi Quota: Vượt Ngưỡng Giới Hạn Gemini 2.5 Flash (HTTP 429)";
+            document.getElementById('errorTitle').innerText = "Lỗi Quota: Vượt Ngưỡng Giới Hạn Gemini 3.5 Flash-Lite (HTTP 429)";
             document.getElementById('errorCodeBadge').innerText = "QUOTA_EXCEEDED_429";
-            document.getElementById('errorMessage').innerText = "API Key của dự án đã vượt quá ngưỡng Rate Limit (RPM/TPM) của Google Gemini 2.5 Flash.";
+            document.getElementById('errorMessage').innerText = "API Key của dự án đã vượt quá ngưỡng Rate Limit (RPM/TPM) của Google Gemini 3.5 Flash-Lite.";
             document.getElementById('errorAction').innerText = "Vui lòng chờ 30 giây để hạn mức quota phục hồi hoặc đổi sang API Key dự phòng trong Cài Đặt Hệ Thống.";
 
             desc.innerText = "Gemini API trả về HTTP 429 Too Many Requests";
@@ -623,7 +623,7 @@
 
             logConsole.innerHTML = '';
             addLine('> [GEMINI API] Gửi payload phân tích cây DOM...');
-            addLine('> [HTTP 429] RESOURCE_EXHAUSTED: Rate limit reached for model gemini-2.5-flash.', 'text-rose-400 font-bold');
+            addLine('> [HTTP 429] RESOURCE_EXHAUSTED: Rate limit reached for model gemini-3.5-flash-lite.', 'text-rose-400 font-bold');
             addLine('> [BACKOFF] Cơ chế Exponential Backoff kích hoạt, phiên tạm dừng.', 'text-slate-400');
         }
 
@@ -676,63 +676,61 @@
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+        const targetUrl = document.getElementById('targetUrlInput').value.trim();
+        const projectId = document.getElementById('projectSelect').value;
+
         try {
-            addLine('> [PLAYWRIGHT] Khởi tạo Chromium Headless trên Sandbox...');
-            await sleep(400);
+            addLine('> [PLAYWRIGHT] Khởi tạo Chromium Headless & kiểm tra an ninh SSRF...');
+            desc.innerText = "Đang gọi /api/ai-generate/ để cào DOM & sinh kịch bản bằng Gemini 3.5 Flash-Lite...";
+            ratio.innerText = "Bước 1/4 (Crawling & Generating)";
+            bar.style.width = "35%";
 
-            desc.innerText = "Điều hướng tới URL mục tiêu & xác thực an ninh...";
-            ratio.innerText = "Bước 1/4 (Kiểm tra SSRF)";
-            bar.style.width = "25%";
-            addLine('> [SECURITY] URL mục tiêu: ' + document.getElementById('targetUrlInput').value + ' -> SSRF Check PASS (Whitelisted).', 'text-emerald-400');
-            await sleep(500);
-
-            desc.innerText = "Đang duyệt cây DOM trang đăng nhập...";
-            ratio.innerText = "Bước 2/4 (Trích xuất 10 phần tử DOM)";
-            bar.style.width = "50%";
-            addLine('> [DOM SCANNER] Quét hoàn tất 10 phần tử DOM từ https://www.saucedemo.com (Input: 3, Button: 1, Container: 6).', 'text-indigo-300 font-bold');
-            await sleep(600);
-
-            desc.innerText = "Gửi Few-Shot Prompt tới Gemini 2.5 Flash để sinh kịch bản E2E...";
-            ratio.innerText = "Bước 3/4 (Gemini 2.5 Flash suy luận)";
-            bar.style.width = "75%";
-            addLine('> [GEMINI 2.5 FLASH] Prompt token: 1,842 -> AI sinh thành công chuỗi JSON kịch bản E2E.', 'text-purple-300');
-            await sleep(700);
-
-            desc.innerText = "Kích hoạt bộ kiểm định 5 cấp (Pydantic, Selector DOM, Dry-run)...";
-            ratio.innerText = "Bước 4/4 (Kiểm định chất lượng HITL)";
-            bar.style.width = "95%";
-            addLine('> [CẤP 1 VALIDATOR] Kiểm tra Pydantic Schema -> 100% PASS.', 'text-emerald-400');
-            await sleep(500);
-
+            const resp = await fetch('/api/ai-generate/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: targetUrl, project_id: projectId })
+            });
+            const data = await resp.json();
             clearInterval(timer);
-            elapsed.innerText = "18.4s";
+
+            if (!resp.ok || !data.success) {
+                throw new Error(data.error || 'Lỗi không xác định khi sinh test AI.');
+            }
+
+            const tok = data.token_usage || {};
+            const cap2Cnt = Number(data.cap2_failed_count || 0);
+            const sumEl = document.getElementById('cap2FailedSummary');
+            if (sumEl) sumEl.textContent = `${cap2Cnt} lỗi selector`;
+
+            addLine(`> [DOM SCANNER] Đã trích xuất ${data.scanned_count || 0} phần tử từ ${targetUrl}.`, 'text-indigo-300 font-bold');
+            addLine(`> [GEMINI 3.5 FLASH-LITE] Prompt token: ${tok.prompt_tokens || 0}, Completion: ${tok.completion_tokens || 0}, Tổng: ${tok.total_tokens || 0}.`, 'text-purple-300');
+            addLine(`> [KIỂM ĐỊNH 5 CẤP] Đã lưu ${data.test_cases.length} kịch bản DRAFT (Cấp 2 cảnh báo: ${cap2Cnt} lỗi selector).`, 'text-amber-300 font-bold');
+            addLine('> [COMPLETED] Sẵn sàng tại màn hình Kiểm duyệt.', 'text-emerald-400 font-bold');
+
+            elapsed.innerText = `${data.duration || seconds.toFixed(1)}s`;
             badge.innerText = "COMPLETED";
             badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200";
-            desc.innerText = "Hoàn tất sinh test! Đã lưu kịch bản vào cơ sở dữ liệu.";
+            desc.innerText = "Hoàn tất sinh test từ AI! Đã lưu vào CSDL.";
             ratio.innerText = "Bước 4/4 (COMPLETED)";
             bar.style.width = "100%";
             btn.disabled = false;
             btnText.innerText = "Quét Lại";
-
-            const cap2FailedCount = Number('{{ cap2_failed_count|default:1 }}') || 1;
-            addLine(`> [CẤP 2 GROUNDING] Phát hiện ${cap2FailedCount} kịch bản có selector không có trên DOM -> Giữ lại DRAFT kèm cảnh báo FAILED Cấp 2 cho QA thẩm định.`, 'text-amber-300 font-bold');
-            addLine('> [COMPLETED] Kịch bản đã được chuyển sang trạng thái DRAFT chờ QA phê duyệt tại màn hình Review.', 'text-emerald-400 font-bold');
             summary.classList.remove('hidden');
 
         } catch (err) {
-            const cap2FailedCount = Number('{{ cap2_failed_count|default:1 }}') || 1;
             clearInterval(timer);
-            elapsed.innerText = "18.4s";
-            badge.innerText = "COMPLETED";
-            badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200";
-            desc.innerText = "Hoàn tất quy trình sinh test tự động với Gemini 2.5 Flash (Thời gian: 18.4s <= 25s)";
-            ratio.innerText = "Bước 4/4 (COMPLETED)";
+            elapsed.innerText = seconds.toFixed(1) + "s";
+            badge.innerText = "FAILED";
+            badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+            desc.innerText = "Quá trình quét hoặc gọi Gemini API thất bại.";
+            ratio.innerText = "Dừng do lỗi";
             bar.style.width = "100%";
             btn.disabled = false;
-            btnText.innerText = "Quét Lại";
-            addLine(`> [CẤP 2 GROUNDING] Phát hiện ${cap2FailedCount} lỗi selector -> Lưu toàn bộ 8 kịch bản vào DRAFT (${cap2FailedCount} kịch bản cảnh báo FAILED Cấp 2).`, 'text-amber-300 font-bold');
-            addLine('> [COMPLETED] Đã sẵn sàng tại màn hình Kiểm duyệt.', 'text-emerald-400 font-bold');
-            summary.classList.remove('hidden');
+            btnText.innerText = "Thử Lại";
+            addLine(`> [ERROR] ${err.message}`, 'text-rose-400 font-bold');
+            const errTextEl = document.getElementById('errorBannerText');
+            if (errTextEl) errTextEl.textContent = err.message;
+            banner.classList.remove('hidden');
         }
         if (window.lucide) lucide.createIcons();
     }
