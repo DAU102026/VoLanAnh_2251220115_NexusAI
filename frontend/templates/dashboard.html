@@ -446,7 +446,7 @@
                         <td class="py-3.5 px-4 whitespace-nowrap">
                             <div class="flex items-center gap-2">
                                 <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct >= 90 %}bg-emerald-100{% else %}bg-amber-100{% endif %} rounded-full overflow-hidden shrink-0">
-                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct >= 90 %}bg-emerald-500{% else %}bg-amber-500{% endif %} rounded-full" style="width: {{ r.pass_pct }}%"></div>
+                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct >= 90 %}bg-emerald-500{% else %}bg-amber-500{% endif %} rounded-full dash-progress-bar" data-width="{{ r.pass_pct }}"></div>
                                 </div>
                                 {% if r.status == 'FAILED' %}
                                 <div class="leading-tight">
@@ -666,6 +666,12 @@
                 legend: { display: false }
             }
         }
+    });
+
+    // Cập nhật thanh tiến độ % không bị lỗi linter CSS
+    document.querySelectorAll('.dash-progress-bar').forEach(el => {
+        const w = el.getAttribute('data-width');
+        if (w !== null) el.style.width = w + '%';
     });
 </script>
 {% endblock %}

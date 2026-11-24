@@ -108,7 +108,8 @@
     <!-- Animated Multi-Color Progress Bar -->
     <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 shadow-inner">
       <div id="executionProgressBar" class="h-full rounded-full transition-all duration-500"
-        style="width: {{ progress_percent|default:0 }}%; background: linear-gradient(90deg, #4F46E5, #9333EA, #EC4899, #06B6D4, #10B981);">
+        data-width="{{ progress_percent|default:0 }}"
+        style="background: linear-gradient(90deg, #4F46E5, #9333EA, #EC4899, #06B6D4, #10B981);">
       </div>
     </div>
 
@@ -423,6 +424,9 @@
   {% for r in results_rows %}
   cachedResults[{{ r.id }}] = {{ r.step_logs|safe }};
   {% endfor %}
+
+  const pbInit = document.getElementById('executionProgressBar');
+  if (pbInit) pbInit.style.width = (pbInit.getAttribute('data-width') || 0) + '%';
 
   async function confirmAndStartRun() {
     const sel = document.getElementById('runSelectProject');
