@@ -608,11 +608,11 @@
     new Chart(ctxTrend, {
         type: 'line',
         data: {
-            labels: {{ trend_labels_json|safe }},
+            labels: JSON.parse('{{ trend_labels_json|escapejs }}' || '[]'),
             datasets: [
                 {
                     label: 'Tỷ Lệ Đạt (%)',
-                    data: {{ trend_pass_rates_json|safe }},
+                    data: JSON.parse('{{ trend_pass_rates_json|escapejs }}' || '[]'),
                     borderColor: '#6366F1',
                     borderWidth: 3,
                     backgroundColor: gradIndigo,
