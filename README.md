@@ -1,5 +1,9 @@
 # NexusAI - AI Web Test Automation Platform
 
+> 🚀 **Live Production Cloud (Render):** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)  
+> 📖 **Tài liệu hướng dẫn nghiệm thu:** [HUONG_DAN_DEPLOY.md](HUONG_DAN_DEPLOY.md)  
+> 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT1 - Trường Đại học Kiến Trúc Đà Nẵng)
+
 NexusAI là nền tảng tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo.
 
 Hệ thống được xây dựng để hỗ trợ QA trong quá trình kiểm thử giao diện web: từ việc phát hiện phần tử trên trang, tạo kịch bản kiểm thử, kiểm duyệt kịch bản do AI sinh, đến thực thi và theo dõi kết quả.
