@@ -202,15 +202,16 @@
             }
         }
 
-        /* Vibrant Glassmorphism Card */
+        /* Vibrant Glassmorphism Card with high opacity so background never bleeds through or obscures text */
         .glass-card {
-            background: rgba(255, 255, 255, 0.88);
+            background: rgba(255, 255, 255, 0.97);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(226, 232, 240, 0.88);
+            border: 1px solid rgba(226, 232, 240, 0.95);
             box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.07), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
             border-radius: 1.25rem;
             position: relative;
+            z-index: 2;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -354,15 +355,14 @@
             background: #94A3B8;
         }
 
-        /* Animated robotics / AI ambient background. It stays behind all content. */
+        /* Animated robotics / AI ambient background. It stays strictly behind all content. */
         .robot-background {
             position: fixed;
             inset: 0;
-            z-index: 0;
+            z-index: -1 !important;
             pointer-events: none;
             overflow: hidden;
-            opacity: 0.96;
-            filter: contrast(1.08) saturate(1.12);
+            opacity: 0.90;
             background:
                 linear-gradient(115deg, rgba(238, 242, 255, 0.94), rgba(224, 231, 255, 0.82) 48%, rgba(207, 250, 254, 0.78)),
                 linear-gradient(rgba(99, 102, 241, 0.055) 1px, transparent 1px),
@@ -374,16 +374,17 @@
             animation: none;
         }
 
-        /* The source image has a white backdrop; multiply blending removes its visible rectangle. */
+        /* Ambient robot mascot: stays behind cards and never blocks content at any zoom level */
         .robot-corner-image {
             position: absolute;
             inset: 0;
             pointer-events: none;
-            opacity: 0.82;
-            background: url("{% static 'images/robot-cutout.png' %}") calc(100% + 1vw) bottom / 17% auto no-repeat;
-            filter: contrast(1.18) saturate(1.16) brightness(1.04);
+            opacity: 0.35;
+            background: url("{% static 'images/robot-cutout.png' %}") calc(100% + 2vw) bottom / min(12vw, 150px) auto no-repeat;
+            filter: contrast(1.12) saturate(1.12) brightness(1.02);
             animation: robotCornerFloat 7s ease-in-out infinite;
             transform-origin: right bottom;
+            z-index: -1;
         }
 
         @keyframes robotCornerFloat {
