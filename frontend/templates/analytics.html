@@ -383,11 +383,11 @@
   new Chart(ctxTrend, {
     type: 'line',
     data: {
-      labels: {{ trend_labels_json|safe }},
+      labels: JSON.parse('{{ trend_labels_json|escapejs }}' || '[]'),
       datasets: [
         {
           label: 'Tỷ lệ đạt (%)',
-          data: {{ trend_pass_rates_json|safe }},
+          data: JSON.parse('{{ trend_pass_rates_json|escapejs }}' || '[]'),
           borderColor: '#10B981',
           backgroundColor: 'rgba(16, 185, 129, 0.08)',
           fill: true,
@@ -400,7 +400,7 @@
         },
         {
           label: 'Số ca kiểm thử thực thi',
-          data: {{ trend_test_counts_json|safe }},
+          data: JSON.parse('{{ trend_test_counts_json|escapejs }}' || '[]'),
           borderColor: '#6366F1',
           backgroundColor: 'transparent',
           borderDash: [4, 4],
