@@ -445,8 +445,8 @@
                         </td>
                         <td class="py-3.5 px-4 whitespace-nowrap">
                             <div class="flex items-center gap-2">
-                                <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct < 90 %}bg-amber-100{% else %}bg-emerald-100{% endif %} rounded-full overflow-hidden shrink-0">
-                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct < 90 %}bg-amber-500{% else %}bg-emerald-500{% endif %} rounded-full" style="width: {{ r.pass_pct }}%"></div>
+                                <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct >= 90 %}bg-emerald-100{% else %}bg-amber-100{% endif %} rounded-full overflow-hidden shrink-0">
+                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct >= 90 %}bg-emerald-500{% else %}bg-amber-500{% endif %} rounded-full" style="width: {{ r.pass_pct }}%"></div>
                                 </div>
                                 {% if r.status == 'FAILED' %}
                                 <div class="leading-tight">
@@ -459,7 +459,7 @@
                                     <span class="text-[10px] text-slate-500 font-medium whitespace-nowrap block">(Hủy bỏ)</span>
                                 </div>
                                 {% else %}
-                                <span class="font-mono text-[11px] font-semibold {% if r.pass_pct < 90 %}text-amber-700{% else %}text-emerald-700{% endif %}">{{ r.passed_tests }} / {{ r.total_tests }} ({{ r.pass_pct }}%)</span>
+                                <span class="font-mono text-[11px] font-semibold {% if r.pass_pct >= 90 %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ r.passed_tests }} / {{ r.total_tests }} ({{ r.pass_pct }}%)</span>
                                 {% endif %}
                             </div>
                         </td>
