@@ -12,7 +12,13 @@ urlpatterns = [
     # 2. Danh sách dự án & Quét URL (Screen 09)
     path('projects/', views.projects_view, name='projects'),
     path('projects/<int:project_id>/', views.project_detail_view, name='project_detail'),
+    path('projects/<int:project_id>/update/', views.update_project_view, name='update_project'),
     path('projects/<int:project_id>/delete/', views.delete_project_view, name='delete_project'),
+    path('projects/<int:project_id>/restore/', views.restore_project_view, name='restore_project'),
+    path('projects/<int:project_id>/hard-delete/', views.hard_delete_project_view, name='hard_delete_project'),
+    path('projects/<int:project_id>/members/add/', views.add_project_member_view, name='add_project_member'),
+    path('projects/<int:project_id>/members/<int:user_id>/', views.update_project_member_role_view, name='update_project_member_role'),
+    path('projects/<int:project_id>/members/<int:user_id>/remove/', views.remove_project_member_view, name='remove_project_member'),
     
     # 3. Sinh TestCase bằng AI (Screen 10)
     path('ai-generator/', views.ai_generator_view, name='ai_generator'),
@@ -22,6 +28,10 @@ urlpatterns = [
     
     # 5. Chi tiết & Thiết kế kịch bản TestStep (Screen 04)
     path('teststep-designer/', views.teststep_designer_view, name='teststep_designer'),
+    path('api/testcases/<int:testcase_id>/save/', views.api_save_testcase_steps, name='api_save_testcase_steps'),
+    path('api/testcases/<int:testcase_id>/dry-run/', views.api_dry_run_case, name='api_dry_run_case'),
+    path('api/reports/export/', views.export_test_report, name='export_test_report'),
+    path('api/health/', views.api_health_check, name='api_health_check'),
     path('testcases/', views.testcases_view, name='testcases'),
     path('testcases/<int:testcase_id>/delete/', views.delete_testcase_view, name='delete_testcase'),
     
@@ -49,6 +59,7 @@ urlpatterns = [
     # RESTful AJAX Endpoints
     path('api/ai-generate/', views.api_ai_generate, name='api_ai_generate'),
     path('api/run-tests/', views.api_run_tests, name='api_run_tests'),
+    path('api/test-runs/<int:run_id>/status/', views.api_test_run_status, name='api_test_run_status'),
     path('api/cancel-run/', views.api_cancel_run, name='api_cancel_run'),
     path('api/test-runs/<int:run_id>/cancel/', views.api_cancel_test_run, name='api_cancel_test_run'),
     path('api/approve-case/', views.api_approve_case, name='api_approve_case'),
