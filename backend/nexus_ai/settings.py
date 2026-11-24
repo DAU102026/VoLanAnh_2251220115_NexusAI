@@ -158,8 +158,12 @@ MEDIA_ROOT = BASE_DIR / 'frontend' / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+LOGIN_URL = '/auth/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/auth/'
+
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 
 # SSRF Protection: Danh sách Whitelist máy chủ nội bộ an toàn (Chỉ khai báo hostname nội bộ cần thiết)
 # Lưu ý kỹ thuật theo khuyến nghị bảo mật:
