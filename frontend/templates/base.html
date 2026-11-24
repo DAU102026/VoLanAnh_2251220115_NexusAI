@@ -109,7 +109,7 @@
 
         @media (min-width: 1024px) {
             .app-workspace-main {
-                transform: translateX(-3vw) !important;
+                margin-left: -3vw !important;
             }
         }
 
@@ -1720,6 +1720,8 @@
             </form>
         </div>
     </div>
+
+    {% block modals %}{% endblock %}
 
     <!-- Scripts -->
     <script>
