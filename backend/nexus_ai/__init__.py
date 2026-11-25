@@ -1,8 +1,5 @@
-from django.db.backends.base.base import BaseDatabaseWrapper
-from django.db.backends.mysql.features import DatabaseFeatures
-
-# Bỏ qua kiểm tra phiên bản tối thiểu để tương thích với MySQL 8.0 của XAMPP
-BaseDatabaseWrapper.check_database_version_supported = lambda self: None
-DatabaseFeatures.can_return_columns_from_insert = False
-
-
+try:
+    from .celery import app as celery_app
+    __all__ = ('celery_app',)
+except ImportError:
+    pass
