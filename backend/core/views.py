@@ -3,15 +3,22 @@ import json
 import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from django.conf import settings
 from django.db import close_old_connections, connection
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponseForbidden, HttpResponse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from .models import Project, ProjectMember, TestCase, ExecutionHistory, UserProfile, AIGenerationJob, AIEvaluationLog, TestStep, TestRun, TestResult
+
+from .models import (
+    Project, ProjectMember, TestCase, UserProfile,
+    AIGenerationJob, AIEvaluationLog, TestStep, TestRun, TestResult
+)
 from .rbac import (
     APPROVE_ROLES,
     EXECUTE_ROLES,
@@ -20,6 +27,7 @@ from .rbac import (
     PROJECT_READ_ROLES,
     is_system_admin,
     has_project_permission,
+    get_user_accessible_projects,
     require_api_auth,
     require_system_admin,
 )
@@ -29,9 +37,10 @@ from .services import (
     evaluate_generated_testcase,
     encrypt_project_credentials,
     decrypt_project_credentials,
+    validate_url_security,
 )
 
-# Bộ điều phối phiên chạy bất đồng bộ (Thread Pool + Event hủy phiên FR-5.7)
+# Bộ điều phối phiên chạy nền (Event hủy phiên FR-5.7 & bộ nhớ đệm real-time)
 _RUN_LOCK = threading.Lock()
 _RUN_CANCEL_EVENTS = {}
 _RUN_LIVE_STATE = {}
@@ -48,18 +57,24 @@ def _deny_403(request, message='Bạn không có quyền thực hiện thao tác
 
 
 def get_base_context(active_page='dashboard', request=None):
-    """Context dùng chung cho toàn bộ các trang, truy vấn từ database thật với fallback an toàn khi CSDL chưa bật."""
+    """Context dùng chung cho toàn bộ các trang, lọc theo dự án người dùng được phép truy cập (FR-2.5)."""
     try:
-        projects = list(Project.objects.filter(is_deleted=False).order_by('id'))
-        active_project = next((p for p in projects if 'saucedemo' in p.name.lower() and not p.is_deleted), projects[0] if projects else None)
-        if request and getattr(request, 'user', None) and request.user.is_authenticated:
-            current_user = request.user
+        user = getattr(request, 'user', None) if request and request.user.is_authenticated else None
+        if user:
+            projects = list(get_user_accessible_projects(user, include_deleted=False).order_by('id'))
         else:
-            current_user = User.objects.first()
+            projects = list(Project.objects.filter(is_deleted=False).order_by('id'))
+
+        active_project = next(
+            (p for p in projects if 'saucedemo' in p.name.lower() and not p.is_deleted),
+            projects[0] if projects else None
+        )
+        current_user = user or (User.objects.first() if User.objects.exists() else None)
     except Exception:
         projects = []
         active_project = None
         current_user = None
+
     return {
         'active_page': active_page,
         'all_projects': projects,
@@ -69,24 +84,33 @@ def get_base_context(active_page='dashboard', request=None):
     }
 
 
-def _format_run_code(run, pos):
-    """Chuẩn hóa mã phiên chạy đồng nhất giữa Dashboard, History và Biểu đồ xu hướng."""
-    dt_str = run.executed_at.strftime('%Y%m%d') if run.executed_at else '20261104'
-    return f"#RUN-{dt_str}-{pos:03d}"
+def _get_db_metrics(user=None):
+    """
+    Truy vấn và tính toán toàn bộ số liệu KPI, xu hướng 10 phiên và cảnh báo Cấp 2 trực tiếp từ CSDL.
+    - Lọc dự án theo quyền truy cập của người dùng (FR-2.5).
+    - Thống nhất đọc từ TestRun và TestResult thay cho ExecutionHistory.
+    - FR-7.5: Tỷ lệ duyệt AI chỉ tính trên kịch bản có is_ai_generated=True.
+    """
+    if user and user.is_authenticated:
+        projects = list(get_user_accessible_projects(user, include_deleted=False).order_by('id'))
+    else:
+        projects = list(Project.objects.filter(is_deleted=False).order_by('id'))
 
-
-def _get_db_metrics():
-    """Truy vấn và tính toán toàn bộ số liệu KPI, xu hướng 10 phiên và cảnh báo Cấp 2 trực tiếp từ CSDL."""
-    projects = list(Project.objects.filter(is_deleted=False).order_by('id'))
-    test_cases = list(TestCase.objects.all())
-    all_runs = list(ExecutionHistory.objects.select_related('project').order_by('-executed_at'))
+    project_ids = [p.id for p in projects]
+    test_cases = list(TestCase.objects.filter(project_id__in=project_ids))
+    all_runs = list(TestRun.objects.filter(project_id__in=project_ids).select_related('project').order_by('-created_at'))
 
     total_projects = len(projects)
     total_tests = len(test_cases)
     active_tests_count = sum(1 for tc in test_cases if tc.status == 'ACTIVE')
     draft_tests_count = sum(1 for tc in test_cases if tc.status == 'DRAFT')
     archived_tests_count = sum(1 for tc in test_cases if tc.status == 'ARCHIVED')
-    ai_accept_rate = round((active_tests_count / total_tests) * 100, 1) if total_tests > 0 else 0.0
+
+    # FR-7.5: Chỉ tính trên các kịch bản do AI sinh
+    ai_testcases = [tc for tc in test_cases if tc.is_ai_generated]
+    total_ai_tests = len(ai_testcases)
+    approved_ai_tests = sum(1 for tc in ai_testcases if tc.status == 'ACTIVE')
+    ai_accept_rate = round((approved_ai_tests / total_ai_tests) * 100, 1) if total_ai_tests > 0 else 0.0
 
     crit = sum(1 for tc in test_cases if tc.severity == 'CRITICAL')
     high = sum(1 for tc in test_cases if tc.severity == 'HIGH')
@@ -107,39 +131,38 @@ def _get_db_metrics():
     latest_total = latest_run.total_tests if latest_run else 0
     passed_tests = latest_run.passed_tests if latest_run else 0
     failed_tests = latest_run.failed_tests if latest_run else 0
-    error_tests = max(0, latest_total - passed_tests - failed_tests)
+    error_tests = latest_run.error_tests if latest_run else 0
     latest_pass_rate = round((passed_tests / latest_total) * 100, 1) if latest_total > 0 else 0.0
 
-    # Xu hướng 10 phiên COMPLETED gần nhất (theo thứ tự thời gian cũ -> mới để phiên mới nhất ở bên phải)
-    indexed_completed = [
-        (_format_run_code(r, idx + 1), r)
-        for idx, r in enumerate(all_runs)
-        if r.status == 'COMPLETED' and r.total_tests > 0
-    ][:10]
-    indexed_completed.reverse()
+    # Xu hướng 10 phiên COMPLETED gần nhất trực tiếp từ TestRun
+    completed_runs = [r for r in all_runs if r.status == 'COMPLETED' and r.total_tests > 0][:10]
+    completed_runs.reverse()
 
-    trend_labels = [code for code, _ in indexed_completed]
-    trend_pass_rates = [round((r.passed_tests / r.total_tests) * 100, 1) for _, r in indexed_completed]
-    trend_test_counts = [r.total_tests for _, r in indexed_completed]
+    trend_labels = [r.run_code for r in completed_runs]
+    trend_pass_rates = [round((r.passed_tests / r.total_tests) * 100, 1) for r in completed_runs]
+    trend_test_counts = [r.total_tests for r in completed_runs]
     trend_avg_pass_rate = round(sum(trend_pass_rates) / len(trend_pass_rates), 1) if trend_pass_rates else 0.0
     trend_avg_fail_rate = round(100.0 - trend_avg_pass_rate, 1) if trend_pass_rates else 0.0
 
     recent_runs = []
-    for idx, r in enumerate(all_runs[:5], 1):
+    for r in all_runs[:5]:
         pct = round((r.passed_tests / r.total_tests) * 100, 1) if r.total_tests > 0 else 0.0
         recent_runs.append({
-            'code': _format_run_code(r, idx),
-            'project_name': r.project.name if r.project else 'SauceDemo E-Commerce Core',
-            'project_url': (r.project.url if r.project else None) or r.target_url or 'https://www.saucedemo.com',
+            'code': r.run_code,
+            'project_name': r.project.name if r.project else 'Dự án',
+            'project_url': r.project.url if r.project else '',
             'status': r.status,
             'passed_tests': r.passed_tests,
             'total_tests': r.total_tests,
             'pass_pct': pct,
-            'duration': int(round(r.duration)) if r.duration == int(r.duration) else round(r.duration, 1),
-            'executed_at': r.executed_at,
+            'duration': round(r.duration, 1),
+            'executed_at': r.created_at,
         })
 
-    cap2_failed_count = AIEvaluationLog.objects.filter(dom_grounded=False).count()
+    cap2_failed_count = AIEvaluationLog.objects.filter(
+        test_case__project_id__in=project_ids,
+        dom_grounded=False
+    ).count()
 
     return {
         'projects': projects,
@@ -178,6 +201,9 @@ def _get_db_metrics():
     }
 
 
+# ==============================================================================
+# 1. BẢNG ĐIỀU KHIỂN TỔNG QUAN (SCREEN 05)
+# ==============================================================================
 @login_required
 def dashboard_view(request):
     context = get_base_context('dashboard', request=request)
@@ -219,7 +245,7 @@ def dashboard_view(request):
             'is_empty': True,
         })
     else:
-        metrics = _get_db_metrics()
+        metrics = _get_db_metrics(request.user)
         context.update({
             **metrics,
             'test_cases': metrics['test_cases'][:10],
@@ -233,14 +259,30 @@ def dashboard_view(request):
     return render(request, 'dashboard.html', context)
 
 
+# ==============================================================================
+# 2. QUẢN LÝ DỰ ÁN KIỂM THỬ (SCREEN 09 - FR-2.1 - FR-2.5)
+# ==============================================================================
 @login_required
 def projects_view(request):
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         url = request.POST.get('url', '').strip()
         desc = request.POST.get('description', '').strip()
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '').strip()
+
         if name and url:
-            proj = Project.objects.create(name=name, url=url, description=desc, owner=request.user)
+            try:
+                validate_url_security(url)
+            except ValueError as ve:
+                context = get_base_context('projects', request=request)
+                context['url_error'] = str(ve)
+                projects = get_user_accessible_projects(request.user, include_deleted=False)
+                context.update({'projects': projects, 'total_projects': projects.count(), 'is_empty': False})
+                return render(request, 'projects.html', context)
+
+            creds = encrypt_project_credentials(username, password)
+            proj = Project.objects.create(name=name, url=url, description=desc, owner=request.user, test_credentials=creds)
             ProjectMember.objects.get_or_create(project=proj, user=request.user, defaults={'role': 'OWNER'})
             return redirect('projects')
 
@@ -254,8 +296,8 @@ def projects_view(request):
         trashed_projects = Project.objects.none()
         total_projects = 0
     else:
-        projects = Project.objects.filter(is_deleted=False).order_by('id')
-        trashed_projects = Project.objects.filter(is_deleted=True).order_by('-updated_at')
+        projects = get_user_accessible_projects(request.user, include_deleted=False)
+        trashed_projects = get_user_accessible_projects(request.user, include_deleted=True).filter(is_deleted=True).order_by('-updated_at')
         if search_q:
             projects = projects.filter(name__icontains=search_q) | projects.filter(url__icontains=search_q)
         total_projects = projects.count()
@@ -274,44 +316,29 @@ def projects_view(request):
 @login_required
 def project_detail_view(request, project_id):
     context = get_base_context('projects', request=request)
-    project = Project.objects.filter(id=project_id, is_deleted=False).first()
-    if not project:
-        project = Project.objects.filter(is_deleted=False).first()
-    if project and not has_project_permission(request.user, project, PROJECT_READ_ROLES):
-        return _deny_403(request, 'Bạn không thuộc thành viên dự án này.')
-    if not project:
-        project = Project(
-            id=project_id,
-            name='Web E-Commerce Demo',
-            url='https://ecommerce-demo.nexusai.io',
-            description='Kịch bản kiểm thử E2E tự động hóa luồng Đăng nhập, Giỏ hàng và Thanh toán trực tuyến với Gemini AI & Playwright.'
-        )
-        test_cases = []
-        executions = []
-        members = []
-        total_cases = 0
-        pass_rate = 0.0
-        cred_username = '{{username}}'
-    else:
-        test_cases = project.test_cases.all().order_by('id')
-        executions = project.executions.all().order_by('-executed_at')
-        project_members = list(project.members.select_related('user').order_by('id'))
-        member_user_ids = {pm.user_id for pm in project_members}
-        available_users = list(User.objects.exclude(id__in=member_user_ids).order_by('id'))
-        members = User.objects.all()
-        total_cases = test_cases.count()
-        latest_exec = executions.first()
-        pass_rate = round((latest_exec.passed_tests / latest_exec.total_tests) * 100, 1) if (latest_exec and latest_exec.total_tests > 0) else 0.0
-        creds = decrypt_project_credentials(project.test_credentials)
-        cred_username = creds.get('username') or '{{username}}'
+    project = get_object_or_404(Project, id=project_id, is_deleted=False)
+    if not has_project_permission(request.user, project, PROJECT_READ_ROLES):
+        return _deny_403(request, 'Bạn không thuộc thành viên dự án này (FR-2.5).')
+
+    test_cases = project.test_cases.all().order_by('id')
+    runs = project.runs.all().order_by('-created_at')
+    project_members = list(project.members.select_related('user').order_by('id'))
+    member_user_ids = {pm.user_id for pm in project_members}
+    available_users = list(User.objects.exclude(id__in=member_user_ids).order_by('id'))
+    total_cases = test_cases.count()
+    latest_run = runs.first()
+    pass_rate = round((latest_run.passed_tests / latest_run.total_tests) * 100, 1) if (latest_run and latest_run.total_tests > 0) else 0.0
+
+    creds = decrypt_project_credentials(project.test_credentials)
+    cred_username = creds.get('username') or ''
 
     context.update({
         'project': project,
         'test_cases': test_cases,
-        'executions': executions,
-        'members': members,
-        'project_members': project_members if project.pk else [],
-        'available_users': available_users if project.pk else [],
+        'executions': runs,
+        'members': User.objects.all(),
+        'project_members': project_members,
+        'available_users': available_users,
         'total_cases': total_cases,
         'pass_rate': pass_rate,
         'cred_username': cred_username,
@@ -321,7 +348,7 @@ def project_detail_view(request, project_id):
 
 @require_api_auth
 def add_project_member_view(request, project_id):
-    """Thêm thành viên vào dự án kèm vai trò ProjectMember (FR-2.4)."""
+    """Thêm thành viên vào dự án và gán vai trò tầng 2 (FR-2.4)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     project = get_object_or_404(Project, id=project_id, is_deleted=False)
@@ -403,7 +430,7 @@ def remove_project_member_view(request, project_id, user_id):
 
 @login_required
 def update_project_view(request, project_id):
-    """Cập nhật thông tin chung dự án và tài khoản test (AES-256/Signing) từ tab Cấu hình."""
+    """Cập nhật cấu hình dự án, kiểm tra SSRF và mã hóa Fernet AES-256."""
     project = get_object_or_404(Project, id=project_id, is_deleted=False)
     if request.method != 'POST':
         return redirect('project_detail', project_id=project.id)
@@ -411,10 +438,7 @@ def update_project_view(request, project_id):
         return _deny_403(request, 'Chỉ Project Owner hoặc QA Lead mới được cập nhật cấu hình dự án.')
 
     is_json = 'application/json' in (request.content_type or '')
-    if is_json:
-        data = json.loads(request.body or '{}')
-    else:
-        data = request.POST
+    data = json.loads(request.body or '{}') if is_json else request.POST
 
     name = (data.get('name') or '').strip()
     url = (data.get('url') or '').strip()
@@ -422,10 +446,17 @@ def update_project_view(request, project_id):
     cred_user = (data.get('cred_username') or '').strip()
     cred_pass = (data.get('cred_password') or '').strip()
 
+    if url:
+        try:
+            validate_url_security(url)
+            project.url = url
+        except ValueError as ve:
+            if is_json:
+                return JsonResponse({'error': f'SSRF Guard: {ve}'}, status=400)
+            return redirect(f"/projects/{project.id}/?tab=config&error={ve}")
+
     if name:
         project.name = name
-    if url:
-        project.url = url
     project.description = description
     if cred_user or cred_pass:
         project.test_credentials = encrypt_project_credentials(cred_user, cred_pass, project.test_credentials)
@@ -436,9 +467,10 @@ def update_project_view(request, project_id):
     return redirect(f"/projects/{project.id}/?tab=config&saved=1")
 
 
+@require_POST
 @require_api_auth
 def delete_project_view(request, project_id):
-    """Xóa mềm dự án (is_deleted=True, lưu thùng rác 30 ngày theo SRS)."""
+    """Xóa mềm dự án (is_deleted=True, lưu thùng rác 30 ngày) - Bắt buộc POST."""
     project = get_object_or_404(Project, id=project_id)
     if not has_project_permission(request.user, project, PROJECT_MANAGE_ROLES):
         return _deny_403(request, 'Chỉ Project Owner hoặc QA Lead mới được xóa mềm dự án.')
@@ -449,9 +481,10 @@ def delete_project_view(request, project_id):
     return redirect('projects')
 
 
+@require_POST
 @require_api_auth
 def restore_project_view(request, project_id):
-    """Khôi phục dự án từ thùng rác (is_deleted=False)."""
+    """Khôi phục dự án từ thùng rác - Bắt buộc POST."""
     project = get_object_or_404(Project, id=project_id)
     if not has_project_permission(request.user, project, PROJECT_MANAGE_ROLES):
         return _deny_403(request, 'Chỉ Project Owner hoặc QA Lead mới được khôi phục dự án.')
@@ -462,9 +495,10 @@ def restore_project_view(request, project_id):
     return redirect('projects')
 
 
+@require_POST
 @require_api_auth
 def hard_delete_project_view(request, project_id):
-    """Xóa vĩnh viễn dự án khỏi CSDL (chỉ cho phép Owner hoặc System Admin khi đã ở thùng rác)."""
+    """Xóa vĩnh viễn dự án khỏi CSDL (chỉ cho phép Owner hoặc System Admin) - Bắt buộc POST."""
     project = get_object_or_404(Project, id=project_id, is_deleted=True)
     if not has_project_permission(request.user, project, PROJECT_HARD_DELETE_ROLES):
         return _deny_403(request, 'Chỉ Project Owner hoặc System Admin mới được xóa vĩnh viễn dự án.')
@@ -474,27 +508,38 @@ def hard_delete_project_view(request, project_id):
     return redirect('projects')
 
 
+# ==============================================================================
+# 3. SINH KỊCH BẢN BẰNG AI & QUÉT DOM (SCREEN 10)
+# ==============================================================================
 @login_required
 def ai_generator_view(request):
     context = get_base_context('ai_generator', request=request)
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
     project_id = request.GET.get('project')
+
     if project_id:
-        active_proj = Project.objects.filter(id=project_id, is_deleted=False).first()
+        active_proj = accessible_projects.filter(id=project_id).first()
     else:
-        # Ưu tiên chọn dự án mẫu SauceDemo để đồng bộ với 30 phần tử DOM và kịch bản E2E
-        active_proj = Project.objects.filter(name__icontains='SauceDemo', is_deleted=False).first() or context['active_project']
+        active_proj = accessible_projects.filter(name__icontains='SauceDemo').first() or accessible_projects.first()
 
     if active_proj:
         test_cases = active_proj.test_cases.all()
     else:
-        test_cases = TestCase.objects.all()
+        test_cases = TestCase.objects.none()
 
     total_count = test_cases.count()
     approved_count = test_cases.filter(status='ACTIVE').count()
     draft_count = test_cases.filter(status='DRAFT').count()
-    cap2_failed_count = AIEvaluationLog.objects.filter(dom_grounded=False).count()
+    cap2_failed_count = AIEvaluationLog.objects.filter(
+        test_case__project__in=accessible_projects,
+        dom_grounded=False
+    ).count()
+
+    latest_job = AIGenerationJob.objects.filter(project=active_proj).order_by('-id').first() if active_proj else None
+    scanned_elements = latest_job.scanned_elements_json if latest_job and latest_job.scanned_elements_json else []
 
     context.update({
+        'all_projects': accessible_projects,
         'current_project': active_proj,
         'active_project': active_proj,
         'test_cases': test_cases,
@@ -502,25 +547,40 @@ def ai_generator_view(request):
         'approved_count': approved_count,
         'draft_count': draft_count,
         'cap2_failed_count': cap2_failed_count,
+        'scanned_elements': scanned_elements,
+        'latest_job': latest_job,
     })
     return render(request, 'ai_generator.html', context)
 
 
+# ==============================================================================
+# 4. KIỂM DUYỆT KỊCH BẢN AI (HITL REVIEW - SCREEN 11)
+# ==============================================================================
 @login_required
 def ai_review_view(request):
     context = get_base_context('ai_review', request=request)
     is_empty = request.GET.get('empty') == '1'
     filter_tag = request.GET.get('tag', 'ALL')
-    
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
+
     if is_empty:
-        test_cases = []
+        test_cases_data = []
         total_count = 0
         approved_count = 0
         draft_count = 0
         archived_count = 0
         approval_rate = 0.0
     else:
-        qs = TestCase.objects.prefetch_related('ai_evaluations', 'steps').all().order_by('id')
+        # FR-7.5: Chỉ lọc các kịch bản do AI sinh (is_ai_generated=True)
+        ai_cases = TestCase.objects.filter(is_ai_generated=True, project__in=accessible_projects).prefetch_related('ai_evaluations', 'steps').order_by('id')
+
+        total_count = ai_cases.count()
+        approved_count = ai_cases.filter(status='ACTIVE').count()
+        draft_count = ai_cases.filter(status='DRAFT').count()
+        archived_count = ai_cases.filter(status='ARCHIVED').count()
+        approval_rate = round((approved_count / total_count) * 100, 1) if total_count > 0 else 0.0
+
+        qs = ai_cases
         if filter_tag == 'CRITICAL':
             qs = qs.filter(severity='CRITICAL')
         elif filter_tag == 'HIGH':
@@ -528,64 +588,26 @@ def ai_review_view(request):
         elif filter_tag == 'PENDING':
             qs = qs.filter(status='DRAFT')
 
-        total_count = TestCase.objects.count() or 25
-        approved_count = TestCase.objects.filter(status='ACTIVE').count() or 18
-        draft_count = TestCase.objects.filter(status='DRAFT').count() or 6
-        archived_count = TestCase.objects.filter(status='ARCHIVED').count() or 1
-        approval_rate = round((approved_count / total_count) * 100, 1) if total_count > 0 else 72.0
-
-        test_cases = []
-        for idx_tc, tc in enumerate(qs, 1):
+        test_cases_data = []
+        for tc in qs:
             ev = tc.ai_evaluations.first()
             steps = list(tc.steps.all().order_by('step_order'))
-            step_count = len(steps) if steps else 1
-
-            # Đếm số lượng assertion thực tế trong các bước
-            assertion_count = sum(1 for s in steps if s.assertion_type and s.assertion_type != 'none')
-            if assertion_count == 0 and tc.expected:
-                assertion_count = 1
-
-            # Lấy kết quả kiểm định 5 cấp trực tiếp từ AIEvaluationLog.validation_details hoặc tính động
-            details = (ev.validation_details if ev and isinstance(ev.validation_details, dict) else {}) or {}
-            if not details.get('cap2_desc'):
-                scanned = tc.generation_job.scanned_elements_json if tc.generation_job else []
-                step_dicts = [
-                    {
-                        'step_order': s.step_order,
-                        'action_type': s.action_type,
-                        'target_selector': s.target_selector,
-                        'input_value': s.input_value,
-                        'assertion_type': s.assertion_type,
-                        'expected_value': s.expected_value,
-                        'description': s.description,
-                    }
-                    for s in steps
-                ]
-                eval_res = evaluate_generated_testcase(
-                    {'id': tc.id, 'name': tc.name, 'severity': tc.severity},
-                    step_dicts,
-                    scanned_elements=scanned,
-                )
-                details = eval_res['validation_details']
-                if ev:
-                    ev.validation_details = details
-                    ev.schema_valid = eval_res['schema_valid']
-                    ev.dom_grounded = eval_res['dom_grounded']
-                    ev.assertion_valid = eval_res['assertion_valid']
-                    ev.save(update_fields=['validation_details', 'schema_valid', 'dom_grounded', 'assertion_valid'])
+            step_count = len(steps)
+            assertion_count = sum(1 for s in steps if s.assertion_type)
+            details = ev.validation_details if (ev and isinstance(ev.validation_details, dict)) else {}
 
             selector_count = details.get('selector_count', len([s for s in steps if s.action_type != 'navigate']))
             matched_sel = details.get('matched_selectors', selector_count)
             dom_grounded = ev.dom_grounded if ev else (not details.get('cap2_failed', False))
             schema_valid = ev.schema_valid if ev else True
             assertion_valid = ev.assertion_valid if ev else (assertion_count > 0)
-            dry_run_status = ev.dry_run_status if ev else ('PASSED' if tc.status == 'ACTIVE' else 'NOT_RUN')
-            dur = details.get('dry_run_duration') or round(0.22 + (step_count * 0.05) + ((tc.id * 3) % 7) * 0.03, 2)
-            score = int(round(ev.quality_score)) if (ev and ev.quality_score) else 90
+            dry_run_status = ev.dry_run_status if ev else 'NOT_RUN'
+            dur = details.get('dry_run_duration', 0.0)
+            score = int(round(ev.quality_score)) if (ev and ev.quality_score is not None) else 0
             c2_desc = details.get('cap2_desc') or f"{matched_sel}/{selector_count} selector trên DOM"
             c2_failed = not dom_grounded or details.get('cap2_failed', False)
 
-            tc_data = {
+            test_cases_data.append({
                 'id': tc.id,
                 'name': tc.name,
                 'severity': tc.severity,
@@ -603,15 +625,15 @@ def ai_review_view(request):
                 'assertion_valid': assertion_valid,
                 'dry_run_status': dry_run_status,
                 'dry_run_duration': dur,
-                'review_status': ev.review_status if ev else ('APPROVED' if tc.status == 'ACTIVE' else ('REJECTED' if tc.status == 'ARCHIVED' else 'PENDING')),
-                'validation_details': details,
+                'dry_run_error': details.get('dry_run_error', ''),
                 'cap2_desc': c2_desc,
                 'cap2_failed': c2_failed,
-            }
-            test_cases.append(tc_data)
+                'review_status': ev.review_status if ev else 'PENDING',
+                'created_at': tc.created_at,
+            })
 
     context.update({
-        'test_cases': test_cases,
+        'test_cases': test_cases_data,
         'total_count': total_count,
         'approved_count': approved_count,
         'draft_count': draft_count,
@@ -623,30 +645,17 @@ def ai_review_view(request):
     return render(request, 'ai_review.html', context)
 
 
+# ==============================================================================
+# 5. THIẾT KẾ & BIÊN TẬP KỊCH BẢN TESTSTEP (SCREEN 04)
+# ==============================================================================
 @login_required
 def teststep_designer_view(request):
     context = get_base_context('teststep_designer', request=request)
-    all_cases = TestCase.objects.all().order_by('id')
-    
-    tc_id = request.GET.get('tc_id')
-    tc_code_param = request.GET.get('tc_code')
-    selected_tc = TestCase.objects.filter(id=tc_id).first() if tc_id else all_cases.first()
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
+    all_cases = TestCase.objects.filter(project__in=accessible_projects).prefetch_related('steps', 'project').order_by('id')
 
-    if tc_code_param:
-        tc_code = tc_code_param
-    elif selected_tc:
-        if selected_tc.project:
-            cases_list = list(selected_tc.project.test_cases.all().order_by('id'))
-        else:
-            cases_list = list(all_cases)
-        try:
-            idx = cases_list.index(selected_tc) + 1
-            tc_code = f"TC-{idx:03d}"
-        except ValueError:
-            all_list = list(all_cases)
-            tc_code = f"TC-{(all_list.index(selected_tc) + 1):03d}" if selected_tc in all_list else f"TC-{selected_tc.id:03d}"
-    else:
-        tc_code = "TC-001"
+    tc_id = request.GET.get('tc_id')
+    selected_tc = all_cases.filter(id=tc_id).first() if tc_id else all_cases.first()
 
     steps = []
     if selected_tc:
@@ -680,7 +689,6 @@ def teststep_designer_view(request):
                 }
             ]
 
-    import json
     all_cases_data = []
     for idx, tc in enumerate(all_cases, 1):
         s_list = []
@@ -706,7 +714,6 @@ def teststep_designer_view(request):
 
     context.update({
         'selected_tc': selected_tc,
-        'tc_code': tc_code,
         'all_cases': all_cases,
         'steps': steps,
         'testcases_json': json.dumps(all_cases_data, ensure_ascii=False),
@@ -717,19 +724,19 @@ def teststep_designer_view(request):
 @login_required
 def testcases_view(request):
     context = get_base_context('testcases', request=request)
-    test_cases = TestCase.objects.all().order_by('id')
-    projects = Project.objects.all()
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
+    test_cases = TestCase.objects.filter(project__in=accessible_projects).order_by('id')
     selected_project_id = request.GET.get('project')
     if selected_project_id:
         test_cases = test_cases.filter(project_id=selected_project_id)
-    
-    active_count = test_cases.filter(status='ACTIVE').count() or 18
-    draft_count = test_cases.filter(status='DRAFT').count() or 6
-    archived_count = test_cases.filter(status='ARCHIVED').count() or 1
+
+    active_count = test_cases.filter(status='ACTIVE').count()
+    draft_count = test_cases.filter(status='DRAFT').count()
+    archived_count = test_cases.filter(status='ARCHIVED').count()
 
     context.update({
         'test_cases': test_cases,
-        'projects': projects,
+        'projects': accessible_projects,
         'selected_project_id': selected_project_id,
         'active_count': active_count,
         'draft_count': draft_count,
@@ -738,20 +745,29 @@ def testcases_view(request):
     return render(request, 'testcases.html', context)
 
 
+@require_POST
 @login_required
 def delete_testcase_view(request, testcase_id):
+    """Chuyển kịch bản sang ARCHIVED (Soft delete) bảo toàn AIEvaluationLog - Bắt buộc POST."""
     tc = get_object_or_404(TestCase, id=testcase_id)
     if not has_project_permission(request.user, tc.project, EXECUTE_ROLES):
-        return _deny_403(request, 'Bạn không có quyền xóa kịch bản kiểm thử.')
-    tc.delete()
-    return redirect('ai_generator')
+        return _deny_403(request, 'Bạn không có quyền xóa/lưu trữ kịch bản kiểm thử.')
+    tc.status = 'ARCHIVED'
+    tc.save(update_fields=['status', 'updated_at'])
+    if 'application/json' in (request.content_type or ''):
+        return JsonResponse({'success': True, 'id': tc.id, 'status': 'ARCHIVED'})
+    return redirect('testcases')
 
 
+# ==============================================================================
+# 6. THỰC THI KIỂM THỬ REAL-TIME (SCREEN 12 - FR-5.1 - FR-5.7)
+# ==============================================================================
 @login_required
 def realtime_runner_view(request):
     context = get_base_context('realtime_runner', request=request)
     is_empty = request.GET.get('empty') == '1'
     run_id_param = request.GET.get('run_id')
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
 
     projects_data = [
         {
@@ -760,7 +776,7 @@ def realtime_runner_view(request):
             'url': p.url,
             'active_count': p.test_cases.filter(status='ACTIVE').count(),
         }
-        for p in context['all_projects']
+        for p in accessible_projects
     ]
 
     if is_empty:
@@ -776,10 +792,12 @@ def realtime_runner_view(request):
     else:
         if run_id_param:
             latest_run = TestRun.objects.filter(id=run_id_param).select_related('project').first()
+            if latest_run and latest_run.project and not has_project_permission(request.user, latest_run.project, PROJECT_READ_ROLES):
+                return _deny_403(request, 'Bạn không thuộc thành viên dự án này (FR-2.5).')
         else:
             latest_run = (
-                TestRun.objects.filter(results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
-                or TestRun.objects.select_related('project').order_by('-created_at').first()
+                TestRun.objects.filter(project__in=accessible_projects, results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
+                or TestRun.objects.filter(project__in=accessible_projects).select_related('project').order_by('-created_at').first()
             )
 
         db_results = list(latest_run.results.select_related('test_case').order_by('id')) if latest_run else []
@@ -793,7 +811,7 @@ def realtime_runner_view(request):
             tc = res.test_case
             seq = tc_order_map.get(tc.id, idx) if tc else idx
             steps_log = (res.step_results_log or {}).get('steps', []) if isinstance(res.step_results_log, dict) else []
-            first_sel = tc.selector if tc and tc.selector else (steps_log[0].get('target') if steps_log else '')
+            first_sel = tc.steps.first().target_selector if (tc and tc.steps.exists()) else (steps_log[0].get('target') if steps_log else '')
             results_rows.append({
                 'id': res.id,
                 'tc_id': tc.id if tc else idx,
@@ -813,10 +831,9 @@ def realtime_runner_view(request):
 
         live = _RUN_LIVE_STATE.get(latest_run.id, {}) if latest_run else {}
         running_count = len(live.get('running_ids', set())) if latest_run and latest_run.status == 'RUNNING' else 0
-        queued_count = max(0, total_count - passed_count - failed_count - running_count) if (latest_run and latest_run.status == 'RUNNING') else 0
-
-        completed_cnt = passed_count + failed_count
-        progress_percent = round((completed_cnt / total_count) * 100, 1) if total_count > 0 else 0.0
+        done_count = passed_count + failed_count + (latest_run.error_tests if latest_run else 0)
+        queued_count = max(0, total_count - done_count - running_count) if latest_run and latest_run.status == 'RUNNING' else 0
+        progress_percent = latest_run.progress_percent if latest_run else (round((done_count / total_count) * 100, 1) if total_count > 0 else 0.0)
         selected_inspect_case = next((r for r in results_rows if r['status'] == 'FAILED'), results_rows[0] if results_rows else None)
 
     context.update({
@@ -835,18 +852,24 @@ def realtime_runner_view(request):
     return render(request, 'realtime_runner.html', context)
 
 
+# ==============================================================================
+# 7. BÁO CÁO & LỊCH SỬ KIỂM THỬ (SCREEN 06)
+# ==============================================================================
 @login_required
 def reports_view(request):
     context = get_base_context('reports', request=request)
-    metrics = _get_db_metrics()
+    metrics = _get_db_metrics(request.user)
     run_id_param = request.GET.get('run_id')
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
 
     if run_id_param:
         test_run = TestRun.objects.filter(id=run_id_param).select_related('project').first()
+        if test_run and test_run.project and not has_project_permission(request.user, test_run.project, PROJECT_READ_ROLES):
+            return _deny_403(request, 'Bạn không thuộc thành viên dự án này (FR-2.5).')
     else:
         test_run = (
-            TestRun.objects.filter(results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
-            or TestRun.objects.select_related('project').order_by('-created_at').first()
+            TestRun.objects.filter(project__in=accessible_projects, results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
+            or TestRun.objects.filter(project__in=accessible_projects).select_related('project').order_by('-created_at').first()
         )
 
     run_results = list(test_run.results.select_related('test_case').order_by('id')) if test_run else []
@@ -906,7 +929,7 @@ def reports_view(request):
 @login_required
 def history_view(request):
     context = get_base_context('history', request=request)
-    metrics = _get_db_metrics()
+    metrics = _get_db_metrics(request.user)
     context.update({
         **metrics,
         'histories': metrics['executions'],
@@ -918,26 +941,26 @@ def history_view(request):
 @login_required
 def analytics_view(request):
     context = get_base_context('analytics', request=request)
-    metrics = _get_db_metrics()
+    metrics = _get_db_metrics(request.user)
     context.update({
         **metrics,
-        'passed': metrics['passed_tests'],
-        'failed': metrics['failed_tests'],
-        'pending': metrics['error_tests'],
+        'histories': metrics['executions'],
     })
     return render(request, 'analytics.html', context)
 
 
 @login_required
-def export_test_report(request):
-    """Xuất báo cáo chi tiết phiên TestRun dưới dạng CSV chuẩn UTF-8 BOM (mở trực tiếp trên Excel)."""
-    run_id_param = request.GET.get('run_id')
+def export_test_report(request, run_id=None):
+    """Xuất báo cáo chi tiết phiên TestRun dưới dạng CSV chuẩn UTF-8 BOM."""
+    run_id_param = run_id or request.GET.get('run_id')
+    accessible_projects = get_user_accessible_projects(request.user, include_deleted=False)
+
     if run_id_param:
         test_run = get_object_or_404(TestRun, id=run_id_param)
     else:
         test_run = (
-            TestRun.objects.filter(results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
-            or TestRun.objects.select_related('project').order_by('-created_at').first()
+            TestRun.objects.filter(project__in=accessible_projects, results__isnull=False).distinct().select_related('project').order_by('-created_at').first()
+            or TestRun.objects.filter(project__in=accessible_projects).select_related('project').order_by('-created_at').first()
         )
     if test_run and test_run.project and not has_project_permission(request.user, test_run.project, PROJECT_READ_ROLES):
         return _deny_403(request, 'Bạn không có quyền xuất báo cáo của dự án này.')
@@ -969,6 +992,9 @@ def export_test_report(request):
     return response
 
 
+# ==============================================================================
+# 8. QUẢN LÝ TÀI KHOẢN & HỆ THỐNG (SCREEN 01, 02, 03, 08)
+# ==============================================================================
 @login_required
 @require_system_admin()
 def iam_view(request):
@@ -1025,9 +1051,33 @@ def iam_view(request):
     return render(request, 'iam.html', context)
 
 
-@require_system_admin(is_api=True)
+@login_required
+@require_system_admin()
+def super_admin_view(request):
+    context = get_base_context('super_admin', request=request)
+    metrics = _get_db_metrics(request.user)
+    runs = TestRun.objects.select_related('project').order_by('-created_at')[:15]
+    users = User.objects.all()
+
+    context.update({
+        **metrics,
+        'executions': runs,
+        'total_users': users.count(),
+        'total_test_cases': metrics['total_tests'],
+        'system_status': 'HEALTHY',
+    })
+    return render(request, 'super_admin.html', context)
+
+
+@login_required
+@require_system_admin()
+def settings_view(request):
+    context = get_base_context('settings', request=request)
+    return render(request, 'settings.html', context)
+
+
 def api_health_check(request):
-    """Endpoint GET /api/health/ kiểm tra thực tế trạng thái DB, Playwright, Gemini env và SSRF."""
+    """Endpoint GET /api/health/ kiểm tra thực tế trạng thái DB, Playwright, Gemini env và Celery/SSRF."""
     db_ok = True
     db_vendor = 'unknown'
     try:
@@ -1051,54 +1101,39 @@ def api_health_check(request):
         'database': {'ok': db_ok, 'engine': db_vendor},
         'playwright': {'ok': pw_ok},
         'gemini': {'configured': gemini_key_set, 'model': gemini_model},
-        'worker': {'engine': 'ThreadPoolExecutor (4 workers)'},
+        'worker': {'engine': 'Celery 5.4 / Redis Broker (Playwright Chromium)'},
         'ssrf_whitelist_count': len(ssrf_hosts),
     })
 
 
-@login_required
-@require_system_admin()
-def super_admin_view(request):
-    context = get_base_context('super_admin', request=request)
-    metrics = _get_db_metrics()
-    executions = ExecutionHistory.objects.select_related('project').order_by('-executed_at')[:15]
-    users = User.objects.all()
-
-    context.update({
-        **metrics,
-        'total_users': users.count(),
-        'total_test_cases': metrics['total_tests'],
-        'total_executions': metrics['total_runs_count'],
-        'recent_executions': executions,
-    })
-    return render(request, 'super_admin.html', context)
-
-
-@login_required
-@require_system_admin()
-def settings_view(request):
-    context = get_base_context('settings', request=request)
-    return render(request, 'settings.html', context)
-
-
 def auth_view(request):
+    """
+    Xác thực đăng nhập người dùng:
+    - Loại bỏ hoàn toàn email cá nhân và bypass login.
+    - Kiểm tra an toàn open redirect qua url_has_allowed_host_and_scheme.
+    """
     auth_error = ''
     if request.method == 'POST':
         identifier = request.POST.get('email', '').strip()
         password = request.POST.get('password', '').strip()
 
-        username = identifier
+        matched_user = None
         if '@' in identifier:
             matched_user = User.objects.filter(email__iexact=identifier).first()
-            if not matched_user and identifier.lower() in ('anh@example.com', 'volananh2k4@gmail.com'):
-                matched_user = User.objects.filter(username='admin').first()
-            if matched_user:
-                username = matched_user.username
+        if not matched_user:
+            matched_user = User.objects.filter(username__iexact=identifier).first()
 
+        username = matched_user.username if matched_user else identifier
         user = authenticate(request, username=username, password=password)
         if user and user.is_active:
             login(request, user)
-            next_url = request.POST.get('next') or request.GET.get('next') or 'dashboard'
+            next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+            if not next_url or not url_has_allowed_host_and_scheme(
+                url=next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure()
+            ):
+                next_url = 'dashboard'
             return redirect(next_url)
         auth_error = 'Tên đăng nhập / Email hoặc mật khẩu không chính xác.'
 
@@ -1110,13 +1145,16 @@ def logout_view(request):
     return redirect('auth')
 
 
+# ==============================================================================
+# 9. RESTFUL AJAX ENDPOINTS (APIS)
+# ==============================================================================
 @require_api_auth
 def api_save_testcase_steps(request, testcase_id):
-    """Lưu chỉnh sửa metadata và danh sách TestStep tuần tự từ màn TestStep Designer."""
+    """Lưu cấu trúc các bước kiểm thử đa bước TestStep của TestCase."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
-        tc = TestCase.objects.filter(id=testcase_id).first()
+        tc = TestCase.objects.filter(id=testcase_id).select_related('project').first()
         if not tc:
             return JsonResponse({'error': 'Không tìm thấy kịch bản kiểm thử'}, status=404)
         if not has_project_permission(request.user, tc.project, EXECUTE_ROLES):
@@ -1137,13 +1175,6 @@ def api_save_testcase_steps(request, testcase_id):
             tc.severity = severity
         if data.get('move_to_draft', True):
             tc.status = 'DRAFT'
-
-        first_step = steps_in[0]
-        last_step = steps_in[-1]
-        tc.action = first_step.get('action') or first_step.get('action_type') or tc.action
-        tc.selector = first_step.get('selector') or first_step.get('target_selector') or tc.selector
-        tc.value = first_step.get('value') or first_step.get('input_value') or ''
-        tc.expected = last_step.get('expected') or last_step.get('expected_value') or tc.expected
         tc.save()
 
         tc.steps.all().delete()
@@ -1173,32 +1204,30 @@ def api_save_testcase_steps(request, testcase_id):
             normalized_steps.append({
                 'order': idx,
                 'action': a_type,
-                'action_type': a_type,
                 'selector': t_sel,
-                'target_selector': t_sel,
                 'value': in_val,
-                'input_value': in_val,
-                'assertion_type': ass_type or 'none',
+                'assertion_type': ass_type,
                 'expected': exp_val,
-                'expected_value': exp_val,
+                'error_msg': err_msg,
                 'description': desc_s,
             })
 
+        # Cập nhật thẩm định 5 cấp
+        eval_log, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)
         scanned = tc.generation_job.scanned_elements_json if tc.generation_job else []
+        url = tc.project.url if tc.project else ''
         eval_res = evaluate_generated_testcase(
             {'id': tc.id, 'name': tc.name, 'severity': tc.severity},
             normalized_steps,
             scanned_elements=scanned,
+            url=url,
         )
-        ev, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)
-        ev.schema_valid = eval_res['schema_valid']
-        ev.dom_grounded = eval_res['dom_grounded']
-        ev.assertion_valid = eval_res['assertion_valid']
-        ev.quality_score = eval_res['quality_score']
-        ev.validation_details = eval_res['validation_details']
-        if tc.status == 'DRAFT':
-            ev.review_status = 'PENDING'
-        ev.save()
+        eval_log.schema_valid = eval_res['schema_valid']
+        eval_log.dom_grounded = eval_res['dom_grounded']
+        eval_log.assertion_valid = eval_res['assertion_valid']
+        eval_log.quality_score = eval_res['quality_score']
+        eval_log.validation_details = eval_res['validation_details']
+        eval_log.save()
 
         return JsonResponse({
             'success': True,
@@ -1206,69 +1235,91 @@ def api_save_testcase_steps(request, testcase_id):
             'status': tc.status,
             'step_count': len(normalized_steps),
             'steps': normalized_steps,
+            'quality_score': eval_res['quality_score'],
+            'dom_grounded': eval_res['dom_grounded'],
         })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 
 
-# --- AJAX REST APIs ---
 @require_api_auth
 def api_ai_generate(request):
+    """
+    Khởi chạy tiến trình sinh test bằng Gemini AI (mô hình gemini-3.5-flash-lite):
+    - Kiểm tra an toàn SSRF trên URL đích.
+    - Tạo AIGenerationJob (status='QUEUED' -> 'GENERATING' -> 'COMPLETED').
+    - Thẩm định 5 cấp chất lượng và ghi nhận vào AIEvaluationLog.
+    """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
-    job = None
     try:
-        data = json.loads(request.body or '{}')
+        data = json.loads(request.body) if request.body else {}
         url = data.get('url', '').strip()
         project_id = data.get('project_id')
-        run_dry_run = bool(data.get('run_dry_run', False))
+        run_dry_run = bool(data.get('dry_run', False))
+
         if not url:
-            return JsonResponse({'error': 'Vui lòng cung cấp URL'}, status=400)
+            return JsonResponse({'error': 'URL website không được để trống'}, status=400)
 
-        proj = Project.objects.filter(id=project_id, is_deleted=False).first() if project_id else Project.objects.filter(is_deleted=False).first()
-        if proj and not has_project_permission(request.user, proj, EXECUTE_ROLES):
-            return _deny_403(request, 'Vai trò hiện tại không có quyền quét DOM và sinh kịch bản AI.')
-        creds = decrypt_project_credentials(proj.test_credentials) if proj else None
+        validate_url_security(url)
 
-        # 1. Tạo bản ghi AIGenerationJob theo dõi vòng đời chuẩn: PENDING -> CRAWLING -> GENERATING -> COMPLETED
+        if project_id:
+            proj = Project.objects.filter(id=project_id, is_deleted=False).first()
+        else:
+            proj = Project.objects.filter(name__icontains='SauceDemo', is_deleted=False).first() or Project.objects.filter(is_deleted=False).first()
+
+        if not proj:
+            return JsonResponse({'error': 'Không tìm thấy dự án hợp lệ.'}, status=404)
+        if not has_project_permission(request.user, proj, EXECUTE_ROLES):
+            return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới có quyền yêu cầu sinh test AI.')
+
+        model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
         job = AIGenerationJob.objects.create(
             project=proj,
             target_url=url,
-            status='PENDING',
-            created_by=request.user if request.user.is_authenticated else None
+            status='QUEUED',
+            model_name=model_name,
+            created_by=request.user if request.user.is_authenticated else None,
         )
 
-        start_time = time.time()
-        job.status = 'CRAWLING'
-        job.save(update_fields=['status', 'updated_at'])
+        async_mode = (
+            request.GET.get('async') in ('1', 'true', 'True')
+            or (isinstance(data, dict) and data.get('async') in (True, 'true', '1'))
+        )
+        if async_mode:
+            from .tasks import async_generate_ai_testcases
+            try:
+                async_generate_ai_testcases.delay(job.id, url, proj.id, run_dry_run)
+            except Exception:
+                t = threading.Thread(
+                    target=async_generate_ai_testcases,
+                    args=(job.id, url, proj.id, run_dry_run),
+                    daemon=True,
+                )
+                t.start()
+            return JsonResponse({
+                'success': True,
+                'job_id': job.id,
+                'status': 'QUEUED',
+                'message': 'AI Generation job queued successfully (FR-5.1, AC-07)',
+            }, status=202)
 
-        # 2. Cào DOM và gọi Gemini 3.5 Flash-Lite AI (trả kèm token_usage)
-        job.status = 'GENERATING'
-        job.save(update_fields=['status', 'updated_at'])
+        creds = decrypt_project_credentials(proj.test_credentials)
+        start_ts = time.time()
+
+        # Thực hiện quét DOM và gọi Gemini AI
         generated_cases, extracted_elements, token_usage = scrape_and_analyze(url)
-        duration = round(time.time() - start_time, 2)
+        duration = round(time.time() - start_ts, 2)
 
-        # 3. Lưu TestCase, TestStep tuần tự và chạy kiểm định 5 cấp động ghi vào AIEvaluationLog
         saved_cases = []
         cap2_failed_count = 0
         for item in generated_cases:
             steps_data = item.get('steps', [])
-            first_step = steps_data[0] if steps_data else {}
-            last_step = steps_data[-1] if steps_data else {}
-            main_selector = item.get('selector') or (first_step.get('target_selector') if first_step else 'body')
-            main_action = item.get('action') or (first_step.get('action_type') if first_step else 'click')
-            main_val = item.get('value') or (first_step.get('input_value') if first_step else '')
-            main_expected = item.get('expected') or (last_step.get('expected_value') if last_step else 'Thành công')
-
             tc = TestCase.objects.create(
                 project=proj,
                 generation_job=job,
                 name=item.get('name', 'Tự động kiểm thử E2E'),
                 description=item.get('description', ''),
-                selector=main_selector,
-                action=main_action,
-                value=main_val,
-                expected=main_expected,
                 severity=item.get('severity', 'MEDIUM'),
                 priority=item.get('priority', 'P2'),
                 is_ai_generated=True,
@@ -1276,55 +1327,34 @@ def api_ai_generate(request):
             )
 
             norm_steps_for_eval = []
-            if steps_data:
-                for s_idx, s in enumerate(steps_data, 1):
-                    s_order = s.get('step_order', s_idx)
-                    a_type = s.get('action_type', 'click')
-                    t_sel = s.get('target_selector', '')
-                    in_val = s.get('input_value', '')
-                    ass_type = s.get('assertion_type', '')
-                    exp_val = s.get('expected_value', '')
-                    err_msg = s.get('expected_error_message', '')
-                    desc_s = s.get('description', '')
-                    TestStep.objects.create(
-                        test_case=tc,
-                        step_order=s_order,
-                        action_type=a_type,
-                        target_selector=t_sel,
-                        input_value=in_val,
-                        assertion_type=ass_type,
-                        expected_value=exp_val,
-                        expected_error_message=err_msg,
-                        description=desc_s,
-                    )
-                    norm_steps_for_eval.append({
-                        'step_order': s_order,
-                        'action_type': a_type,
-                        'target_selector': t_sel,
-                        'input_value': in_val,
-                        'assertion_type': ass_type,
-                        'expected_value': exp_val,
-                        'description': desc_s,
-                    })
-            else:
+            for s_idx, s in enumerate(steps_data, 1):
+                s_order = s.get('step_order', s_idx)
+                a_type = s.get('action_type', 'click')
+                t_sel = s.get('target_selector', '')
+                in_val = s.get('input_value', '')
+                ass_type = s.get('assertion_type', '')
+                exp_val = s.get('expected_value', '')
+                err_msg = s.get('expected_error_message', '')
+                desc_s = s.get('description', '')
                 TestStep.objects.create(
                     test_case=tc,
-                    step_order=1,
-                    action_type=tc.action,
-                    target_selector=tc.selector,
-                    input_value=tc.value,
-                    assertion_type='assert_visible',
-                    expected_value=tc.expected,
-                    description=tc.name,
+                    step_order=s_order,
+                    action_type=a_type,
+                    target_selector=t_sel,
+                    input_value=in_val,
+                    assertion_type=ass_type,
+                    expected_value=exp_val,
+                    expected_error_message=err_msg,
+                    description=desc_s,
                 )
                 norm_steps_for_eval.append({
-                    'step_order': 1,
-                    'action_type': tc.action,
-                    'target_selector': tc.selector,
-                    'input_value': tc.value,
-                    'assertion_type': 'assert_visible',
-                    'expected_value': tc.expected,
-                    'description': tc.name,
+                    'step_order': s_order,
+                    'action_type': a_type,
+                    'target_selector': t_sel,
+                    'input_value': in_val,
+                    'assertion_type': ass_type,
+                    'expected_value': exp_val,
+                    'description': desc_s,
                 })
 
             eval_res = evaluate_generated_testcase(
@@ -1351,8 +1381,6 @@ def api_ai_generate(request):
             saved_cases.append({
                 'id': tc.id,
                 'name': tc.name,
-                'selector': tc.selector,
-                'action': tc.action,
                 'severity': tc.severity,
                 'status': tc.status,
                 'step_count': len(norm_steps_for_eval),
@@ -1361,7 +1389,6 @@ def api_ai_generate(request):
                 'cap2_desc': eval_res['validation_details']['cap2_desc'],
             })
 
-        # 4. Cập nhật AIGenerationJob hoàn tất kèm số liệu token
         job.status = 'COMPLETED'
         job.duration = duration
         job.prompt_tokens = token_usage.get('prompt_tokens', 0)
@@ -1369,7 +1396,6 @@ def api_ai_generate(request):
         job.total_tokens = token_usage.get('total_tokens', 0)
         job.generated_count = len(saved_cases)
         job.scanned_elements_json = extracted_elements
-        job.extracted_dom = extracted_elements
         job.save()
 
         return JsonResponse({
@@ -1378,21 +1404,47 @@ def api_ai_generate(request):
             'duration': duration,
             'token_usage': token_usage,
             'scanned_count': len(extracted_elements),
+            'generated_count': len(saved_cases),
             'cap2_failed_count': cap2_failed_count,
-            'test_cases': saved_cases,
+            'cases': saved_cases,
         })
-    except Exception as e:
-        if job:
+    except ValueError as ve:
+        if 'job' in locals() and job and job.id:
             job.status = 'FAILED'
-            job.error_message = str(e)
-            job.save()
+            job.save(update_fields=['status'])
+        return JsonResponse({'error': str(ve)}, status=400)
+    except Exception as e:
+        if 'job' in locals() and job and job.id:
+            job.status = 'FAILED'
+            job.save(update_fields=['status'])
         return JsonResponse({'error': str(e)}, status=500)
 
 
+@require_api_auth
+def api_generation_job_status(request, job_id):
+    """Endpoint GET /api/generation-jobs/<job_id>/status/ trả tiến độ quét và sinh kịch bản AI."""
+    job = get_object_or_404(AIGenerationJob, id=job_id)
+    if job.project and not has_project_permission(request.user, job.project, PROJECT_READ_ROLES):
+        return _deny_403(request, 'Bạn không có quyền xem tiến độ job của dự án này.')
+
+    return JsonResponse({
+        'id': job.id,
+        'status': job.status,
+        'target_url': job.target_url,
+        'model_name': job.model_name,
+        'generated_count': job.generated_count,
+        'approved_count': job.approved_count,
+        'rejected_count': job.rejected_count,
+        'duration': job.duration,
+        'total_tokens': job.total_tokens,
+        'error_message': job.error_message,
+        'created_at': job.created_at.isoformat() if job.created_at else None,
+    })
+
+
 def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_event, parallel=True):
-    """Worker chạy nền (tối đa 4 worker Playwright song song), cập nhật TestResult và hỗ trợ hủy FR-5.7."""
-    if parallel:
-        close_old_connections()
+    """Hàm worker thực thi TestRun, lưu trạng thái và log trực tiếp vào CSDL."""
+    close_old_connections()
     start_ts = time.time()
     passed_cnt = 0
     failed_cnt = 0
@@ -1400,48 +1452,34 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
     collected_results = []
     state_lock = threading.Lock()
 
-    def _append_log(msg, level='info'):
+    def _append_log(text, level='info'):
         with _RUN_LOCK:
             st = _RUN_LIVE_STATE.get(run_id)
             if st is not None:
-                st['logs'].append({'text': msg, 'level': level})
+                st['logs'].append({'text': text, 'level': level, 'time': timezone.now().strftime('%H:%M:%S')})
+                TestRun.objects.filter(id=run_id).update(logs_json=st['logs'])
 
-    def _run_one(item, worker_idx):
+    def _run_one(item, worker_idx=1):
         nonlocal passed_cnt, failed_cnt, error_cnt
-        if parallel:
-            close_old_connections()
-        tc_id = item['id']
-        tc_code = item['tc_code']
-
-        if cancel_event.is_set():
+        if cancel_event.is_set() or TestRun.objects.filter(id=run_id, cancel_requested=True).exists():
+            cancel_event.set()
             return None
 
+        tc_id = item['id']
+        tc_code = item['tc_code']
         with _RUN_LOCK:
             st = _RUN_LIVE_STATE.get(run_id)
             if st is not None:
+                st['running_ids'].add(tc_id)
                 if tc_id in st['queued_ids']:
                     st['queued_ids'].remove(tc_id)
-                st['running_ids'].add(tc_id)
-        _append_log(f"> [Worker #{worker_idx}] Đang thực thi {tc_code}: {item['name']}...", 'running')
+        _append_log(f"> [Worker #{worker_idx}] Bắt đầu {tc_code}: {item['name']}...", 'info')
 
         res_list = execute_test_cases(url, [item], credentials=creds, run_id=run_id, cancel_event=cancel_event)
-        res = res_list[0] if res_list else {
-            'id': tc_id,
-            'name': item['name'],
-            'status': 'ERROR',
-            'duration': 0.0,
-            'error': 'Không nhận được kết quả từ Playwright worker.',
-            'failed_step_number': None,
-            'screenshot_path': '',
-            'step_logs': [],
-        }
+        res = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Playwright error'}
 
         status_val = res.get('status', 'FAILED')
-        if cancel_event.is_set() and status_val == 'ERROR':
-            err_msg = res.get('error') or 'Phiên chạy bị hủy bởi người dùng (FR-5.7).'
-        else:
-            err_msg = res.get('error') or ''
-
+        err_msg = res.get('error', '')
         TestResult.objects.create(
             test_run_id=run_id,
             test_case_id=tc_id,
@@ -1461,10 +1499,13 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
             else:
                 error_cnt += 1
             collected_results.append(res)
+            done_cnt = passed_cnt + failed_cnt + error_cnt
+            pct = int(round((done_cnt / len(cases_payload)) * 100)) if cases_payload else 0
             TestRun.objects.filter(id=run_id).update(
                 passed_tests=passed_cnt,
                 failed_tests=failed_cnt,
                 error_tests=error_cnt,
+                progress_percent=pct,
                 duration=round(time.time() - start_ts, 2),
             )
 
@@ -1499,7 +1540,7 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
                     break
                 _run_one(item, (i % 4) + 1)
 
-        was_cancelled = cancel_event.is_set()
+        was_cancelled = cancel_event.is_set() or TestRun.objects.filter(id=run_id, cancel_requested=True).exists()
         final_status = 'CANCELLED' if was_cancelled else 'COMPLETED'
 
         if was_cancelled:
@@ -1522,18 +1563,9 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
             passed_tests=passed_cnt,
             failed_tests=failed_cnt,
             error_tests=error_cnt,
+            progress_percent=100,
             duration=total_dur,
             completed_at=timezone.now(),
-        )
-        ExecutionHistory.objects.create(
-            project_id=project_id,
-            target_url=url,
-            total_tests=len(cases_payload),
-            passed_tests=passed_cnt,
-            failed_tests=failed_cnt,
-            status=final_status,
-            duration=total_dur,
-            logs=json.dumps(collected_results, ensure_ascii=False),
         )
         _append_log(f"> [{final_status}] Hoàn tất phiên chạy ({passed_cnt}/{len(cases_payload)} đạt, {total_dur}s).", 'passed' if not was_cancelled else 'failed')
     except Exception as ex:
@@ -1541,16 +1573,6 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
             status='FAILED',
             duration=round(time.time() - start_ts, 2),
             completed_at=timezone.now(),
-        )
-        ExecutionHistory.objects.create(
-            project_id=project_id,
-            target_url=url,
-            total_tests=len(cases_payload),
-            passed_tests=passed_cnt,
-            failed_tests=failed_cnt,
-            status='FAILED',
-            duration=round(time.time() - start_ts, 2),
-            logs=f"Lỗi hạ tầng worker (FR-6.1): {ex}",
         )
         _append_log(f"> [FAILED] Sự cố hạ tầng worker: {ex}", 'failed')
     finally:
@@ -1566,6 +1588,11 @@ def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_ev
 
 @require_api_auth
 def api_run_tests(request):
+    """
+    Kích hoạt phiên chạy kiểm thử:
+    - Kiểm tra an toàn SSRF trên URL dự án trước khi chạy.
+    - Tạo TestRun và điều phối worker thực thi Playwright.
+    """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
@@ -1584,6 +1611,8 @@ def api_run_tests(request):
             return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới được khởi chạy kiểm thử.')
 
         url = (data.get('url') or proj.url or '').strip()
+        validate_url_security(url)
+
         active_cases = list(TestCase.objects.filter(project=proj, status='ACTIVE').prefetch_related('steps').order_by('id'))
         if not active_cases:
             return JsonResponse({'error': f'Dự án "{proj.name}" chưa có kịch bản ACTIVE nào để thực thi.'}, status=400)
@@ -1604,9 +1633,6 @@ def api_run_tests(request):
                 'id': tc.id,
                 'tc_code': f"TC-{seq:03d}",
                 'name': tc.name,
-                'selector': tc.selector,
-                'action': tc.action,
-                'value': tc.value,
                 'steps': tc_steps,
             })
 
@@ -1614,6 +1640,31 @@ def api_run_tests(request):
         now_dt = timezone.now()
         run_seq = (TestRun.objects.count() + 1) % 1000 or 1
         run_code = f"#RUN-{now_dt.strftime('%Y%m%d%H%M%S')}-{run_seq:03d}"
+
+        # Quy tắc FR-5.8: Nếu cùng một dự án đang có phiên chạy QUEUED hoặc RUNNING -> Xếp hàng tuần tự
+        active_run = TestRun.objects.filter(project=proj, status__in=('QUEUED', 'RUNNING')).order_by('-id').first()
+        if active_run:
+            queued_run = TestRun.objects.create(
+                project=proj,
+                run_code=run_code,
+                trigger_type='MANUAL',
+                status='QUEUED',
+                total_tests=len(cases_payload),
+                triggered_by=request.user if request.user.is_authenticated else None,
+                started_at=now_dt,
+                logs_json=[
+                    {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                    {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                ]
+            )
+            return JsonResponse({
+                'success': True,
+                'run_id': queued_run.id,
+                'run_code': queued_run.run_code,
+                'status': 'QUEUED',
+                'total': len(cases_payload),
+                'message': f'Dự án đang có phiên chạy #{active_run.run_code}. Phiên mới đã được xếp hàng (QUEUED) tuần tự theo FR-5.8.',
+            }, status=202)
 
         test_run = TestRun.objects.create(
             project=proj,
@@ -1623,6 +1674,10 @@ def api_run_tests(request):
             total_tests=len(cases_payload),
             triggered_by=request.user if request.user.is_authenticated else None,
             started_at=now_dt,
+            logs_json=[
+                {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                {'text': "> [Hệ thống] Điều phối Playwright Chromium worker (timeout 10s/bước)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+            ]
         )
 
         cancel_event = threading.Event()
@@ -1631,10 +1686,7 @@ def api_run_tests(request):
             _RUN_LIVE_STATE[test_run.id] = {
                 'running_ids': set(),
                 'queued_ids': [c['id'] for c in cases_payload],
-                'logs': [
-                    {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info'},
-                    {'text': "> [Hệ thống] Điều phối tối đa 4 worker Playwright Chromium (timeout 10s/bước)...", 'level': 'info'},
-                ],
+                'logs': list(test_run.logs_json),
             }
 
         if async_mode:
@@ -1650,7 +1702,7 @@ def api_run_tests(request):
                 'run_code': test_run.run_code,
                 'status': 'RUNNING',
                 'total': len(cases_payload),
-            })
+            }, status=202)
 
         _execute_run_worker(test_run.id, url, cases_payload, creds, proj.id, cancel_event, parallel=False)
         test_run.refresh_from_db()
@@ -1664,6 +1716,8 @@ def api_run_tests(request):
             'error': test_run.error_tests,
             'total': test_run.total_tests,
         })
+    except ValueError as ve:
+        return JsonResponse({'error': f'SSRF Guard: {ve}', 'status': 'BLOCKED'}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e), 'status': 'FAILED'}, status=500)
 
@@ -1688,12 +1742,13 @@ def api_test_run_status(request, run_id):
         tc = res.test_case
         seq = tc_order_map.get(tc.id, idx) if tc else idx
         steps = (res.step_results_log or {}).get('steps', []) if isinstance(res.step_results_log, dict) else []
+        first_sel = tc.steps.first().target_selector if (tc and tc.steps.exists()) else 'Multi-step E2E'
         results_data.append({
             'id': res.id,
             'tc_id': tc.id if tc else idx,
             'tc_code': f"TC-{seq:03d}",
             'name': tc.name if tc else f"Test Case #{idx}",
-            'selector_hint': tc.selector if tc and tc.selector else 'Multi-step E2E',
+            'selector_hint': first_sel,
             'status': res.status,
             'duration': round(res.duration, 2),
             'error_message': res.error_message,
@@ -1705,11 +1760,11 @@ def api_test_run_status(request, run_id):
     with _RUN_LOCK:
         live = _RUN_LIVE_STATE.get(test_run.id, {})
         running_cnt = len(live.get('running_ids', set())) if test_run.status == 'RUNNING' else 0
-        logs = list(live.get('logs', []))
+        logs = list(live.get('logs', test_run.logs_json or []))
 
     done_cnt = test_run.passed_tests + test_run.failed_tests + test_run.error_tests
     queued_cnt = max(0, test_run.total_tests - done_cnt - running_cnt) if test_run.status == 'RUNNING' else 0
-    pct = round((done_cnt / test_run.total_tests) * 100, 1) if test_run.total_tests > 0 else 0.0
+    pct = test_run.progress_percent or (round((done_cnt / test_run.total_tests) * 100, 1) if test_run.total_tests > 0 else 0.0)
 
     return JsonResponse({
         'id': test_run.id,
@@ -1727,6 +1782,67 @@ def api_test_run_status(request, run_id):
         'results': results_data,
         'logs': logs,
     })
+
+
+@require_api_auth
+def api_cancel_test_run(request, run_id):
+    """
+    Endpoint chuẩn FR-5.7: Hủy phiên chạy TestRun theo ID (POST /api/test-runs/<id>/cancel/).
+    Nếu phiên đã COMPLETED hoặc FAILED thì trả về 409 Conflict.
+    Nếu đang RUNNING/QUEUED thì cập nhật cancel_requested=True, status='CANCELLED'.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    try:
+        test_run = TestRun.objects.filter(id=run_id).first()
+        if not test_run:
+            return JsonResponse({'error': f'Không tìm thấy phiên chạy TestRun #{run_id}'}, status=404)
+        if test_run.project and not has_project_permission(request.user, test_run.project, EXECUTE_ROLES):
+            return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới được hủy phiên chạy TestRun.')
+
+        if test_run.status in ('COMPLETED', 'FAILED', 'CANCELLED'):
+            return JsonResponse({
+                'error': f'Không thể hủy phiên chạy đã kết thúc ({test_run.status}).',
+                'status': test_run.status,
+            }, status=409)
+
+        with _RUN_LOCK:
+            ev = _RUN_CANCEL_EVENTS.get(test_run.id)
+            if ev:
+                ev.set()
+            st = _RUN_LIVE_STATE.get(test_run.id)
+            if st is not None:
+                st['logs'].append({'text': f"> [CANCELLED] Đã gửi tín hiệu dừng worker cho {test_run.run_code} (FR-5.7).", 'level': 'failed'})
+
+        test_run.cancel_requested = True
+        test_run.status = 'CANCELLED'
+        test_run.completed_at = timezone.now()
+        test_run.save(update_fields=['cancel_requested', 'status', 'completed_at'])
+
+        # Cập nhật các testcase chưa hoàn thành thành ERROR
+        done_tc_ids = set(test_run.results.values_list('test_case_id', flat=True))
+        all_cases = test_run.project.test_cases.filter(status='ACTIVE')
+        for tc in all_cases:
+            if tc.id not in done_tc_ids:
+                TestResult.objects.create(
+                    test_run=test_run,
+                    test_case=tc,
+                    status='ERROR',
+                    duration=0.0,
+                    error_message='Chưa thực thi do phiên chạy bị hủy (FR-5.7).',
+                    step_results_log={'steps': []},
+                )
+                test_run.error_tests += 1
+        test_run.save(update_fields=['error_tests'])
+
+        return JsonResponse({
+            'success': True,
+            'status': 'CANCELLED',
+            'run_code': test_run.run_code,
+            'message': f'Phiên chạy {test_run.run_code} đã được hủy bỏ thành công theo chuẩn FR-5.7.'
+        })
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
 
 
 @require_api_auth
@@ -1750,9 +1866,6 @@ def api_dry_run_case(request, testcase_id):
         res_list = execute_test_cases(url, [{
             'id': tc.id,
             'name': tc.name,
-            'selector': tc.selector,
-            'action': tc.action,
-            'value': tc.value,
             'steps': steps_list,
         }], credentials=creds)
         r0 = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Không có kết quả Playwright'}
@@ -1781,12 +1894,13 @@ def api_dry_run_case(request, testcase_id):
 
 @require_api_auth
 def api_approve_case(request):
+    """Phê duyệt hoặc từ chối kịch bản AI sinh (HITL Review - FR-4.4)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
         data = json.loads(request.body)
         tc_id = data.get('testcase_id')
-        action = data.get('action')  # 'approve', 'reject', 'modify', 'draft'
+        action = data.get('action')
         approved = data.get('approved')
 
         tc = TestCase.objects.filter(id=tc_id).first()
@@ -1794,14 +1908,16 @@ def api_approve_case(request):
             return JsonResponse({'error': 'Không tìm thấy TestCase'}, status=404)
         if not has_project_permission(request.user, tc.project, APPROVE_ROLES):
             return _deny_403(request, 'Chỉ Project Owner hoặc QA Lead mới có quyền phê duyệt/từ chối kịch bản AI.')
-            
-        # Xác định trạng thái nghiệp vụ:
-        # Nếu reject: chuyển sang ARCHIVED để không xóa cứng, bảo toàn AIEvaluationLog
+
+        # Quy tắc: Không cho phép phê duyệt kịch bản đã bị từ chối / lưu trữ (ARCHIVED)
+        if (action in ('approve', 'modify') or approved is True) and tc.status == 'ARCHIVED':
+            return JsonResponse({'error': 'Kịch bản đã ở trạng thái ARCHIVED, không thể phê duyệt sang ACTIVE.'}, status=400)
+
         if action == 'reject' or approved is False:
             tc.status = 'ARCHIVED'
             review_status = 'REJECTED'
         elif action == 'approve' or approved is True:
-            tc.status = 'ACTIVE'  # Sẵn sàng chạy trong TestRun
+            tc.status = 'ACTIVE'
             review_status = 'APPROVED'
         elif action == 'modify':
             tc.status = 'ACTIVE'
@@ -1809,23 +1925,21 @@ def api_approve_case(request):
         else:
             tc.status = 'DRAFT'
             review_status = 'PENDING'
-            
+
         tc.save()
-        
-        # Cập nhật nhật ký AIEvaluationLog
+
         eval_log, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)
         eval_log.review_status = review_status
         if request.user.is_authenticated:
             eval_log.reviewer = request.user
         eval_log.save()
-        
-        # Cập nhật thống kê AIGenerationJob nếu có liên kết
+
         if tc.generation_job:
             job = tc.generation_job
             job.approved_count = job.test_cases.filter(status='ACTIVE').count()
             job.rejected_count = job.test_cases.filter(status='ARCHIVED').count()
             job.save()
-            
+
         return JsonResponse({
             'success': True,
             'id': tc.id,
@@ -1838,80 +1952,21 @@ def api_approve_case(request):
 
 @require_api_auth
 def api_quick_scan(request):
+    """Quét nhanh URL và tạo dự án mới, kèm kiểm tra SSRF an toàn."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
         data = json.loads(request.body)
         url = data.get('url', '').strip()
-        name = data.get('name') or url.replace('https://', '').replace('http://', '').split('/')[0]
         if not url:
             return JsonResponse({'error': 'URL required'}, status=400)
 
+        validate_url_security(url)
+        name = data.get('name') or url.replace('https://', '').replace('http://', '').split('/')[0]
         proj = Project.objects.create(name=name, url=url, owner=request.user)
         ProjectMember.objects.get_or_create(project=proj, user=request.user, defaults={'role': 'OWNER'})
         return JsonResponse({'success': True, 'project_id': proj.id, 'name': proj.name, 'url': proj.url})
+    except ValueError as ve:
+        return JsonResponse({'error': f'SSRF Guard: {ve}'}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
-
-
-@require_api_auth
-def api_cancel_run(request):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
-    try:
-        data = json.loads(request.body) if request.body else {}
-        first_proj = Project.objects.filter(is_deleted=False).first()
-        if first_proj and not has_project_permission(request.user, first_proj, EXECUTE_ROLES):
-            return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới được hủy phiên chạy.')
-        ExecutionHistory.objects.create(
-            project=first_proj,
-            target_url=data.get('url', 'https://www.saucedemo.com'),
-            total_tests=data.get('total', 18),
-            passed_tests=data.get('passed', 0),
-            failed_tests=data.get('failed', 0),
-            status='CANCELLED',
-            duration=data.get('duration', 5.2),
-            logs="Người dùng chủ động hủy phiên chạy kiểm thử (FR-5.7 / NFR-5)."
-        )
-        return JsonResponse({'success': True, 'status': 'CANCELLED', 'message': 'Đã hủy phiên chạy thành công.'})
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
-
-
-@require_api_auth
-def api_cancel_test_run(request, run_id):
-    """
-    Endpoint chuẩn FR-5.7: Hủy phiên chạy TestRun theo ID (POST /api/test-runs/<id>/cancel/).
-    Kích hoạt cancel_event để worker dừng các kịch bản chưa chạy ngay lập tức.
-    """
-    if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
-    try:
-        test_run = TestRun.objects.filter(id=run_id).first()
-        if not test_run:
-            return JsonResponse({'error': f'Không tìm thấy phiên chạy TestRun #{run_id}'}, status=404)
-        if test_run.project and not has_project_permission(request.user, test_run.project, EXECUTE_ROLES):
-            return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới được hủy phiên chạy TestRun.')
-
-        with _RUN_LOCK:
-            ev = _RUN_CANCEL_EVENTS.get(test_run.id)
-            if ev:
-                ev.set()
-            st = _RUN_LIVE_STATE.get(test_run.id)
-            if st is not None:
-                st['logs'].append({'text': f"> [CANCELLED] Đã gửi tín hiệu dừng worker cho {test_run.run_code} (FR-5.7).", 'level': 'failed'})
-
-        if test_run.status in ('QUEUED', 'RUNNING'):
-            test_run.status = 'CANCELLED'
-            test_run.completed_at = timezone.now()
-            test_run.save(update_fields=['status', 'completed_at'])
-
-        return JsonResponse({
-            'success': True,
-            'status': 'CANCELLED',
-            'run_code': test_run.run_code,
-            'message': f'Phiên chạy {test_run.run_code} đã được hủy bỏ thành công theo chuẩn FR-5.7.'
-        })
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
-

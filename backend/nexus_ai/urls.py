@@ -58,11 +58,15 @@ urlpatterns = [
     
     # RESTful AJAX Endpoints
     path('api/ai-generate/', views.api_ai_generate, name='api_ai_generate'),
+    path('api/ai/scan-and-generate/', views.api_ai_generate, name='api_ai_scan_and_generate'),
+    path('api/generation-jobs/<int:job_id>/status/', views.api_generation_job_status, name='api_generation_job_status'),
     path('api/run-tests/', views.api_run_tests, name='api_run_tests'),
+    path('api/test-runs/create/', views.api_run_tests, name='api_create_test_run'),
     path('api/test-runs/<int:run_id>/status/', views.api_test_run_status, name='api_test_run_status'),
-    path('api/cancel-run/', views.api_cancel_run, name='api_cancel_run'),
     path('api/test-runs/<int:run_id>/cancel/', views.api_cancel_test_run, name='api_cancel_test_run'),
     path('api/approve-case/', views.api_approve_case, name='api_approve_case'),
+    path('api/ai/cases/<int:testcase_id>/approve/', views.api_approve_case, name='api_approve_case_rest'),
+    path('api/reports/<int:run_id>/export-csv/', views.export_test_report, name='export_test_report_csv'),
     path('api/quick-scan/', views.api_quick_scan, name='api_quick_scan'),
 ]
 

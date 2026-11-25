@@ -21,6 +21,22 @@ def is_system_admin(user):
     return bool(profile and profile.role == 'admin')
 
 
+def get_user_accessible_projects(user, include_deleted=False):
+    """
+    FR-2.5: Lấy danh sách dự án mà người dùng có quyền xem/truy cập dữ liệu.
+    - System Admin (Superuser hoặc profile.role == 'admin'): Xem toàn bộ dự án.
+    - Người dùng thông thường: Chỉ xem các dự án mà mình là thành viên (ProjectMember.user == user).
+    """
+    from .models import Project
+    if not user or not getattr(user, 'is_authenticated', False):
+        return Project.objects.none()
+
+    qs = Project.objects.all() if include_deleted else Project.objects.filter(is_deleted=False)
+    if is_system_admin(user):
+        return qs
+    return qs.filter(members__user=user).distinct()
+
+
 def get_project_role(user, project):
     """Lấy vai trò tầng 2 của người dùng trong dự án (ProjectMember.role)."""
     if not user or not getattr(user, 'is_authenticated', False):
