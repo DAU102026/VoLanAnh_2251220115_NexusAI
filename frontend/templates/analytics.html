@@ -304,8 +304,9 @@
   });
 
   // Metrics loaded from Django Context
-  const passedVal = Number('{{ passed }}') || 0;
-  const failedVal = Number('{{ failed }}') || 0;
+  const passedVal = Number('{{ passed_tests }}') || 0;
+  const failedVal = Number('{{ failed_tests }}') || 0;
+  const errorVal = Number('{{ error_tests }}') || 0;
 
   const critVal = Number('{{ crit }}') || 0;
   const highVal = Number('{{ high }}') || 0;
@@ -317,10 +318,10 @@
   new Chart(ctxStatus, {
     type: 'doughnut',
     data: {
-      labels: ['Đạt (Passed: {{ passed }})', 'Không đạt (Failed: {{ failed }})'],
+      labels: ['Đạt (Passed: {{ passed_tests }})', 'Không đạt (Failed: {{ failed_tests }})', 'Sự cố ({{ error_tests }})'],
       datasets: [{
-        data: [passedVal, failedVal],
-        backgroundColor: ['#10B981', '#F43F5E'],
+        data: [passedVal, failedVal, errorVal],
+        backgroundColor: ['#10B981', '#F43F5E', '#F59E0B'],
         borderWidth: 3,
         borderColor: '#ffffff',
         hoverOffset: 4
