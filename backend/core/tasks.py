@@ -1,178 +1,344 @@
+import os
 import time
-import json
-try:
-    from celery import shared_task
-except ImportError:
-    def shared_task(*args, **kwargs):
-        def decorator(func):
-            func.delay = lambda *a, **k: func(*a, **k)
-            return func
-        return decorator
-
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from django.conf import settings
+from django.db import close_old_connections
 from django.utils import timezone
-from .models import TestRun, TestResult, TestCase, AIGenerationJob, AIEvaluationLog
-from .services import execute_test_cases, scrape_and_analyze, evaluate_generated_testcase, decrypt_project_credentials
+from .models import TestRun, TestResult, TestCase, AIGenerationJob, AIEvaluationLog, Project, TestStep
+from .services import (
+    execute_test_cases,
+    scrape_and_analyze,
+    evaluate_generated_testcase,
+    decrypt_project_credentials,
+)
+
+# Giới hạn số job chạy cùng lúc và Timeout từ settings/.env (ThreadPoolExecutor DB-Backed)
+MAX_CONCURRENT_TEST_RUNS = int(getattr(settings, 'MAX_CONCURRENT_TEST_RUNS', os.getenv('MAX_CONCURRENT_TEST_RUNS', 4)))
+MAX_CONCURRENT_AI_JOBS = int(getattr(settings, 'MAX_CONCURRENT_AI_JOBS', os.getenv('MAX_CONCURRENT_AI_JOBS', 2)))
+TEST_RUN_TIMEOUT_SECONDS = int(getattr(settings, 'TEST_RUN_TIMEOUT_SECONDS', os.getenv('TEST_RUN_TIMEOUT_SECONDS', 300)))
+AI_JOB_TIMEOUT_SECONDS = int(getattr(settings, 'AI_JOB_TIMEOUT_SECONDS', os.getenv('AI_JOB_TIMEOUT_SECONDS', 180)))
+
+_TEST_RUN_EXECUTOR = ThreadPoolExecutor(
+    max_workers=MAX_CONCURRENT_TEST_RUNS,
+    thread_name_prefix='nexusai-testrun'
+)
+_AI_JOB_EXECUTOR = ThreadPoolExecutor(
+    max_workers=MAX_CONCURRENT_AI_JOBS,
+    thread_name_prefix='nexusai-aigen'
+)
+_DISPATCH_LOCK = threading.Lock()
+_RECONCILED_ON_BOOT = False
 
 
-@shared_task(bind=True)
-def async_execute_test_run(self, run_id, url, cases_payload, creds, project_id):
+def _append_run_log(run_id, text, level='info'):
+    """Ghi trực tiếp nhật ký vào CSDL (TestRun.logs_json) để không mất khi restart."""
+    entry = {'text': text, 'level': level, 'time': timezone.now().strftime('%H:%M:%S')}
+    with _DISPATCH_LOCK:
+        run_obj = TestRun.objects.filter(id=run_id).only('id', 'logs_json').first()
+        if not run_obj:
+            return
+        logs = list(run_obj.logs_json or [])
+        logs.append(entry)
+        TestRun.objects.filter(id=run_id).update(logs_json=logs)
+
+
+def _build_cases_payload_for_project(project):
+    active_cases = list(TestCase.objects.filter(project=project, status='ACTIVE').prefetch_related('steps').order_by('id'))
+    tc_order_map = {
+        tc_id: idx
+        for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
+    }
+    cases_payload = []
+    for idx, tc in enumerate(active_cases, 1):
+        seq = tc_order_map.get(tc.id, idx)
+        tc_steps = list(tc.steps.all().order_by('step_order').values(
+            'step_order', 'action_type', 'target_selector', 'input_value',
+            'assertion_type', 'expected_value', 'expected_error_message', 'description'
+        ))
+        cases_payload.append({
+            'id': tc.id,
+            'tc_code': f"TC-{seq:03d}",
+            'name': tc.name,
+            'steps': tc_steps,
+        })
+    return cases_payload
+
+
+def submit_test_run(run_id, url, cases_payload, creds, project_id):
+    """Đẩy phiên chạy TestRun vào ThreadPoolExecutor giới hạn luồng (trạng thái lưu hoàn toàn trong CSDL)."""
+    return _TEST_RUN_EXECUTOR.submit(
+        execute_test_run_task, run_id, url, cases_payload, creds, project_id, parallel=True
+    )
+
+
+def submit_ai_generation_job(job_id, url, project_id, run_dry_run=False):
+    """Đẩy tác vụ quét DOM & sinh AI vào ThreadPoolExecutor giới hạn luồng (trạng thái lưu hoàn toàn trong CSDL)."""
+    return _AI_JOB_EXECUTOR.submit(
+        execute_ai_generation_task, job_id, url, project_id, run_dry_run
+    )
+
+
+def execute_test_run_task(run_id, url, cases_payload, creds, project_id, parallel=True):
     """
-    Celery task thực thi TestRun bất đồng bộ (FR-5.1 - FR-5.3):
-    - Kiểm tra cờ cancel_requested định kỳ từ CSDL (FR-5.7).
-    - Cập nhật tiến độ progress_percent và logs_json vào TestRun real-time.
+    Hàm worker ThreadPoolExecutor thực thi TestRun bất đồng bộ (FR-5.1 - FR-5.8):
+    - Trạng thái, số lượng đang chạy (running_tests), logs_json và tín hiệu hủy (cancel_requested)
+      được đọc/ghi hoàn toàn trong CSDL.
+    - Giới hạn thời gian (TEST_RUN_TIMEOUT_SECONDS) để tránh treo luồng vô hạn.
+    - Tự động điều phối phiên QUEUED tiếp theo cùng dự án theo thứ tự FIFO (FR-5.8).
     """
+    close_old_connections()
     test_run = TestRun.objects.filter(id=run_id).first()
     if not test_run:
         return {'error': 'TestRun not found'}
 
-    test_run.status = 'RUNNING'
-    test_run.started_at = timezone.now()
-    test_run.save(update_fields=['status', 'started_at'])
+    if test_run.cancel_requested or test_run.status == 'CANCELLED':
+        return {'run_id': run_id, 'status': 'CANCELLED'}
 
     start_ts = time.time()
+    deadline_ts = start_ts + TEST_RUN_TIMEOUT_SECONDS
+    TestRun.objects.filter(id=run_id).update(
+        status='RUNNING',
+        started_at=timezone.now(),
+        running_tests=0,
+        current_step_text=f"Khởi chạy trên ThreadPoolExecutor (timeout {TEST_RUN_TIMEOUT_SECONDS}s)...",
+    )
+    _append_run_log(
+        run_id,
+        f"> [Thread Worker] Bắt đầu {test_run.run_code} (tối đa {MAX_CONCURRENT_TEST_RUNS} phiên song song, timeout {TEST_RUN_TIMEOUT_SECONDS}s).",
+        'info'
+    )
+
     passed_cnt = 0
     failed_cnt = 0
     error_cnt = 0
+    running_cnt = 0
     collected_results = []
-    logs = list(test_run.logs_json or [])
+    state_lock = threading.Lock()
 
-    def append_log(text, level='info'):
-        logs.append({'text': text, 'level': level, 'time': timezone.now().strftime('%H:%M:%S')})
-        TestRun.objects.filter(id=run_id).update(logs_json=logs)
+    def _is_cancelled():
+        return TestRun.objects.filter(id=run_id, cancel_requested=True).exists()
 
-    append_log(f"> [Celery Worker] Đã nhận phiên {test_run.run_code} trên worker {self.request.id[:8]}", 'info')
+    def _run_one(item, worker_idx=1):
+        nonlocal passed_cnt, failed_cnt, error_cnt, running_cnt
+        if _is_cancelled():
+            return None
+        if time.time() > deadline_ts:
+            raise TimeoutError(f"Vượt quá giới hạn thời gian {TEST_RUN_TIMEOUT_SECONDS}s cho phiên chạy.")
 
-    try:
-        total_cases = len(cases_payload)
-        for idx, item in enumerate(cases_payload, 1):
-            # Kiểm tra tín hiệu hủy từ DB
-            fresh_run = TestRun.objects.filter(id=run_id).values('cancel_requested').first()
-            if fresh_run and fresh_run.get('cancel_requested'):
-                append_log(f"> [Celery] Nhận tín hiệu hủy phiên {test_run.run_code} (FR-5.7).", 'failed')
-                break
+        tc_id = item['id']
+        tc_code = item['tc_code']
 
-            tc_id = item.get('id')
-            tc_code = item.get('tc_code', f"TC-{idx:03d}")
-            append_log(f"> [Worker] Đang thực thi {tc_code}: {item.get('name')}...", 'info')
-
+        with state_lock:
+            running_cnt += 1
             TestRun.objects.filter(id=run_id).update(
-                current_step_text=f"Đang chạy {tc_code} ({idx}/{total_cases})",
-                progress_percent=int(round(((idx - 1) / total_cases) * 100))
+                running_tests=running_cnt,
+                current_step_text=f"Đang chạy {tc_code}: {item['name']}"[:255],
             )
+        _append_run_log(run_id, f"> [Thread #{worker_idx}] Bắt đầu {tc_code}: {item['name']}...", 'info')
 
-            res_list = execute_test_cases(url, [item], credentials=creds, run_id=run_id)
+        try:
+            res_list = execute_test_cases(
+                url,
+                [item],
+                credentials=creds,
+                run_id=run_id,
+                is_cancelled=_is_cancelled,
+                deadline_ts=deadline_ts,
+            )
             res = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Playwright error'}
-            collected_results.append(res)
+        finally:
+            with state_lock:
+                running_cnt = max(0, running_cnt - 1)
 
-            status_val = res.get('status', 'FAILED')
+        status_val = res.get('status', 'FAILED')
+        err_msg = res.get('error', '')
+        TestResult.objects.create(
+            test_run_id=run_id,
+            test_case_id=tc_id,
+            status=status_val,
+            duration=res.get('duration', 0.0),
+            error_message=err_msg,
+            failed_step_number=res.get('failed_step_number'),
+            screenshot_path=res.get('screenshot_path', ''),
+            step_results_log={'steps': res.get('step_logs', [])},
+        )
+
+        with state_lock:
             if status_val == 'PASSED':
                 passed_cnt += 1
             elif status_val == 'FAILED':
                 failed_cnt += 1
             else:
                 error_cnt += 1
-
-            err_msg = res.get('error', '')
-            TestResult.objects.create(
-                test_run_id=run_id,
-                test_case_id=tc_id,
-                status=status_val,
-                duration=res.get('duration', 0.0),
-                error_message=err_msg,
-                failed_step_number=res.get('failed_step_number'),
-                screenshot_path=res.get('screenshot_path', ''),
-                step_results_log={'steps': res.get('step_logs', [])},
-            )
-
+            collected_results.append(res)
             done_cnt = passed_cnt + failed_cnt + error_cnt
-            pct = int(round((done_cnt / total_cases) * 100))
+            pct = int(round((done_cnt / len(cases_payload)) * 100)) if cases_payload else 0
             TestRun.objects.filter(id=run_id).update(
                 passed_tests=passed_cnt,
                 failed_tests=failed_cnt,
                 error_tests=error_cnt,
+                running_tests=running_cnt,
                 progress_percent=pct,
                 duration=round(time.time() - start_ts, 2),
             )
-            lvl = 'passed' if status_val == 'PASSED' else 'failed'
-            append_log(f"> [Worker] Hoàn tất {tc_code} -> [{status_val} {res.get('duration', 0.0)}s]", lvl)
 
-        fresh_run = TestRun.objects.filter(id=run_id).values('cancel_requested').first()
-        was_cancelled = fresh_run and fresh_run.get('cancel_requested')
-        final_status = 'CANCELLED' if was_cancelled else 'COMPLETED'
+        lvl = 'passed' if status_val == 'PASSED' else 'failed'
+        _append_run_log(run_id, f"> [Thread #{worker_idx}] Xong {tc_code} -> [{status_val} {res.get('duration', 0.0)}s]", lvl)
+        return res
 
+    final_status = 'COMPLETED'
+    timed_out = False
+    try:
+        if parallel and len(cases_payload) > 1:
+            max_w = min(4, len(cases_payload))
+            with ThreadPoolExecutor(max_workers=max_w, thread_name_prefix=f'nexusai-case-{run_id}') as pool:
+                futures = []
+                for i, item in enumerate(cases_payload):
+                    if _is_cancelled() or time.time() > deadline_ts:
+                        break
+                    futures.append((item, pool.submit(_run_one, item, (i % max_w) + 1)))
+
+                for item, fut in futures:
+                    try:
+                        fut.result()
+                    except TimeoutError as tex:
+                        timed_out = True
+                        _append_run_log(run_id, f"> [TIMEOUT] {item['tc_code']}: {tex}", 'failed')
+                    except Exception as ex:
+                        with state_lock:
+                            error_cnt += 1
+                        _append_run_log(run_id, f"> [Lỗi Thread] {item['tc_code']}: {ex}", 'failed')
+        else:
+            for i, item in enumerate(cases_payload):
+                if _is_cancelled():
+                    break
+                if time.time() > deadline_ts:
+                    timed_out = True
+                    _append_run_log(run_id, f"> [TIMEOUT] Quá thời gian tối đa {TEST_RUN_TIMEOUT_SECONDS}s.", 'failed')
+                    break
+                _run_one(item, 1)
+
+        was_cancelled = _is_cancelled()
         if was_cancelled:
+            final_status = 'CANCELLED'
+        elif timed_out or time.time() > deadline_ts:
+            final_status = 'FAILED'
+            timed_out = True
+        else:
+            final_status = 'COMPLETED'
+
+        if was_cancelled or timed_out:
             done_ids = {r.get('id') for r in collected_results if r}
+            reason = 'Chưa thực thi do phiên chạy bị hủy (FR-5.7).' if was_cancelled else f'Chưa thực thi do quá thời gian timeout ({TEST_RUN_TIMEOUT_SECONDS}s).'
             for item in cases_payload:
-                if item['id'] not in done_ids:
+                if item['id'] not in done_ids and not TestResult.objects.filter(test_run_id=run_id, test_case_id=item['id']).exists():
                     TestResult.objects.create(
                         test_run_id=run_id,
                         test_case_id=item['id'],
                         status='ERROR',
                         duration=0.0,
-                        error_message='Chưa thực thi do phiên chạy bị hủy (FR-5.7).',
+                        error_message=reason,
                         step_results_log={'steps': []},
                     )
                     error_cnt += 1
 
         total_dur = round(time.time() - start_ts, 2)
+        step_msg = "Đã hủy bỏ" if was_cancelled else ("Quá thời gian timeout" if timed_out else "Đã hoàn tất")
         TestRun.objects.filter(id=run_id).update(
             status=final_status,
             passed_tests=passed_cnt,
             failed_tests=failed_cnt,
             error_tests=error_cnt,
+            running_tests=0,
             progress_percent=100,
             duration=total_dur,
             completed_at=timezone.now(),
-            current_step_text="Đã hoàn tất" if not was_cancelled else "Đã hủy bỏ"
+            current_step_text=step_msg,
         )
-        append_log(f"> [{final_status}] Hoàn tất phiên chạy ({passed_cnt}/{total_cases} đạt, {total_dur}s).", 'passed' if not was_cancelled else 'failed')
+        _append_run_log(
+            run_id,
+            f"> [{final_status}] Hoàn tất phiên chạy ({passed_cnt}/{len(cases_payload)} đạt, {total_dur}s).",
+            'passed' if final_status == 'COMPLETED' else 'failed'
+        )
     except Exception as ex:
+        final_status = 'FAILED'
         TestRun.objects.filter(id=run_id).update(
             status='FAILED',
+            running_tests=0,
             duration=round(time.time() - start_ts, 2),
             completed_at=timezone.now(),
-            current_step_text=f"Lỗi: {ex}"
+            current_step_text=f"Lỗi: {ex}"[:255],
         )
-        append_log(f"> [FAILED] Sự cố hạ tầng worker Celery: {ex}", 'failed')
+        _append_run_log(run_id, f"> [FAILED] Sự cố luồng thực thi: {ex}", 'failed')
+    finally:
+        # FR-5.8: Tự động kích hoạt phiên QUEUED tiếp theo của cùng dự án (FIFO) nếu có
+        try:
+            next_queued = (
+                TestRun.objects.filter(project_id=project_id, status='QUEUED', cancel_requested=False)
+                .select_related('project')
+                .order_by('id')
+                .first()
+            )
+            if next_queued and next_queued.project and not TestRun.objects.filter(project_id=project_id, status='RUNNING').exists():
+                next_cases = _build_cases_payload_for_project(next_queued.project)
+                next_creds = decrypt_project_credentials(next_queued.project.test_credentials)
+                submit_test_run(next_queued.id, next_queued.project.url, next_cases, next_creds, project_id)
+        except Exception:
+            pass
+        close_old_connections()
 
     return {'run_id': run_id, 'status': final_status}
 
 
-@shared_task(bind=True)
-def async_generate_ai_testcases(self, job_id, url, project_id, run_dry_run=False):
+def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
     """
-    Celery task quét DOM và gọi Gemini AI sinh kịch bản test bất đồng bộ (FR-4.1 - FR-4.4):
-    - Cập nhật trạng thái CRAWLING -> GENERATING -> COMPLETED.
-    - Lưu AIGenerationJob, TestCase, TestStep và AIEvaluationLog vào CSDL.
+    Hàm worker ThreadPoolExecutor quét DOM và gọi Gemini AI sinh kịch bản test bất đồng bộ (FR-4.1 - FR-4.4):
+    - Trạng thái (QUEUED -> CRAWLING -> GENERATING -> COMPLETED/FAILED/CANCELLED) và tín hiệu hủy lưu trong CSDL.
+    - Ghi nhận chính xác mô hình thực tế đã sinh kết quả (kể cả khi chuyển sang mô hình dự phòng).
+    - Giới hạn thời gian tổng thể AI_JOB_TIMEOUT_SECONDS.
     """
+    close_old_connections()
     job = AIGenerationJob.objects.filter(id=job_id).first()
     if not job:
         return {'error': 'Job not found'}
 
-    job.status = 'CRAWLING'
-    job.save(update_fields=['status'])
+    def _is_job_cancelled():
+        return AIGenerationJob.objects.filter(id=job_id, cancel_requested=True).exists()
+
+    if _is_job_cancelled() or job.status == 'CANCELLED':
+        return {'job_id': job_id, 'status': 'CANCELLED'}
 
     start_ts = time.time()
+    deadline_ts = start_ts + AI_JOB_TIMEOUT_SECONDS
+    AIGenerationJob.objects.filter(id=job_id).update(status='CRAWLING')
+
     try:
-        # 1. Cào DOM & Gọi Gemini
-        job.status = 'GENERATING'
-        job.save(update_fields=['status'])
+        AIGenerationJob.objects.filter(id=job_id).update(status='GENERATING')
+        generated_cases, extracted_elements, token_usage = scrape_and_analyze(
+            url, is_cancelled=_is_job_cancelled, deadline_ts=deadline_ts
+        )
 
-        generated_cases, extracted_elements, token_usage = scrape_and_analyze(url)
+        if _is_job_cancelled():
+            raise InterruptedError("Tác vụ sinh AI đã bị hủy theo yêu cầu người dùng.")
 
-        job.scanned_elements_json = extracted_elements
-        job.save(update_fields=['scanned_elements_json'])
+        used_model = token_usage.get('model') or job.model_name
+        AIGenerationJob.objects.filter(id=job_id).update(
+            scanned_elements_json=extracted_elements,
+            model_name=used_model,
+        )
 
-        from .models import Project, TestStep
         proj = Project.objects.filter(id=project_id).first()
         creds = decrypt_project_credentials(proj.test_credentials) if proj else {}
 
         saved_cases = []
         for item in generated_cases:
+            if _is_job_cancelled():
+                raise InterruptedError("Tác vụ sinh AI đã bị hủy theo yêu cầu người dùng.")
             steps_data = item.get('steps', [])
             tc = TestCase.objects.create(
                 project=proj,
-                generation_job=job,
+                generation_job_id=job_id,
                 name=item.get('name', 'Tự động kiểm thử E2E'),
                 description=item.get('description', ''),
                 severity=item.get('severity', 'MEDIUM'),
@@ -234,17 +400,82 @@ def async_generate_ai_testcases(self, job_id, url, project_id, run_dry_run=False
             saved_cases.append(tc.id)
 
         dur = round(time.time() - start_ts, 2)
-        job.status = 'COMPLETED'
-        job.duration = dur
-        job.prompt_tokens = token_usage.get('prompt_tokens', 0)
-        job.completion_tokens = token_usage.get('completion_tokens', 0)
-        job.total_tokens = token_usage.get('total_tokens', 0)
-        job.generated_count = len(saved_cases)
-        job.save()
+        AIGenerationJob.objects.filter(id=job_id).update(
+            status='COMPLETED',
+            model_name=used_model,
+            duration=dur,
+            prompt_tokens=token_usage.get('prompt_tokens', 0),
+            completion_tokens=token_usage.get('completion_tokens', 0),
+            total_tokens=token_usage.get('total_tokens', 0),
+            generated_count=len(saved_cases),
+        )
+        return {'job_id': job_id, 'status': 'COMPLETED'}
+    except InterruptedError as ie:
+        AIGenerationJob.objects.filter(id=job_id).update(
+            status='CANCELLED',
+            error_message=str(ie),
+            duration=round(time.time() - start_ts, 2),
+        )
+        return {'job_id': job_id, 'status': 'CANCELLED'}
     except Exception as ex:
-        job.status = 'FAILED'
-        job.error_message = str(ex)
-        job.duration = round(time.time() - start_ts, 2)
-        job.save()
+        AIGenerationJob.objects.filter(id=job_id).update(
+            status='FAILED',
+            error_message=str(ex),
+            duration=round(time.time() - start_ts, 2),
+        )
+        return {'job_id': job_id, 'status': 'FAILED'}
+    finally:
+        close_old_connections()
 
-    return {'job_id': job_id, 'status': job.status}
+
+def reconcile_interrupted_jobs():
+    """
+    Khôi phục an toàn các phiên chạy bị gián đoạn khi máy chủ khởi động lại:
+    - Các TestRun ở trạng thái RUNNING -> FAILED (tránh treo RUNNING vĩnh viễn).
+    - Các AIGenerationJob ở trạng thái CRAWLING/GENERATING -> FAILED.
+    - Các TestRun đang QUEUED (chưa bị hủy) -> tự động xếp lại vào ThreadPoolExecutor.
+    """
+    global _RECONCILED_ON_BOOT
+    if _RECONCILED_ON_BOOT:
+        return
+    _RECONCILED_ON_BOOT = True
+
+    now_dt = timezone.now()
+    stale_runs = list(TestRun.objects.filter(status='RUNNING'))
+    for run in stale_runs:
+        logs = list(run.logs_json or [])
+        logs.append({
+            'text': "> [HỆ THỐNG] Phiên chạy bị gián đoạn do máy chủ khởi động lại (trạng thái được bảo toàn từ CSDL).",
+            'level': 'failed',
+            'time': now_dt.strftime('%H:%M:%S'),
+        })
+        TestRun.objects.filter(id=run.id).update(
+            status='FAILED',
+            running_tests=0,
+            completed_at=now_dt,
+            current_step_text='Gián đoạn do máy chủ khởi động lại',
+            logs_json=logs,
+        )
+
+    AIGenerationJob.objects.filter(status__in=('CRAWLING', 'GENERATING')).update(
+        status='FAILED',
+        error_message='Tác vụ sinh kịch bản AI bị gián đoạn do máy chủ khởi động lại.',
+    )
+    AIGenerationJob.objects.filter(status='QUEUED', cancel_requested=True).update(
+        status='CANCELLED',
+        error_message='Đã hủy trước khi thực thi.',
+    )
+
+    queued_runs = list(
+        TestRun.objects.filter(status='QUEUED', cancel_requested=False)
+        .select_related('project')
+        .order_by('id')
+    )
+    dispatched_projects = set()
+    for q_run in queued_runs:
+        if q_run.project_id in dispatched_projects or not q_run.project:
+            continue
+        dispatched_projects.add(q_run.project_id)
+        cases = _build_cases_payload_for_project(q_run.project)
+        creds = decrypt_project_credentials(q_run.project.test_credentials)
+        submit_test_run(q_run.id, q_run.project.url, cases, creds, q_run.project_id)

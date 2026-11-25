@@ -187,15 +187,43 @@ class TestCaseSchema(BaseModel):
 # ==============================================================================
 # 4. QUÉT DOM & GỌI GEMINI AI SINH TEST CASE (FR-4.1 - FR-4.4)
 # ==============================================================================
-def scrape_and_analyze(url):
+DEFAULT_GEMINI_FALLBACK_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+]
+
+
+def get_gemini_model_chain():
+    """Trả về chuỗi mô hình Gemini theo thứ tự ưu tiên từ settings/.env."""
+    primary = (getattr(settings, 'GEMINI_MODEL', '') or os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')).strip()
+    configured_fallbacks = list(getattr(settings, 'GEMINI_FALLBACK_MODELS', DEFAULT_GEMINI_FALLBACK_MODELS))
+    chain = []
+    for m in [primary] + configured_fallbacks:
+        m_clean = (m or '').strip()
+        if m_clean and m_clean not in chain:
+            chain.append(m_clean)
+    return chain or list(DEFAULT_GEMINI_FALLBACK_MODELS)
+
+
+def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None):
     """
     1. Kiểm tra SSRF an toàn trên URL.
     2. Dùng Playwright mở URL và trích xuất các phần tử DOM tương tác (button, input, form, a...).
-    3. Gửi DOM sang Gemini AI (mô hình gemini-3.5-flash-lite) với prompt chuẩn E2E và Few-shot.
+    3. Gửi DOM sang Gemini AI (ưu tiên gemini-3.5-flash-lite, tự chuyển mô hình dự phòng theo thứ tự khi lỗi)
+       với prompt chuẩn E2E và Few-shot.
     4. Xác thực kết quả bằng Pydantic TestCaseSchema (NFR-9) kèm retry.
     """
     validate_url_security(url)
 
+    def _check_abort():
+        if is_cancelled and is_cancelled():
+            raise InterruptedError("Phiên sinh AI đã bị hủy theo yêu cầu người dùng.")
+        if deadline_ts and time.time() > deadline_ts:
+            raise TimeoutError("Quá thời gian xử lý quét DOM & sinh kịch bản AI.")
+
+    _check_abort()
     extracted_elements = []
 
     with sync_playwright() as p:
@@ -253,15 +281,14 @@ def scrape_and_analyze(url):
         extracted_elements = raw_elements
         browser.close()
 
+    _check_abort()
+
     api_key = getattr(settings, 'GEMINI_API_KEY', '') or os.environ.get('GEMINI_API_KEY', '')
     if not api_key:
         raise ValueError("Chưa cấu hình GEMINI_API_KEY trong hệ thống.")
 
     genai.configure(api_key=api_key)
-
-    # Khóa cố định một mô hình duy nhất theo kiến trúc SRS/HLD
-    chosen_model = getattr(settings, 'GEMINI_MODEL', '') or os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
-    model = genai.GenerativeModel(chosen_model)
+    model_chain = get_gemini_model_chain()
 
     prompt = f"""Bạn là Chuyên gia Kiểm thử Tự động hóa QA Automation Cao cấp (Senior QA Automation Engineer).
 Nhiệm vụ của bạn là phân tích cấu trúc DOM trang web mục tiêu và tự động sinh ra các kịch bản kiểm thử E2E (End-to-End) đa bước chuẩn xác.
@@ -374,54 +401,66 @@ CHỈ TRẢ VỀ DUY NHẤT CHUỖI JSON ARRAY HỢP LỆ, KHÔNG BỌC TRONG MA
 """
 
     last_error = None
+    tried_models = []
 
-    for attempt in range(2):
-        try:
-            current_prompt = prompt
-            if attempt > 0 and last_error:
-                time.sleep(3.0)
-                current_prompt = (
-                    f"{prompt}\n\n"
-                    f"[LƯU Ý THỬ LẠI - PHẢN HỒI LỖI LẦN TRƯỚC]: Lần phản hồi trước gặp lỗi: {str(last_error)}. "
-                    f"Vui lòng tự sửa lỗi và đảm bảo trả về chuỗi JSON array hợp lệ, tuân thủ 100% Pydantic Schema."
-                )
+    for candidate_model in model_chain:
+        _check_abort()
+        tried_models.append(candidate_model)
+        model = genai.GenerativeModel(candidate_model)
 
-            response = model.generate_content(current_prompt, request_options={'timeout': 35})
-            raw_text = response.text
-            usage = getattr(response, 'usage_metadata', None)
-            p_tok = getattr(usage, 'prompt_token_count', 0) if usage else max(1, len(current_prompt) // 4)
-            c_tok = getattr(usage, 'candidates_token_count', 0) if usage else max(1, len(raw_text or '') // 4)
-            t_tok = getattr(usage, 'total_token_count', 0) if usage else (p_tok + c_tok)
+        for attempt in range(2):
+            _check_abort()
+            try:
+                current_prompt = prompt
+                if attempt > 0 and last_error:
+                    time.sleep(3.0)
+                    _check_abort()
+                    current_prompt = (
+                        f"{prompt}\n\n"
+                        f"[LƯU Ý THỬ LẠI - PHẢN HỒI LỖI LẦN TRƯỚC]: Lần phản hồi trước gặp lỗi: {str(last_error)}. "
+                        f"Vui lòng tự sửa lỗi và đảm bảo trả về chuỗi JSON array hợp lệ, tuân thủ 100% Pydantic Schema."
+                    )
 
-            match = re.search(r'\[.*\]', raw_text, re.DOTALL)
-            if not match:
-                raise ValueError("AI không trả về khối JSON array hợp lệ.")
+                response = model.generate_content(current_prompt, request_options={'timeout': 35})
+                raw_text = response.text
+                usage = getattr(response, 'usage_metadata', None)
+                p_tok = getattr(usage, 'prompt_token_count', 0) if usage else max(1, len(current_prompt) // 4)
+                c_tok = getattr(usage, 'candidates_token_count', 0) if usage else max(1, len(raw_text or '') // 4)
+                t_tok = getattr(usage, 'total_token_count', 0) if usage else (p_tok + c_tok)
 
-            parsed_json = json.loads(match.group(0))
-            if not isinstance(parsed_json, list):
-                raise ValueError("Dữ liệu phản hồi phải là một danh sách JSON array các kịch bản kiểm thử.")
+                match = re.search(r'\[.*\]', raw_text, re.DOTALL)
+                if not match:
+                    raise ValueError("AI không trả về khối JSON array hợp lệ.")
 
-            # Xác thực cấu trúc qua Pydantic TestCaseSchema (NFR-9)
-            validated_cases = []
-            for item in parsed_json:
-                validated = TestCaseSchema.model_validate(item)
-                validated_cases.append(validated.model_dump())
+                parsed_json = json.loads(match.group(0))
+                if not isinstance(parsed_json, list):
+                    raise ValueError("Dữ liệu phản hồi phải là một danh sách JSON array các kịch bản kiểm thử.")
 
-            token_usage = {
-                'model': chosen_model,
-                'prompt_tokens': int(p_tok or 0),
-                'completion_tokens': int(c_tok or 0),
-                'total_tokens': int(t_tok or (int(p_tok or 0) + int(c_tok or 0))),
-            }
-            return validated_cases, extracted_elements, token_usage
-        except Exception as ex:
-            last_error = ex
-            err_lower = str(ex).lower()
-            if any(k in err_lower for k in ('404', 'not found', '429', 'quota', 'rate limit', '504', 'timeout')):
-                break
-            time.sleep(1.0)
+                # Xác thực cấu trúc qua Pydantic TestCaseSchema (NFR-9)
+                validated_cases = []
+                for item in parsed_json:
+                    validated = TestCaseSchema.model_validate(item)
+                    validated_cases.append(validated.model_dump())
 
-    raise ValueError(f"Không thể sinh kịch bản kiểm thử AI sau các lần thử: {last_error}")
+                token_usage = {
+                    'model': candidate_model,
+                    'tried_models': list(tried_models),
+                    'prompt_tokens': int(p_tok or 0),
+                    'completion_tokens': int(c_tok or 0),
+                    'total_tokens': int(t_tok or (int(p_tok or 0) + int(c_tok or 0))),
+                }
+                return validated_cases, extracted_elements, token_usage
+            except (InterruptedError, TimeoutError):
+                raise
+            except Exception as ex:
+                last_error = ex
+                err_lower = str(ex).lower()
+                # Khi gặp lỗi hạ tầng/quota/model -> chuyển ngay sang mô hình dự phòng tiếp theo theo thứ tự
+                if any(k in err_lower for k in ('404', 'not found', '429', 'quota', 'rate limit', 'resource_exhausted', '503', '504', 'timeout', 'unavailable')):
+                    break
+                time.sleep(1.0)
+
+    raise ValueError(f"Không thể sinh kịch bản kiểm thử AI sau khi thử chuỗi mô hình {tried_models}: {last_error}")
 
 
 # ==============================================================================
@@ -647,11 +686,11 @@ def evaluate_generated_testcase(tc_data, steps_data, scanned_elements=None, url=
 # ==============================================================================
 # 6. ĐỘNG CƠ THỰC THI KIỂM THỬ PLAYWRIGHT HEADLESS (FR-5.1 - FR-5.7)
 # ==============================================================================
-def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None):
+def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None, is_cancelled=None, deadline_ts=None):
     """
     Thực thi một kịch bản E2E đơn lẻ trong Browser Context độc lập.
     Kiểm tra SSRF trước mỗi bước navigate, thay thế an toàn {{username}}/{{password}},
-    và chụp ảnh màn hình defect khi phát hiện assertion failure.
+    hỗ trợ tín hiệu hủy từ CSDL (is_cancelled) và giới hạn thời gian (deadline_ts).
     """
     tc_id = tc.get('id')
     tc_name = tc.get('name', 'Kịch bản kiểm thử')
@@ -673,9 +712,13 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
     try:
         if steps:
             for step in steps:
-                if cancel_event and cancel_event.is_set():
+                if (cancel_event and cancel_event.is_set()) or (is_cancelled and is_cancelled()):
                     tc_status = 'ERROR'
                     error_message = 'Phiên chạy đã bị hủy bỏ theo yêu cầu của người dùng (FR-5.7).'
+                    break
+                if deadline_ts and time.time() > deadline_ts:
+                    tc_status = 'ERROR'
+                    error_message = 'Quá thời gian thực thi phiên kiểm thử (Timeout).'
                     break
 
                 s_order = step.get('step_order', 1)
@@ -817,11 +860,11 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
     }
 
 
-def execute_test_cases(url, test_cases, credentials=None, run_id=None, cancel_event=None, on_case_done=None):
+def execute_test_cases(url, test_cases, credentials=None, run_id=None, cancel_event=None, on_case_done=None, is_cancelled=None, deadline_ts=None):
     """
     Thực thi danh sách test case trên trang web mục tiêu bằng Playwright Python:
     - Kiểm tra an toàn SSRF trên URL đích.
-    - Hỗ trợ hủy phiên giữa chừng qua cancel_event (FR-5.7) và callback on_case_done để cập nhật DB real-time.
+    - Hỗ trợ hủy phiên giữa chừng qua CSDL (is_cancelled) / cancel_event (FR-5.7) và timeout (deadline_ts).
     """
     validate_url_security(url)
     results = []
@@ -831,9 +874,14 @@ def execute_test_cases(url, test_cases, credentials=None, run_id=None, cancel_ev
         browser = p.chromium.launch(headless=True)
         try:
             for tc in test_cases:
-                if cancel_event and cancel_event.is_set():
+                if (cancel_event and cancel_event.is_set()) or (is_cancelled and is_cancelled()):
                     break
-                res = _run_case_on_browser(browser, url, tc, creds, run_id=run_id, cancel_event=cancel_event)
+                if deadline_ts and time.time() > deadline_ts:
+                    break
+                res = _run_case_on_browser(
+                    browser, url, tc, creds, run_id=run_id,
+                    cancel_event=cancel_event, is_cancelled=is_cancelled, deadline_ts=deadline_ts
+                )
                 results.append(res)
                 if on_case_done:
                     on_case_done(res)
