@@ -22,8 +22,16 @@ DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv(
     'ALLOWED_HOSTS',
-    'localhost,127.0.0.1,nexusai-ecof.onrender.com'
+    'localhost,127.0.0.1,nexusai-ecof.onrender.com,.onrender.com'
 ).split(',') if h.strip()]
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.getenv(
+        'CSRF_TRUSTED_ORIGINS',
+        'https://nexusai-ecof.onrender.com,https://*.onrender.com'
+    ).split(',') if o.strip()
+]
 
 
 # Application definition

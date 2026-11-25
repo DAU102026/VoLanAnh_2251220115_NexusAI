@@ -19,7 +19,14 @@ class CoreConfig(AppConfig):
         is_runserver_main = ('runserver' in cmd_args) and (os.environ.get('RUN_MAIN') == 'true')
         if is_gunicorn or is_runserver_main:
             try:
+                from django.contrib.auth.models import User
+                from django.core.management import call_command
+                if not User.objects.exists():
+                    call_command('seed_demo_data')
+            except Exception as ex:
+                print(f"[CoreConfig] Auto-seed skipped/failed: {ex}", file=sys.stderr)
+            try:
                 from .tasks import reconcile_interrupted_jobs
                 reconcile_interrupted_jobs()
-            except Exception:
-                pass
+            except Exception as ex:
+                print(f"[CoreConfig] Reconcile skipped/failed: {ex}", file=sys.stderr)
