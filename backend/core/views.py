@@ -1,6 +1,7 @@
 import csv
 import json
 import time
+import uuid
 from pathlib import Path
 from django.conf import settings
 from django.db import connection
@@ -1572,8 +1573,7 @@ def api_run_tests(request):
 
         creds = decrypt_project_credentials(proj.test_credentials)
         now_dt = timezone.now()
-        run_seq = (TestRun.objects.count() + 1) % 1000 or 1
-        run_code = f"#RUN-{now_dt.strftime('%Y%m%d%H%M%S')}-{run_seq:03d}"
+        run_code = f"#RUN-{now_dt.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
 
         # Quy tắc FR-5.8: Nếu cùng một dự án đang có phiên chạy QUEUED hoặc RUNNING -> Xếp hàng tuần tự
         active_run = TestRun.objects.filter(project=proj, status__in=('QUEUED', 'RUNNING')).order_by('-id').first()

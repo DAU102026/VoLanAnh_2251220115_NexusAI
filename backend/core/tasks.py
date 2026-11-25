@@ -313,10 +313,12 @@ def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
     deadline_ts = start_ts + AI_JOB_TIMEOUT_SECONDS
     AIGenerationJob.objects.filter(id=job_id).update(status='CRAWLING')
 
+    def _update_phase(phase):
+        AIGenerationJob.objects.filter(id=job_id, cancel_requested=False).update(status=phase)
+
     try:
-        AIGenerationJob.objects.filter(id=job_id).update(status='GENERATING')
         generated_cases, extracted_elements, token_usage = scrape_and_analyze(
-            url, is_cancelled=_is_job_cancelled, deadline_ts=deadline_ts
+            url, is_cancelled=_is_job_cancelled, deadline_ts=deadline_ts, on_phase=_update_phase
         )
 
         if _is_job_cancelled():

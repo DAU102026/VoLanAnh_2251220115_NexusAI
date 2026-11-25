@@ -207,7 +207,23 @@ def get_gemini_model_chain():
     return chain or list(DEFAULT_GEMINI_FALLBACK_MODELS)
 
 
-def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None):
+def _attach_ssrf_route(page):
+    """Chặn mọi request điều hướng nguy hiểm (bao gồm HTTP redirect) tới IP nội bộ/metadata."""
+    def handle_route(route):
+        req = route.request
+        if req.is_navigation_request():
+            try:
+                validate_url_security(req.url)
+                route.continue_()
+            except Exception:
+                route.abort("blockedbyclient")
+        else:
+            route.continue_()
+
+    page.route("**/*", handle_route)
+
+
+def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None, on_phase=None):
     """
     1. Kiểm tra SSRF an toàn trên URL.
     2. Dùng Playwright mở URL và trích xuất các phần tử DOM tương tác (button, input, form, a...).
@@ -224,6 +240,8 @@ def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None):
             raise TimeoutError("Quá thời gian xử lý quét DOM & sinh kịch bản AI.")
 
     _check_abort()
+    if on_phase:
+        on_phase('CRAWLING')
     extracted_elements = []
 
     with sync_playwright() as p:
@@ -232,18 +250,7 @@ def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None):
         page = context.new_page()
 
         # Chặn các request điều hướng nguy hiểm (SSRF Protection qua page.route)
-        def handle_route(route):
-            req = route.request
-            if req.is_navigation_request():
-                try:
-                    validate_url_security(req.url)
-                    route.continue_()
-                except Exception:
-                    route.abort("blockedbyclient")
-            else:
-                route.continue_()
-
-        page.route("**/*", handle_route)
+        _attach_ssrf_route(page)
         page.goto(url, timeout=30000, wait_until='domcontentloaded')
         # Kiểm tra an toàn URL sau khi hoàn tất tải trang
         validate_url_security(page.url)
@@ -282,6 +289,8 @@ def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None):
         browser.close()
 
     _check_abort()
+    if on_phase:
+        on_phase('GENERATING')
 
     api_key = getattr(settings, 'GEMINI_API_KEY', '') or os.environ.get('GEMINI_API_KEY', '')
     if not api_key:
@@ -699,6 +708,7 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
 
     context = browser.new_context(viewport={'width': 1280, 'height': 800})
     page = context.new_page()
+    _attach_ssrf_route(page)
 
     tc_status = 'PASSED'
     error_message = ''
@@ -729,14 +739,16 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
                 expected = step.get('expected_value', '') or ''
                 step_desc = step.get('description', '') or action
 
-                # Thay thế biến giữ chỗ an toàn
-                if '{{username}}' in str(val):
+                # Thay thế biến giữ chỗ an toàn (báo lỗi nếu dự án chưa cấu hình tài khoản test)
+                uses_user = '{{username}}' in str(val) or '{{username}}' in str(expected)
+                uses_pass = '{{password}}' in str(val) or '{{password}}' in str(expected)
+                if (uses_user and not u_val) or (uses_pass and not p_val):
+                    raise ValueError("Dự án chưa cấu hình tài khoản test (test_credentials) để thay thế biến {{username}}/{{password}}.")
+                if uses_user:
                     val = str(val).replace('{{username}}', u_val)
-                if '{{password}}' in str(val):
-                    val = str(val).replace('{{password}}', p_val)
-                if '{{username}}' in str(expected):
                     expected = str(expected).replace('{{username}}', u_val)
-                if '{{password}}' in str(expected):
+                if uses_pass:
+                    val = str(val).replace('{{password}}', p_val)
                     expected = str(expected).replace('{{password}}', p_val)
 
                 s_start = time.time()
@@ -745,6 +757,7 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
                         dest_url = target if str(target).startswith('http') else url
                         validate_url_security(dest_url)
                         page.goto(dest_url, timeout=15000, wait_until='domcontentloaded')
+                        validate_url_security(page.url)
                     elif action == 'fill':
                         page.wait_for_selector(target, timeout=10000)
                         page.fill(target, str(val))

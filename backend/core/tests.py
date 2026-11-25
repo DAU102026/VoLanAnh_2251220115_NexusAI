@@ -56,6 +56,63 @@ class FernetEncryptionTests(TestCase):
         empty_creds = decrypt_project_credentials('')
         self.assertEqual(empty_creds, {'username': '', 'password': ''})
 
+    def test_runner_fails_cleanly_when_placeholder_creds_missing(self):
+        """Dự án chưa cấu hình tài khoản test nhưng bước dùng {{username}}/{{password}} phải báo lỗi rõ ràng."""
+        from core.services import _run_case_on_browser
+
+        class DummyPage:
+            def route(self, *a, **k): pass
+        class DummyCtx:
+            def new_page(self): return DummyPage()
+            def close(self): pass
+        class DummyBrowser:
+            def new_context(self, **k): return DummyCtx()
+
+        tc = {
+            'id': 999,
+            'name': 'Missing Creds Case',
+            'steps': [{'step_order': 1, 'action_type': 'fill', 'target_selector': '#u', 'input_value': '{{username}}'}],
+        }
+        res = _run_case_on_browser(DummyBrowser(), 'https://www.saucedemo.com', tc, {'username': '', 'password': ''})
+        self.assertEqual(res['status'], 'FAILED')
+        self.assertIn('chưa cấu hình tài khoản test', res['error'])
+
+    def test_attach_ssrf_route_blocks_internal_redirect(self):
+        """Kiểm tra _attach_ssrf_route chặn request điều hướng tới 127.0.0.1 / metadata IP."""
+        from core.services import _attach_ssrf_route
+        captured = {}
+
+        class DummyPage:
+            def route(self, pattern, fn):
+                captured['handler'] = fn
+
+        _attach_ssrf_route(DummyPage())
+
+        class DummyReq:
+            def __init__(self, url):
+                self.url = url
+            def is_navigation_request(self):
+                return True
+
+        class DummyRoute:
+            def __init__(self, url):
+                self.request = DummyReq(url)
+                self.aborted = False
+                self.continued = False
+            def abort(self, reason=None):
+                self.aborted = True
+            def continue_(self):
+                self.continued = True
+
+        r_bad = DummyRoute('http://127.0.0.1:8000/admin')
+        captured['handler'](r_bad)
+        self.assertTrue(r_bad.aborted)
+        self.assertFalse(r_bad.continued)
+
+        r_meta = DummyRoute('http://169.254.169.254/latest/meta-data/')
+        captured['handler'](r_meta)
+        self.assertTrue(r_meta.aborted)
+
 
 REAL_SCANNED_ELEMENTS = [
     {
@@ -254,6 +311,19 @@ class RBACAndSecurityTests(TestCase):
         # Truy cập chi tiết dự án
         r_det = c.get(f'/projects/{self.project.id}/')
         self.assertEqual(r_det.status_code, 403)
+
+        # Kiểm tra danh sách & các màn tổng hợp chỉ lọc dữ liệu theo dự án thành viên (FR-2.5)
+        for view_url in ('/projects/', '/testcases/', '/ai-review/', '/reports/', '/history/', '/analytics/'):
+            rv = c.get(view_url)
+            self.assertEqual(rv.status_code, 200)
+            self.assertNotContains(rv, 'RBAC Test Project')
+
+        test_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-FR25-CHECK',
+            status='COMPLETED', total_tests=1, passed_tests=1
+        )
+        self.assertEqual(c.get(f'/realtime-runner/?run_id={test_run.id}').status_code, 403)
+        self.assertEqual(c.get(f'/api/reports/export/?run_id={test_run.id}').status_code, 403)
 
         # Chạy test trên dự án
         r_run = c.post('/api/run-tests/', data=json.dumps({'project_id': self.project.id}), content_type='application/json')
