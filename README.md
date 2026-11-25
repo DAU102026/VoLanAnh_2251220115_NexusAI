@@ -4,6 +4,10 @@
 > 📖 **Tài liệu hướng dẫn nghiệm thu:** [HUONG_DAN_DEPLOY.md](HUONG_DAN_DEPLOY.md)  
 > 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT1 - Trường Đại học Kiến Trúc Đà Nẵng)
 
+> [!IMPORTANT]
+> **Lưu ý triển khai trên Render Free Tier:**
+> Gói miễn phí của Render sử dụng hệ thống tệp tạm thời (Ephemeral Filesystem). Container sẽ bị reset khi không có request trong 15 phút hoặc khi restart dịch vụ, khiến tệp SQLite cục bộ (`db.sqlite3`) và các ảnh chụp màn hình bằng chứng lỗi (`frontend/media/`) bị hoàn tác về trạng thái deploy ban đầu. Đối với môi trường Production bền vững lâu dài, khuyến nghị cấu hình biến môi trường kết nối tới dịch vụ Cơ sở dữ liệu bên ngoài (như TiDB Serverless, Supabase, Neon hoặc AWS RDS) và lưu trữ media trên Cloud Object Storage (Cloudinary / Amazon S3).
+
 NexusAI là nền tảng tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo.
 
 Hệ thống được xây dựng để hỗ trợ QA trong quá trình kiểm thử giao diện web: từ việc phát hiện phần tử trên trang, tạo kịch bản kiểm thử, kiểm duyệt kịch bản do AI sinh, đến thực thi và theo dõi kết quả.
@@ -101,7 +105,7 @@ Google Gemini phân tích danh sách phần tử DOM và sinh Test Case gồm:
 
 Mô hình AI sử dụng:
 
-- Google Gemini 2.5 Flash (chuẩn hóa thay thế hoàn toàn Gemini 1.5 Flash đã ngừng cung cấp).
+- Google Gemini 3.5 Flash-Lite (chuẩn hóa tên định danh: gemini-3.5-flash-lite).
 - Ước tính token: Mỗi request tiêu thụ khoảng 1.300–1.500 tokens input (Prompt + 30 DOM elements) và 800–1.200 tokens output (JSON test cases) -> Tổng khoảng 2.100–2.700 tokens/request.
 - Quota & Giới hạn: Hạn mức Free Tier 15 RPM (Requests Per Minute) và 1.500 RPD (Requests Per Day). Hệ thống thiết lập độ trễ (delay) từ 4–5 giây giữa các request, đảm bảo hoàn toàn không vượt quá giới hạn.
 
@@ -325,7 +329,7 @@ Hệ thống cung cấp:
    - Cấu hình tham số thực thi, quản lý bộ Test Suite và kích hoạt các đợt kiểm thử hồi quy.
 
 3. **QA Engineer (Kỹ sư kiểm thử tự động):**
-   - Kích hoạt phân tích DOM website và gửi yêu cầu đến Gemini 2.5 Flash để sinh kịch bản kiểm thử tự động.
+   - Kích hoạt phân tích DOM website và gửi yêu cầu đến Gemini 3.5 Flash-Lite để sinh kịch bản kiểm thử tự động.
    - Thiết kế, chỉnh sửa các Test Step đa bước và gắn các điều kiện kiểm tra (8 loại Assertion).
    - Trực tiếp kích hoạt phiên chạy kiểm thử tự động thời gian thực (`/realtime-runner/`) và có quyền hủy phiên chạy khi cần thiết.
 
@@ -446,7 +450,7 @@ Django ORM kết nối MySQL để lưu:
 | Web Framework | Django 5.1 | Xây dựng Web App và API |
 | Database | MySQL 8.0 | Lưu trữ dữ liệu quan hệ |
 | ORM | Django ORM | Truy vấn và quản lý database |
-| AI Model | Google Gemini 2.5 Flash | Sinh Test Case |
+| AI Model | Google Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite) | Sinh Test Case |
 | Browser Automation | Playwright Python | Điều khiển Chromium |
 | Frontend | Django Templates, JavaScript | Xây dựng giao diện |
 | CSS Framework | Tailwind CSS | Thiết kế giao diện |
@@ -557,40 +561,23 @@ Django ORM kết nối MySQL để lưu:
 
 ## 11. API ENDPOINTS
 
-| Method | Endpoint | Chức năng |
-|---|---|---|
-| POST | /api/quick-scan/ | Tạo project nhanh từ URL |
-| POST | /api/ai-generate/ | Quét DOM và sinh Test Case |
-| POST | /api/approve-case/ | Cập nhật trạng thái kiểm duyệt |
-| POST | /api/run-tests/ | Thực thi Test Case |
+Hệ thống cung cấp danh mục API RESTful hoàn chỉnh hỗ trợ tương tác bất đồng bộ và tự động hóa:
 
-Ví dụ sinh Test Case:
+| Phương thức | Đường dẫn Endpoint | Tên View / Xử lý | Phân quyền | Chức năng nghiệp vụ |
+|:---:|---|---|:---:|---|
+| `POST` | `/api/quick-scan/` | `api_quick_scan` | User | Quét nhanh URL và khởi tạo dự án kiểm thử |
+| `POST` | `/api/ai-generate/`<br>`/api/ai/scan-and-generate/` | `api_ai_generate` | QA Lead, QA Eng | Quét DOM và gửi yêu cầu sinh Test Case E2E tới Gemini AI |
+| `GET` | `/api/generation-jobs/<id>/status/` | `api_generation_job_status` | Project Member | AJAX Polling theo dõi trạng thái tiến độ job sinh test |
+| `POST` | `/api/approve-case/`<br>`/api/ai/cases/<id>/approve/` | `api_approve_case` | QA Lead, Owner | Kiểm duyệt phê duyệt (Approve: DRAFT -> ACTIVE) hoặc từ chối |
+| `POST` | `/api/testcases/<id>/dry-run/` | `api_dry_run_case` | QA Lead, QA Eng | Chạy thử nghiệm Cấp 4 (Dry-run Sandbox) bằng Playwright |
+| `POST` | `/api/testcases/<id>/save/` | `api_save_testcase_steps` | QA Lead, QA Eng | Lưu cấu hình chi tiết các bước TestStep và Assertion |
+| `POST` | `/api/run-tests/`<br>`/api/test-runs/create/` | `api_run_tests` | QA Lead, QA Eng | Khởi tạo phiên chạy TestRun, điều phối xếp hàng (FR-5.8) |
+| `GET` | `/api/test-runs/<id>/status/` | `api_test_run_status` | Project Member | AJAX Polling tiến độ thực thi thời gian thực (0-100%) |
+| `POST` | `/api/test-runs/<id>/cancel/` | `api_cancel_test_run` | QA Lead, QA Eng | Hủy phiên chạy đang thực thi (FR-5.7 CANCELLED) |
+| `GET` | `/api/reports/<id>/export-csv/`<br>`/api/reports/export/?run_id=<id>` | `export_test_report` | Project Member | Xuất biên bản báo cáo kết quả kiểm thử sang định dạng CSV (UTF-8 BOM) |
+| `GET` | `/api/health/` | `api_health_check` | Public / Admin | Giám sát trạng thái hạ tầng thực tế (DB, Redis, Celery, Playwright) |
 
-    POST /api/ai-generate/
-
-    {
-      "project_id": 1,
-      "url": "https://example.com"
-    }
-
-Ví dụ kiểm duyệt:
-
-    POST /api/approve-case/
-
-    {
-      "testcase_id": 10,
-      "action": "approve"
-    }
-
-Ví dụ chạy kiểm thử:
-
-    POST /api/run-tests/
-
-    {
-      "url": "https://example.com"
-    }
-
-Chi tiết API xem tại [API_DOCS.md](API_DOCS.md).
+Chi tiết tham số Request/Response xem tại [API_DOCS.md](API_DOCS.md).
 
 ---
 
@@ -618,23 +605,37 @@ Windows PowerShell:
 
 ### 12.4. Tạo MySQL Database
 
-    CREATE DATABASE nexusai
+    CREATE DATABASE nexus_ai
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
     CREATE USER 'nexusai_user'@'localhost'
     IDENTIFIED BY 'your-password';
 
-    GRANT ALL PRIVILEGES ON nexusai.* TO 'nexusai_user'@'localhost';
+    GRANT ALL PRIVILEGES ON nexus_ai.* TO 'nexusai_user'@'localhost';
     FLUSH PRIVILEGES;
 
-### 12.5. Migration
+### 12.5. Migration & Khởi tạo Dữ liệu Seed
 
     python backend\manage.py migrate
 
 Tạo tài khoản quản trị:
 
     python backend\manage.py createsuperuser
+
+**Khởi tạo dữ liệu mẫu (4 dự án, 25 kịch bản, 148 phiên chạy mẫu):**
+
+- **Đối với MySQL 8.0 (CSDL chính thức của đồ án):**
+  ```bash
+  mysql -u nexusai_user -p nexus_ai < nexus_ai_seed_mysql.sql
+  ```
+- **Đối với SQLite (CSDL chạy thử nghiệm):**
+  ```bash
+  # Tùy chọn 1: Dùng script quản trị
+  python backend\manage.py migrate
+  # Tùy chọn 2: Nạp trực tiếp từ file seed SQLite
+  sqlite3 db.sqlite3 < nexus_ai_seed.sql
+  ```
 
 ### 12.6. Chạy hệ thống
 
@@ -689,7 +690,7 @@ Screenshot lỗi và các file kiểm thử được lưu trong thư mục front
 Kiểm tra:
 
 - GEMINI_API_KEY đã được khai báo chưa.
-- Tên model có đúng là gemini-2.5-flash không.
+- Tên model có đúng là gemini-3.5-flash-lite không.
 - Máy có kết nối Internet không.
 - API key còn hạn mức sử dụng không.
 
@@ -706,7 +707,7 @@ Kiểm tra:
 - MySQL service đang chạy.
 - DB_NAME, DB_USER và DB_PASSWORD đúng.
 - DB_HOST và DB_PORT đúng.
-- Database nexusai đã được tạo.
+- Database nexus_ai đã được tạo.
 
 ### Selector không tìm thấy phần tử
 
@@ -724,13 +725,10 @@ Kiểm tra hostname có nằm trong SSRF_ALLOWED_HOSTS hay không. Không nên t
 
 ## 16. FUTURE IMPROVEMENTS
 
-- Hoàn thiện xử lý toàn bộ Test Step và Assertion.
-- Tách tác vụ Playwright và AI thành background worker.
-- Lưu TestRun và TestResult chi tiết cho từng phiên.
-- Tự động chụp screenshot khi Test Step thất bại.
-- Hỗ trợ xuất báo cáo PDF hoặc Excel.
-- Bổ sung kiểm thử tự động cho service và API.
-- Hoàn thiện phân quyền theo từng project.
-- Đóng gói hệ thống bằng Docker khi triển khai thực tế.
+- **Tích hợp CI/CD Webhook:** Hỗ trợ GitHub Actions / GitLab CI Webhook tự động kích hoạt TestRun khi có commit hoặc pull request mới.
+- **Mở rộng kiểm thử ứng dụng di động:** Tích hợp Appium và Android Emulator để tự động hóa kiểm thử giao diện Mobile Native App.
+- **Kiểm thử hồi quy trực quan (Visual Regression Testing):** Ứng dụng Vision AI so khớp ảnh chụp màn hình theo từng pixel để phát hiện lỗi vỡ layout hoặc lệch màu sắc.
+- **Hỗ trợ đa trình duyệt:** Mở rộng từ Chromium sang Firefox và WebKit (Safari engine).
+- **Phát hiện Flaky Test bằng Machine Learning:** Phân tích lịch sử phiên chạy để dự báo và cách ly các kịch bản kiểm thử không ổn định.
 
 ---

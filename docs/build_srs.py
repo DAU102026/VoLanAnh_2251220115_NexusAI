@@ -147,7 +147,7 @@ def add_dau_cover_page(doc, doc_type_title, doc_subtitle_code):
     r_topic_lbl.font.bold = True
     r_topic_lbl.font.color.rgb = RGBColor(15, 23, 42)
 
-    r_topic_name = p_topic.add_run("XÂY DỰNG HỆ THỐNG TỰ ĐỘNG PHÂN TÍCH, SINH VÀ\nTHỰC THI TEST CASE CHO ỨNG DỤNG WEB\nSỬ DỤNG TRÍ TUỆ NHÂN TẠO\n")
+    r_topic_name = p_topic.add_run("HỆ THỐNG TỰ ĐỘNG PHÂN TÍCH, SINH VÀ\nTHỰC THI TEST CASE CHO ỨNG DỤNG WEB\nSỬ DỤNG TRÍ TUỆ NHÂN TẠO\n")
     r_topic_name.font.name = 'Times New Roman'
     r_topic_name.font.size = Pt(15.5)
     r_topic_name.font.bold = True
@@ -344,7 +344,7 @@ def build_srs_document():
         (2, "Module 2: Quản Lý Dự Án & Phân Quyền Nhóm (Project & ProjectMember)"),
         (2, "Module 3: Quản Lý Kịch Bản Kiểm Thử Đa Bước & Assertion (TestCase & TestStep)"),
         (2, "Module 4: Quét DOM, Sinh Test AI & Khung Đánh Giá Chất Lượng (FR-4.1 đến FR-4.6)"),
-        (2, "Module 5: Thực Thi Kiểm Thử Bất Đồng Bộ Với Worker Nền (Background Execution Engine)"),
+        (2, "Module 5: Thực Thi Kiểm Thử Bất Đồng Bộ & Chạy Đồng Thời (FR-5.1 đến FR-5.8)"),
         (2, "Module 6: Quản Lý Phiên Chạy & Báo Cáo Kết Quả (TestRun & TestResult)"),
         (2, "Module 7: Dashboard Báo Cáo & Phân Tích Thống Kê (Dashboard & Analytics)"),
         (2, "Module 8: Quản Trị Hệ Thống & Giám Sát Hạ Tầng (Settings & Admin)"),
@@ -372,7 +372,7 @@ def build_srs_document():
     run_t2.font.bold = True
     run_t2.font.color.rgb = RGBColor(30, 64, 175)
     
-    run_t3 = p_title.add_run("ĐỀ TÀI: XÂY DỰNG HỆ THỐNG TỰ ĐỘNG PHÂN TÍCH, SINH VÀ THỰC THI TEST CASE CHO ỨNG DỤNG WEB SỬ DỤNG TRÍ TUỆ NHÂN TẠO (NEXUSAI)")
+    run_t3 = p_title.add_run("ĐỀ TÀI: HỆ THỐNG TỰ ĐỘNG PHÂN TÍCH, SINH VÀ THỰC THI TEST CASE CHO ỨNG DỤNG WEB SỬ DỤNG TRÍ TUỆ NHÂN TẠO (NEXUSAI)")
     run_t3.font.name = 'Times New Roman'
     run_t3.font.size = Pt(11)
     run_t3.font.bold = True
@@ -383,13 +383,13 @@ def build_srs_document():
     # Document Metadata Table
     meta_headers = ["Thuộc tính", "Nội dung đặc tả yêu cầu"]
     meta_data = [
-        ["Tên đề tài chính thức", "Xây dựng hệ thống tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo"],
+        ["Tên đề tài chính thức", "**Hệ thống tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo**"],
         ["Tên thương mại sản phẩm", "NexusAI – Nền tảng kiểm thử giao diện tự động hóa thông minh tích hợp AI"],
         ["Loại tài liệu", "Tài liệu Đặc tả Yêu cầu Phần mềm (SRS - Software Requirements Specification)"],
         ["Sinh viên thực hiện", "Võ Lan Anh (MSSV: 2251220115, Lớp: 22CT3, Khóa: 2022 – 2026)"],
         ["Giảng viên hướng dẫn", "PGS.TS Trần Mạnh Huy (Khoa Công nghệ Thông tin)"],
         ["Cơ sở đào tạo", "Trường Đại học Kiến trúc Đà Nẵng (DAU)"],
-        ["Phiên bản tài liệu", "4.0 (Hoàn thiện toàn diện các yêu cầu nghiệp vụ, mô hình dữ liệu, cơ chế Human-in-the-Loop và kiểm thử thực tế)"]
+        ["Phiên bản tài liệu", "**4.0**"]
     ]
     create_styled_table(doc, meta_headers, meta_data, [Inches(2.2), Inches(4.5)])
     
@@ -413,20 +413,18 @@ def build_srs_document():
 
     p = doc.add_paragraph()
     p.add_run("1.3. Phạm vi sản phẩm (Scope & Non-Scope Boundaries): ").bold = True
-    p.add_run("\nĐể đảm bảo tính khả thi và tập trung học thuật, phạm vi đề tài được xác định và thống nhất như sau:\n")
+    p.add_run("\nPhạm vi hệ thống NexusAI được xác định cụ thể như sau:\n")
     p.add_run("• Trong phạm vi (In-Scope):\n")
     p.add_run("  + Quản lý tài khoản, phân quyền hệ thống (System RBAC: Admin, User) và phân quyền dự án đa thành viên (ProjectMember: Owner, QA Lead, QA Engineer, Developer, Viewer).\n")
     p.add_run("  + Quản lý kịch bản kiểm thử đa bước (TestCase gồm nhiều TestStep tuần tự) kèm 8 loại Assertion chuẩn hóa.\n")
     p.add_run("  + Module cào DOM, rút gọn DOM thông minh và sinh test case JSON tuân thủ JSON Schema nghiêm ngặt.\n")
-    p.add_run("  + Khung đo lường chất lượng kịch bản AI sinh trên 4 website thử nghiệm chuẩn hóa.\n")
+    p.add_run("  + Khung đo lường chất lượng kịch bản AI sinh trên các website thử nghiệm chuẩn hóa.\n")
     p.add_run("  + Động cơ Worker nền chạy ngầm Celery + Redis điều khiển Playwright Chromium không gây nghẽn máy chủ web.\n")
     p.add_run("  + Lưu vết lịch sử phiên chạy TestRun, kết quả TestResult, theo dõi phiên AIGenerationJob, chụp ảnh lỗi và Dashboard báo cáo biểu đồ trực quan.\n")
-    p.add_run("• Phạm vi thử nghiệm (Target Applications - Thống nhất 4 website chuẩn):\n")
-    p.add_run("  1. NexusAI Web Demo nội bộ (Website thương mại điện tử do nhóm tự phát triển và kiểm soát, deploy cùng máy chủ/mạng Docker).\n")
-    p.add_run("  2. SauceDemo (https://www.saucedemo.com - Ứng dụng Swag Labs chuẩn kiểm thử thương mại điện tử).\n")
-    p.add_run("  3. The Internet Herokuapp (https://the-internet.herokuapp.com - Tập hợp các tình huống kiểm thử tương tác web chuẩn công nghiệp).\n")
-    p.add_run("  4. DemoQA (https://demoqa.com - Nền tảng luyện tập Automation với các biểu mẫu, bảng dữ liệu và phần tử phức tạp).\n")
-    p.add_run("  + Đối với website cần xác thực: Tài khoản thử nghiệm được cấu hình trên web demo nội bộ; mật khẩu được mã hóa AES-256 trong CSDL; AI Prompt sử dụng biến giữ chỗ {{username}} và {{password}}, tuyệt đối không gửi mật khẩu thật lên Gemini.\n")
+    p.add_run("• Phạm vi ứng dụng mục tiêu: ").bold = True
+    p.add_run("Chốt sử dụng 1 loại Web Demo nội bộ duy nhất là NexusAI Web Demo nội bộ (ứng dụng Web thương mại điện tử nội bộ do nhóm tự phát triển và triển khai cùng mạng Docker tại http://web-demo-app.internal), kết hợp cùng 3 website kiểm thử công khai chuẩn hóa (SauceDemo https://www.saucedemo.com, The Internet Herokuapp https://the-internet.herokuapp.com, DemoQA https://demoqa.com).\n").bold = True
+    p.add_run("  + Đối với website cần xác thực: ").bold = True
+    p.add_run("Tài khoản thử nghiệm cho Web Demo thương mại điện tử nội bộ và các website mục tiêu yêu cầu đăng nhập được cấu hình tập trung trong test_credentials (mã hóa AES-256 trong CSDL); AI Prompt sử dụng biến giữ chỗ {{username}} và {{password}}, tuyệt đối không gửi mật khẩu thật lên Gemini.\n").bold = True
     p.add_run("• Ngoài phạm vi (Out-of-Scope):\n")
     p.add_run("  + Hệ thống KHÔNG vượt mã CAPTCHA, mã xác thực OTP hay các cơ chế sinh trắc học.\n")
     p.add_run("  + KHÔNG thực hiện kiểm thử hiệu năng/kiểm thử tải hàng loạt (Load Testing / Stress Testing).\n")
@@ -481,8 +479,9 @@ def build_srs_document():
     p.add_run("• Hàng đợi tác vụ & Broker: Redis 7.x In-Memory Broker + Celery 5.4 Task Queue (Non-blocking Asynchronous Architecture).\n")
     p.add_run("• Automation Engine: Playwright for Python 1.48 (Headless Chromium Isolated Browser Contexts).\n")
     p.add_run("• Trí tuệ Nhân tạo (Chốt duy nhất 1 mô hình): ")
-    p.add_run("Google Gemini 2.5 Flash (loại bỏ hoàn toàn Gemini 1.5 Flash đã ngừng cung cấp; ước tính mỗi request tiêu thụ khoảng 1.300–1.500 tokens input và 800–1.200 tokens output -> tổng 2.100–2.700 tokens/request; tuân thủ hạn mức Free Tier 15 RPM và 1.500 RPD với cơ chế delay 4–5 giây giữa các request, đảm bảo không vượt quá quota).\n").bold = True
-    p.add_run("• Hệ quản trị CSDL: MySQL 8.0 RDBMS (Bảo đảm tính toàn vẹn tham chiếu khóa ngoại ACID chuẩn 3NF).\n")
+    p.add_run("Google Gemini 3.5 Flash-Lite (chuẩn hóa tên định danh: gemini-3.5-flash-lite; ước tính mỗi request tiêu thụ 1.300–1.500 tokens input và 800–1.200 tokens output -> tổng 2.100–2.700 tokens/request; giới hạn Free Tier: 15 RPM và 1.500 RPD). Tính toán kế hoạch đo 30 phiên (kể cả trường hợp xấu nhất mỗi phiên cần retry tối đa 2 lần = 3 requests/phiên -> tổng cộng tối đa 90 requests/ngày, tương đương ~189.000–243.000 tokens), chỉ chiếm 6% hạn mức ngày (90/1.500 RPD) và giữ tốc độ <= 15 RPM nhờ cơ chế delay 4–5 giây giữa các request, đảm bảo không vượt quota.\n").bold = True
+    p.add_run("• Hệ quản trị CSDL: ")
+    p.add_run("MySQL 8.0 RDBMS cho môi trường Production chính thức (chốt thống nhất đồng bộ ở SRS, HLD, Docker và giao diện Cài đặt; bảo đảm tính toàn vẹn tham chiếu khóa ngoại ACID chuẩn 3NF); tự động hỗ trợ Safe Fallback sang SQLite khi triển khai Render Cloud Free Tier (sử dụng Ephemeral Filesystem).\n").bold = True
     p.add_run("• Giao diện người dùng: Django Templates, HTML5, Vanilla JavaScript, Tailwind CSS, Chart.js (Dark Glassmorphism hiện đại).")
 
     # Section 3: Yêu cầu chức năng chi tiết
@@ -508,7 +507,7 @@ def build_srs_document():
         ["FR-2.3", "Thành viên dự án (ProjectMember)", "Project Owner", "Must Have", "Cho phép Project Owner thêm thành viên vào dự án theo Username/Email, phân **5 vai trò dự án: Owner, QA Lead, QA Engineer, Developer, Viewer**. Ràng buộc UNIQUE(project, user)."],
         ["FR-2.4", "Cập nhật & Thu hồi quyền", "Project Owner", "Must Have", "Project Owner có quyền thay đổi vai trò thành viên qua API PUT /projects/<id>/members/<user_id>/ hoặc xóa thành viên khỏi dự án."],
         ["FR-2.5", "Kiểm soát truy cập dự án", "Hệ thống", "Must Have", "Chỉ thành viên có bản ghi trong ProjectMember (hoặc Admin hệ thống) mới được xem và tương tác với tài nguyên của dự án đó."],
-        ["FR-2.6", "Quản lý thông tin đăng nhập test", "Project Owner", "Must Have", "Lưu thông tin tài khoản kiểm thử cho ứng dụng web mục tiêu theo từng dự án (áp dụng cho các trang yêu cầu đăng nhập như Web Thương mại điện tử Demo nội bộ hoặc SauceDemo); mã hóa đối xứng AES-256 trường test_credentials; trong prompt AI chỉ sử dụng biến placeholder {{username}}, {{password}}; Playwright worker giải mã tại runtime và tuyệt đối không in ra log."],
+        ["FR-2.6", "Quản lý thông tin đăng nhập test & Chính sách tài khoản", "Project Owner", "Must Have", "Lưu thông tin tài khoản kiểm thử theo từng dự án (**áp dụng cho Web Demo thương mại điện tử nội bộ duy nhất và các website mục tiêu cần đăng nhập**); mã hóa đối xứng AES-256 trường test_credentials. Quy định sử dụng: (1) Mặc định: Lưu một cặp tài khoản tiêu chuẩn dạng JSON {'username': '...', 'password': '...'}, trong prompt AI và kịch bản dùng biến placeholder {{username}}, {{password}} để Playwright worker giải mã an toàn tại runtime mà không in log. **(2) Quy định bước nhập tên tài khoản (Username Fill Policy): Bước nhập tên tài khoản được phép ghi giá trị cố định trực tiếp (như locked_out_user trong TC-003, performance_glitch_user trong TC-020, problem_user) đối với các kịch bản kiểm thử tình huống biên/tài khoản công khai của mục tiêu, không vi phạm bảo mật.** (3) Cơ chế mở rộng đa tài khoản: Trường test_credentials hỗ trợ cấu trúc JSON từ điển đa vai trò {'standard': {...}, 'locked': {...}, 'glitch': {...}} để quản lý nhiều tài khoản test song song."],
         ["FR-2.7", "Chính sách xóa dự án & Khôi phục", "Project Owner", "Must Have", "Hỗ trợ 2 chế độ xóa: (1) Xóa mềm (Soft Delete) gán is_deleted=True, lưu trữ 30 ngày (cho phép khôi phục qua API restore); (2) Sau 30 ngày, Celery Beat task tự động xóa cứng (Hard Delete) liên hoàn toàn bộ dữ liệu con và tệp ảnh lỗi."]
     ]
     create_styled_table(doc, m2_headers, m2_data, [Inches(1.0), Inches(1.6), Inches(1.0), Inches(0.9), Inches(2.4)])
@@ -536,11 +535,11 @@ def build_srs_document():
     m4_headers = ["Mã Yêu Cầu", "Tên chức năng", "Vai trò", "Mức ưu tiên", "Mô tả chi tiết yêu cầu kỹ thuật"]
     m4_data = [
         ["FR-4.1", "Rút gọn DOM & Ưu tiên Selector", "Hệ thống", "Must Have", "Lọc các thẻ tương tác (<button>, <input>, <a>, <select>, <textarea>), loại bỏ thẻ rác (<script>, <style>, <svg>, phần tử ẩn), **giới hạn tối đa 30 phần tử DOM (lưu vào scanned_elements_json)**. Ưu tiên selector: data-testid / data-cy (100đ) > id (90đ) > name (80đ) > text/role (70đ) > class (50đ)."],
-        ["FR-4.2", "Kịch bản nhiều trang & Bảo mật mật khẩu", "Hệ thống", "Must Have", "Cấp độ 2 DOM Grounding chỉ kiểm tra selector trên trang đã cào ban đầu; **Quy định ngữ cảnh trang sau: Các bước đứng sau hành động navigate sang URL mới hoặc click form submit được xem là bối cảnh trang mới, không bắt buộc dò DOM tĩnh mà kiểm tra bằng text/URL (ví dụ: assert_text_contains 'Products', assert_url_contains)**. Tuyệt đối không gửi mật khẩu thật lên Gemini; dùng placeholder {{username}}, {{password}}; Worker Playwright giải mã AES-256 từ test_credentials khi chạy."],
-        ["FR-4.3", "Cơ chế gọi AI, Retry & Xử lý lỗi", "Hệ thống", "Must Have", "Gọi **Google Gemini 2.5 Flash (thay thế hoàn toàn Gemini 1.5 Flash đã ngừng cung cấp)** với timeout 30 giây. **Thiết lập cơ chế delay 4–5 giây giữa các request nhằm tuân thủ nghiêm ngặt hạn mức Free Tier 15 RPM và 1.500 RPD, tuyệt đối không vượt quá quota**. Nếu phản hồi sai JSON Schema, tự động thử lại (Retry) tối đa 2 lần kèm feedback thông báo lỗi Pydantic để AI tự sửa. Nếu gặp lỗi 429 hoặc hết Quota, báo lỗi thân thiện cho người dùng, chuyển task sang FAILED."],
+        ["FR-4.2", "Kịch bản nhiều trang & Bảo mật thông tin đăng nhập", "Hệ thống", "Must Have", "Cấp độ 2 DOM Grounding chỉ kiểm tra selector trên trang đã cào ban đầu; **Quy tắc nhận diện bước thuộc 'trang sau': Bất kỳ bước nào đứng sau hành động navigate sang URL mới hoặc click nút submit form đều được hệ thống xác định thuộc bối cảnh trang sau, không kiểm tra selector ở Cấp 2 mà kiểm chứng bằng text/URL (ví dụ: assert_text_contains 'Products', assert_url_contains)**. **Quy định bảo mật & tài khoản cố định: Mật khẩu luôn dùng placeholder {{password}} mã hóa AES-256; bước nhập tên tài khoản (fill username) được phép ghi giá trị cố định (như locked_out_user, performance_glitch_user) cho các ca kiểm thử đặc thù công khai, luồng tiêu chuẩn dùng {{username}}.**"],
+        ["FR-4.3", "Cơ chế gọi AI, Retry & Xử lý lỗi", "Hệ thống", "Must Have", "Gọi **Google Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)** với timeout 30 giây/lượt. **Giới hạn Free Tier 15 RPM và 1.500 RPD: Thiết lập delay 4–5 giây giữa các request (ước tính 2.100–2.700 tokens/request). Với kế hoạch đo 30 phiên kể cả trường hợp xấu nhất retry 2 lần/phiên (tối đa 90 requests/ngày, ~6% RPD), hệ thống bảo đảm không vượt quota.** Nếu sai JSON Schema, tự động Retry tối đa 2 lần kèm feedback lỗi Pydantic; nếu gặp lỗi 429/hết Quota, chuyển task sang FAILED."],
         ["FR-4.4", "Theo dõi phiên sinh test (AIGenerationJob)", "Hệ thống", "Must Have", "Lưu vết mọi phiên sinh test vào bảng **AIGenerationJob** (target_url, status: **PENDING -> CRAWLING -> GENERATING -> COMPLETED -> FAILED**, ước tính **2.100–2.700 tokens/request**, prompt_tokens, completion_tokens, duration, **thống nhất bộ đếm: generated_count, approved_count, rejected_count**, mảng JSON **scanned_elements_json** lưu 30 phần tử đã cào, created_by). **Liên kết TestCase với Job qua khóa ngoại generation_job_id; liên kết Project (1-N) AIGenerationJob**."],
         ["FR-4.5", "Khung thẩm định 5 cấp độ", "Hệ thống", "Must Have", "Áp dụng 5 cấp: (1) Cú pháp & JSON Schema; (2) DOM Grounding bám sát thực tế & **quy định trang sau**; (3) Chất lượng & Mật độ Assertion; (4) Dry-run an toàn (chỉ chạy trên Web demo nội bộ hoặc do QA chủ động nhấn chạy thử, **ghi nhận trường dry_run_status trong AIEvaluationLog**); (5) Phê duyệt chuyên gia (HITL)."],
-        ["FR-4.6", "Giao diện duyệt kịch bản & Bảo toàn log", "QA Lead", "Must Have", "Giao diện QA Review cho phép xem chi tiết từng kịch bản DRAFT, chỉnh sửa selector/bước (Modify), duyệt (Approve chuyển ACTIVE) hoặc từ chối (**Reject: chuyển kịch bản sang trạng thái ARCHIVED - Lưu vết, không xóa vật lý CASCADE để bảo toàn bản ghi đánh giá AIEvaluationLog và không làm sai lệch tỷ lệ chấp thuận AI: approved_count / generated_count; cập nhật AIEvaluationLog.review_status = 'REJECTED' và tăng trường rejected_count**). Cung cấp nút 'Duyệt tất cả' (Approve All) để demo nhanh cho Hội đồng."]
+        ["FR-4.6", "Giao diện duyệt kịch bản & Quy tắc ARCHIVED", "QA Lead / Project Owner", "Must Have", "Giao diện QA Review cho phép xem chi tiết từng kịch bản DRAFT, chỉnh sửa selector/bước (Modify), duyệt (Approve chuyển ACTIVE) hoặc từ chối (**Reject**). **Quy định chuyển sang ARCHIVED: Khi QA Lead hoặc Project Owner từ chối kịch bản DRAFT (do lỗi selector Cấp 2 không sửa, lỗi Cấp 4 Dry-run, hoặc kịch bản trùng/không đạt chất lượng) hoặc khi lưu trữ kịch bản cũ hết hiệu lực, hệ thống chuyển trạng thái sang ARCHIVED ('Lưu vết, không bị xóa') thay vì xóa vật lý CASCADE, bảo toàn bản ghi AIEvaluationLog (review_status = 'REJECTED') và tăng rejected_count mà không làm sai lệch tỷ lệ chấp thuận (approved_count / generated_count). Developer/Viewer không có quyền duyệt hay từ chối.**"]
     ]
     create_styled_table(doc, m4_headers, m4_data, [Inches(1.0), Inches(1.6), Inches(1.0), Inches(0.9), Inches(2.4)])
 
@@ -691,8 +690,8 @@ def build_srs_document():
          "Trích xuất danh sách selector trong 30 phần tử DOM đã cào (lưu trường **scanned_elements_json / extracted_dom**); đếm tỷ lệ phần tử được kích hoạt hoặc kiểm chứng trong các TestStep của bộ test sinh ra."],
         ["5. Thời gian sinh kịch bản\n(Generation Latency - 10 lần đo)", 
          "Đo độc lập từ lúc bấm 'Sinh Test' đến khi lưu CSDL (tính Mean & Max trên **30 phiên sinh**)", 
-         "Trung bình 12 - 18s\nMax <= 25.0s", 
-         "Đo đạc tự động qua timestamp ghi trong bảng AIGenerationJob (từ lúc tạo job **PENDING** đến lúc cập nhật trạng thái **COMPLETED**)."],
+         "**Luồng chuẩn: TB 12–18s, Max <= 25.0s (NFR-7)\nCó Retry (<=2 lần): Max <= 95.0s**", 
+         "Đo đạc tự động qua timestamp ghi trong bảng AIGenerationJob (từ lúc tạo job **PENDING** đến lúc cập nhật trạng thái **COMPLETED**). **Luồng chuẩn (1 lượt gọi thành công) đạt <= 25.0s; nếu kích hoạt Retry tối đa 2 lần (timeout 30s/lần + delay 4–5s) thì tổng thời gian tối đa <= 95.0s.**"],
         ["6. So sánh đối chứng với Test viết tay\n(Manual QA Comparison)", 
          "So sánh thời gian tạo, độ bao phủ lỗi và khả năng tái sử dụng so với QA làm thủ công", 
          "Nhanh hơn gấp 8 - 10 lần", 
@@ -705,7 +704,7 @@ def build_srs_document():
     p_hitl.add_run("\n• 100% kịch bản do AI sinh ra ban đầu được gắn trạng thái DRAFT (Nháp) và liên kết với AIGenerationJob qua khóa ngoại ")
     p_hitl.add_run("generation_job_id").bold = True
     p_hitl.add_run(".\n• Kỹ sư QA kiểm duyệt trên giao diện: có thể bấm Duyệt (Approve), Chỉnh sửa selector/bước (Modify) hoặc Từ chối (Reject).\n• ")
-    p_hitl.add_run("Xử lý từ chối (Rejection Retention Policy): Khi kịch bản bị từ chối, hệ thống chuyển sang trạng thái ARCHIVED (Lưu vết, không xóa vật lý CASCADE) để bảo toàn bản ghi đánh giá và không làm sai lệch tỷ lệ chấp thuận AI (approved_count / generated_count). Cập nhật AIEvaluationLog.review_status = 'REJECTED' và tăng trường rejected_count trong AIGenerationJob.\n").bold = True
+    p_hitl.add_run("Xử lý từ chối & Chuyển sang ARCHIVED: Khi QA Lead hoặc Project Owner bấm Từ chối (Reject) kịch bản DRAFT (do lỗi selector Cấp 2 không sửa, lỗi Cấp 4 Dry-run hoặc trùng lặp) hoặc lưu trữ kịch bản cũ, hệ thống chuyển trạng thái sang ARCHIVED ('Lưu vết, không bị xóa' thay vì xóa vật lý CASCADE) để bảo toàn bản ghi AIEvaluationLog (review_status = 'REJECTED') và tăng trường rejected_count trong AIGenerationJob, giữ chính xác tỷ lệ chấp thuận AI (approved_count / generated_count).\n").bold = True
     p_hitl.add_run("• Đa dạng hóa thẻ kiểm định 5 cấp độ: Hệ thống tính toán chỉ số độc lập cho từng kịch bản (không dùng chung một thông số sao chép). Thiết kế 2 kịch bản trượt kiểm duyệt mẫu (1 kịch bản trượt Cấp 2 do selector không có trong DOM quét được, 1 kịch bản trượt Cấp 4 do chạy thử Dry-run thất bại) nhằm minh chứng cơ chế sàng lọc chất lượng AI hoạt động hiệu quả.\n").bold = True
     p_hitl.add_run("• Khóa nút tác vụ: Nút 'Phê duyệt' tự động ẩn đối với các thẻ kịch bản đã ở trạng thái ACTIVE hoặc ARCHIVED để ngăn ngừa thao tác trùng lặp.\n").bold = True
     p_hitl.add_run("• Nhằm phục vụ demo nhanh cho Giảng viên và Hội đồng, giao diện cung cấp nút 'Duyệt tất cả' (Approve All) để chuyển nhanh toàn bộ kịch bản DRAFT sang ACTIVE chỉ với 1 cú nhấp chuột.\n")
@@ -723,7 +722,8 @@ def build_srs_document():
         ["FR-5.4", "Thực thi tuần tự TestStep", "Worker", "Must Have", "Worker duyệt từng TestCase, lần lượt chạy từng TestStep; Playwright tương tác phần tử và kiểm tra kết quả assertion."],
         ["FR-5.5", "Chụp ảnh màn hình bằng chứng lỗi", "Worker", "Must Have", "Khi một TestStep gặp lỗi (AssertionError, TimeoutError), Playwright tự động chụp ảnh màn hình lưu vào media/screenshots và ghi nhận thông điệp lỗi."],
         ["FR-5.6", "Cập nhật tiến độ Real-time Polling", "Hệ thống", "Must Have", "Worker cập nhật tiến độ (số test đã chạy/tổng số test) vào CSDL; Frontend gọi API GET /api/test-runs/<id>/status/ định kỳ mỗi 1.5 giây để cập nhật thanh tiến trình 0-100%."],
-        ["FR-5.7", "Hủy phiên chạy (Cancel TestRun)", "Owner, QA Lead, QA Eng", "Must Have", "Cho phép người dùng chủ động hủy một phiên chạy đang diễn ra (RUNNING) hoặc đang xếp hàng (QUEUED). Khi nhận lệnh hủy qua API POST /api/test-runs/<id>/cancel/, Django gửi tín hiệu revoke(task_id, terminate=True) đến Celery Worker để chấm dứt ngay lập tức tiến trình thực thi, Worker đóng an toàn BrowserContext của Playwright và giải phóng bộ nhớ. Trạng thái TestRun được cập nhật sang CANCELLED. Các kịch bản TestCase chưa kịp chạy được tạo bản ghi TestResult với trạng thái SKIPPED kèm thông điệp lỗi: 'Phiên chạy bị hủy bởi người dùng'."]
+        ["**FR-5.7**", "**Hủy phiên chạy (Cancel TestRun)**", "**Owner, QA Lead, QA Eng**", "**Must Have**", "**Cho phép chủ động hủy phiên chạy đang thực thi (RUNNING) hoặc đang xếp hàng (QUEUED) qua endpoint POST /api/test-runs/<id>/cancel/. Django gửi tín hiệu revoke(task_id, terminate=True) tới Celery Worker để chấm dứt ngay tiến trình, Worker đóng an toàn BrowserContext và giải phóng bộ nhớ. TestRun chuyển sang CANCELLED; các TestCase chưa kịp chạy được ghi TestResult trạng thái SKIPPED kèm thông điệp 'Phiên chạy bị hủy bởi người dùng'.**"],
+        ["**FR-5.8**", "**Điều phối chạy đồng thời (Concurrent TestRuns)**", "**Hệ thống**", "**Must Have**", "**Celery Worker Pool cho phép tối đa 4 worker chạy song song, mỗi phiên khởi tạo một BrowserContext cô lập hoàn toàn (cookie/cache/storage tách biệt). Khi có >= 2 yêu cầu TestRun gửi cùng lúc: (1) Nếu cùng một dự án đã có phiên ở trạng thái QUEUED hoặc RUNNING, phiên mới được giữ trạng thái QUEUED và xếp hàng tuần tự (FIFO trong Redis Queue) để tránh xung đột dữ liệu trên cùng website mục tiêu; (2) Nếu thuộc các dự án khác nhau và còn worker rảnh (trong giới hạn 4 worker), hệ thống thực thi song song độc lập; nếu cả 4 worker đều bận, phiên mới xếp hàng QUEUED chờ đến lượt.**"]
     ]
     create_styled_table(doc, m5_headers, m5_data, [Inches(1.0), Inches(1.6), Inches(1.0), Inches(0.9), Inches(2.4)])
 
@@ -733,11 +733,11 @@ def build_srs_document():
     p.add_run("Hệ thống quản lý phiên chạy và kết quả kiểm thử theo mô hình phân tách chuyên nghiệp giữa TestRun (Phiên) và TestResult (Chi tiết):")
     m6_headers = ["Mã Yêu Cầu", "Tên chức năng", "Vai trò", "Mức ưu tiên", "Mô tả chi tiết yêu cầu kỹ thuật"]
     m6_data = [
-        ["FR-6.1", "Bản ghi phiên chạy (TestRun)", "Hệ thống", "Must Have", "Lưu trữ phiên chạy: run_code (mã phiên duy nhất), dự án, **người kích hoạt triggered_by (liên kết User 1-N TestRun qua triggered_by_id)**, trigger_type (MANUAL: kích hoạt thủ công từ giao diện; API: kích hoạt qua REST API; loại bỏ hoàn toàn SCHEDULED), trạng thái enum (**QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED**), thời lượng tổng, số test Pass/Fail/Error. **Quy tắc định nghĩa rõ: Mọi phiên chạy thực thi hết danh sách kịch bản đều mang trạng thái COMPLETED (dù có test con FAILED); trạng thái FAILED chỉ áp dụng duy nhất cho sự cố hạ tầng hệ thống (worker đột tử, timeout phiên > 300 giây theo NFR-5); trạng thái CANCELLED khi người dùng chủ động hủy phiên chạy (FR-5.7). Phân bổ dữ liệu thực tế 148 phiên: 142 phiên COMPLETED, 4 phiên FAILED do sự cố hạ tầng, 2 phiên CANCELLED; số liệu khớp chính xác giữa thẻ 'Phiên sự cố' (4 phiên), bảng phiên gần nhất và màn Quản trị.**"],
-        ["FR-6.2", "Kết quả chi tiết (TestResult)", "Hệ thống", "Must Have", "Mỗi TestCase tạo một TestResult con: test_run_id, test_case_id, status (PASSED, FAILED, ERROR), duration, error_message, failed_step_number, screenshot_path, **trace_path (lưu đường dẫn trace/video thực thi Playwright)**, step_results_log (lưu snapshot các bước)."],
+        ["FR-6.1", "Bản ghi phiên chạy (TestRun)", "Hệ thống", "Must Have", "Lưu trữ phiên chạy: run_code (mã phiên duy nhất), dự án, **người kích hoạt triggered_by (liên kết User 1-N TestRun qua triggered_by_id)**, **trigger_type (ENUM: MANUAL | API — chỉ hỗ trợ kích hoạt thủ công từ giao diện hoặc qua REST API; không thuộc phạm vi lập lịch định kỳ tự động)**, trạng thái enum (**QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED**), thời lượng tổng, số test Pass/Fail/Error. **Quy tắc trạng thái: Phiên chạy thực thi hết danh sách kịch bản mang trạng thái COMPLETED (kể cả khi có test con FAILED); trạng thái FAILED chỉ áp dụng cho sự cố hạ tầng (worker lỗi, timeout phiên > 300s theo NFR-5); trạng thái CANCELLED khi người dùng chủ động hủy phiên (FR-5.7).**"],
+        ["FR-6.2", "Kết quả chi tiết (TestResult)", "Hệ thống", "Must Have", "Mỗi TestCase tạo một TestResult con: test_run_id, test_case_id, status (**PASSED, FAILED, ERROR, SKIPPED**), duration, error_message, failed_step_number, screenshot_path, **trace_path (lưu đường dẫn trace/video thực thi Playwright)**, step_results_log (lưu snapshot các bước)."],
         ["FR-6.3", "Bảo toàn toàn vẹn lịch sử", "Hệ thống", "Must Have", "Mọi lần chạy đều tạo phiên TestRun mới; tuyệt đối không ghi đè dữ liệu của các lần chạy trước, cho phép truy cứu toàn diện."],
         ["FR-6.4", "Báo cáo kiểm thử tương tác trên Web", "Project Member", "Must Have", "Báo cáo hiển thị trực tiếp trên giao diện web với biểu đồ phân bổ trạng thái, danh sách kịch bản chi tiết, thời gian chạy từng bước và phóng to ảnh chụp màn hình lỗi."],
-        ["FR-6.5", "Xuất báo cáo phụ trợ (Export)", "QA Lead/Eng", "Should Have", "Hỗ trợ xuất báo cáo kết quả kiểm thử sang định dạng Excel (.xlsx) hoặc PDF qua API GET /api/reports/export/?run_id=<id>&format=excel phục vụ lưu trữ ngoại tuyến."]
+        ["FR-6.5", "Xuất báo cáo phụ trợ (Export)", "QA Lead/Eng", "Should Have", "Hỗ trợ xuất báo cáo kết quả kiểm thử sang định dạng CSV (.csv chuẩn UTF-8 BOM) qua API GET /api/reports/<run_id>/export-csv/ (hoặc /api/reports/export/?run_id=<id>&format=csv) phục vụ lưu trữ ngoại tuyến và mở phân tích trên Excel/Google Sheets."]
     ]
     create_styled_table(doc, m6_headers, m6_data, [Inches(1.0), Inches(1.6), Inches(1.0), Inches(0.9), Inches(2.4)])
 
@@ -759,14 +759,14 @@ def build_srs_document():
     m8_data = [
         ["FR-8.1", "Trang quản trị Django Admin", "Admin", "Must Have", "Cung cấp trang quản trị bảo mật cho Quản trị viên (Admin) quản lý User, UserProfile, Group, Permissions."],
         ["FR-8.2", "Giám sát trạng thái hạ tầng", "Admin", "Must Have", "Trang Settings hiển thị tình trạng kết nối thời gian thực của Redis Broker, Celery Workers, Playwright Engine và Database."],
-        ["FR-8.3", "Bảo mật cấu hình & SSRF Whitelist", "Admin", "Must Have", "Khóa API Gemini và Secret Key lưu an toàn trong file .env; **cấu hình SSRF Whitelist chỉ khai báo các hostname nội bộ cần thiết phục vụ kiểm thử (web-demo-app.internal, localhost, 127.0.0.1); các trang công khai (SauceDemo, DemoQA) được loại khỏi danh sách whitelist vì chạy trong môi trường worker cô lập.**"]
+        ["FR-8.3", "Bảo mật cấu hình & SSRF Whitelist", "Admin", "Must Have", "Khóa API Gemini và Secret Key lưu an toàn trong file .env; **chốt cấu hình SSRF Whitelist (SSRF_ALLOWED_HOSTS) tập trung tại settings.py và biến môi trường .env do Admin quản trị hạ tầng thiết lập; màn hình Settings chỉ hiển thị danh sách này ở chế độ chỉ đọc (read-only) để giám sát an toàn mạng (chỉ khai báo hostname nội bộ như web-demo-app.internal, localhost, 127.0.0.1; không đưa website công khai vào whitelist vì worker chạy trong isolated browser context).**"]
     ]
     create_styled_table(doc, m8_headers, m8_data, [Inches(1.0), Inches(1.6), Inches(1.0), Inches(0.9), Inches(2.4)])
 
     # Section 4: Yêu cầu phi chức năng
     doc.add_heading("4. Yêu cầu phi chức năng (Non-Functional Requirements – Định lượng cụ thể)", level=1)
     p = doc.add_paragraph()
-    p.add_run("Các yêu cầu phi chức năng được định lượng bằng các chỉ số kỹ thuật cụ thể theo yêu cầu của GVHD:")
+    p.add_run("Các yêu cầu phi chức năng được định lượng bằng các chỉ số kỹ thuật cụ thể:")
     nfr_headers = ["Mã NFR", "Nhóm yêu cầu", "Chỉ số định lượng & Tiêu chuẩn kỹ thuật"]
     nfr_data = [
         ["NFR-1", "Hiệu năng phản hồi Web View", "Thời gian phản hồi của các request HTTP thông thường (Tạo dự án, Tạo kịch bản, Gửi yêu cầu chạy test) đạt dưới 200ms nhờ cơ chế chuyển xử lý nặng sang Worker nền."],
@@ -774,18 +774,18 @@ def build_srs_document():
         ["NFR-3", "Kiểm soát Timeout từng bước", "Timeout tối đa cho mỗi thao tác TestStep (click, fill, wait_for_selector): 10 giây; quá 10s tự động đánh dấu FAILED và chụp ảnh lỗi."],
         ["NFR-4", "Kiểm soát Timeout từng kịch bản", "Timeout tối đa cho toàn bộ một kịch bản TestCase: 45 giây; ngăn ngừa vòng lặp vô tận."],
         ["NFR-5", "Kiểm soát Timeout toàn phiên chạy", "Timeout tối đa cho toàn bộ một phiên chạy TestRun: 300 giây (5 phút); nếu quá giờ tự động dừng worker an toàn."],
-        ["NFR-6", "Khả năng chạy song song", "Hỗ trợ tối đa 4 tiến trình Celery Workers thực thi song song các phiên kiểm thử độc lập mà không gây xung đột tài nguyên."],
-        ["NFR-7", "Thời gian AI sinh kịch bản", "Thời gian hoàn thành trích xuất DOM, gọi Gemini 2.5 Flash và lưu CSDL đạt trung bình 12 - 18 giây (tối đa không quá 25 giây)."],
-        ["NFR-8", "Phòng chống SSRF & Whitelist", "Chặn các request trỏ tới IP loopback (127.0.0.1, ::1), IP private subnet RFC 1918 (10.x, 172.16-31.x, 192.168.x) và cloud metadata (169.254.169.254). **Cấu hình SSRF Whitelist chỉ khai báo hostname nội bộ cần thiết (web-demo-app.internal, localhost, 127.0.0.1); các trang công khai (SauceDemo, The Internet Herokuapp, DemoQA) chạy trong isolated browser context nên không thuộc diện SSRF nội bộ server; kiểm tra an toàn sau mỗi chuyển hướng (Redirect Validation).**"],
+        ["NFR-6", "Khả năng chạy song song", "Hỗ trợ tối đa 4 tiến trình Celery Workers thực thi song song các phiên kiểm thử độc lập (khác dự án) với BrowserContext cô lập; các phiên cùng dự án xếp hàng tuần tự (**FR-5.8**)."],
+        ["**NFR-7**", "**Thời gian AI sinh kịch bản**", "**Luồng chuẩn (1 lượt gọi Gemini 3.5 Flash-Lite thành công, không retry): thời gian trích xuất DOM, gọi API và lưu CSDL đạt trung bình 12–18 giây, tối đa <= 25 giây. Trường hợp lỗi JSON Schema kích hoạt tự sửa Retry tối đa 2 lần (timeout API 30 giây/lần + delay 4–5 giây/lần): tổng thời gian xử lý tối đa cho phép của tác vụ nền <= 95 giây.**"],
+        ["NFR-8", "Phòng chống SSRF & Whitelist", "Chặn các request trỏ tới IP loopback (127.0.0.1, ::1), IP private subnet RFC 1918 (10.x, 172.16-31.x, 192.168.x) và cloud metadata (169.254.169.254). **Cấu hình SSRF Whitelist tập trung tại settings.py / .env, chỉ khai báo hostname nội bộ cần thiết (web-demo-app.internal, localhost, 127.0.0.1); các trang công khai (SauceDemo, The Internet Herokuapp, DemoQA) chạy trong isolated browser context nên không thuộc diện SSRF nội bộ server; kiểm tra an toàn sau mỗi chuyển hướng (Redirect Validation).**"],
         ["NFR-9", "Kiểm soát Schema AI nghiêm ngặt", "Dữ liệu từ Gemini API phải vượt qua bộ kiểm tra Pydantic JSON Schema Validator; cơ chế Retry tối đa 2 lần kèm feedback lỗi trước khi lưu vào CSDL."],
-        ["NFR-10", "Bảo toàn dữ liệu CSDL (MySQL)", "Bảo đảm tính toàn vẹn tham chiếu khóa ngoại (Foreign Keys) ON DELETE CASCADE / SET NULL chuẩn ACID trên MySQL 8.0."]
+        ["NFR-10", "Bảo toàn dữ liệu CSDL (MySQL)", "**Bảo đảm tính toàn vẹn tham chiếu khóa ngoại (Foreign Keys) ON DELETE CASCADE / SET NULL chuẩn ACID trên MySQL 8.0.**"]
     ]
     create_styled_table(doc, nfr_headers, nfr_data, [Inches(1.1), Inches(1.8), Inches(3.8)])
 
     # Section 5: Danh mục URL & Endpoints
     doc.add_heading("5. Danh mục Chi tiết Danh sách URL & API Endpoints", level=1)
     p = doc.add_paragraph()
-    p.add_run("Bảng ma trận đặc tả toàn bộ các địa chỉ URL Web Views và RESTful API Endpoints của NexusAI (đã bổ sung đầy đủ các endpoint theo góp ý):")
+    p.add_run("Bảng ma trận đặc tả toàn bộ các địa chỉ URL Web Views và RESTful API Endpoints của NexusAI:")
     
     url_headers = ["Phương thức", "Đường dẫn URL Endpoint", "Tên View / Handler", "Phân quyền", "Mô tả nghiệp vụ"]
     url_data = [
@@ -805,19 +805,20 @@ def build_srs_document():
         ["GET", "/testcases/", "testcases_view", "Project Member", "Xem danh sách kịch bản kiểm thử (lọc theo dự án)"],
         ["POST", "/testcases/create/", "create_testcase_view", "QA Lead/Eng", "Tạo kịch bản test thủ công kèm các TestStep (nhận project_id)"],
         ["GET/POST", "/testcases/<id>/edit/", "edit_testcase_view", "QA Lead/Eng", "Chỉnh sửa kịch bản test và các bước TestStep"],
-        ["POST", "/testcases/<id>/delete/", "delete_testcase_view", "QA Lead/Eng", "Xóa kịch bản kiểm thử khỏi cơ sở dữ liệu"],
-        ["POST", "/api/ai/scan-and-generate/", "api_ai_generate", "QA Lead/Eng", "Kiểm tra SSRF Whitelist, đẩy job quét DOM & sinh test vào Celery"],
-        ["GET", "/api/ai/tasks/<task_id>/status/", "api_ai_task_status", "QA Lead/Eng", "AJAX tra cứu tiến độ quét DOM và sinh test case từ AI"],
-        ["POST", "/api/ai/testcases/<id>/review/", "api_review_ai_testcase", "QA Lead", "Phê duyệt kịch bản DRAFT: Duyệt (Approve), Sửa (Modify), Hủy (Reject)"],
-        ["POST", "/api/ai/projects/<id>/approve-all/", "api_approve_all_testcases", "QA Lead", "Duyệt nhanh tất cả kịch bản DRAFT sang ACTIVE để demo"],
-        ["POST", "/api/test-runs/create/", "api_create_test_run", "QA Lead/Eng", "Khởi tạo phiên TestRun (QUEUED), đẩy job thực thi vào Redis"],
+        ["POST", "/testcases/<id>/delete/", "delete_testcase_view", "QA Lead/Eng", "Xóa kịch bản kiểm thử (chuyển sang ARCHIVED lưu vết theo FR-4.6)"],
+        ["POST", "/api/ai/scan-and-generate/ (hoặc /api/ai-generate/)", "api_ai_generate", "QA Lead/Eng", "Kiểm tra SSRF Whitelist, đẩy job quét DOM & sinh test vào Celery/Thread"],
+        ["GET", "/api/generation-jobs/<id>/status/", "api_generation_job_status", "Project Member", "AJAX tra cứu tiến độ quét DOM và sinh test case từ AI"],
+        ["POST", "/api/ai/cases/<id>/approve/ (hoặc /api/approve-case/)", "api_approve_case", "QA Lead", "Phê duyệt kịch bản DRAFT: Duyệt (Approve), Sửa (Modify), Hủy (Reject chuyển ARCHIVED)"],
+        ["POST", "/api/testcases/<id>/dry-run/", "api_dry_run_case", "QA Lead/Eng", "Kích hoạt kiểm thử Cấp 4 Sandbox Dry-run cho 1 kịch bản"],
+        ["POST", "/api/test-runs/create/ (hoặc /api/run-tests/)", "api_run_tests", "QA Lead/Eng", "Khởi tạo phiên TestRun (QUEUED/RUNNING), điều phối chạy đồng thời (FR-5.8)"],
         ["POST", "/api/test-runs/<id>/cancel/", "api_cancel_test_run", "Owner, QA Lead, QA Eng", "Hủy phiên chạy TestRun, gửi tín hiệu revoke worker, chuyển trạng thái CANCELLED (FR-5.7)"],
         ["GET", "/api/test-runs/<id>/status/", "api_test_run_status", "Project Member", "AJAX Polling tra cứu tiến độ thực thi thời gian thực (0-100%)"],
         ["GET", "/test-runs/<id>/", "test_run_detail_view", "Project Member", "Xem báo cáo chi tiết phiên chạy và danh sách TestResult"],
         ["GET", "/test-results/<id>/screenshot/", "serve_screenshot", "Project Member", "Xem ảnh chụp màn hình bằng chứng lỗi của ca kiểm thử"],
-        ["GET", "/api/reports/export/", "export_test_report", "QA Lead/Eng", "Xuất báo cáo kết quả kiểm thử sang định dạng Excel/PDF (FR-6.5)"],
+        ["GET", "/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)", "export_test_report", "QA Lead/Eng", "Xuất báo cáo kết quả kiểm thử sang định dạng CSV UTF-8 BOM (FR-6.5)"],
+        ["GET", "/api/health/", "api_health_check", "Public / Admin", "Giám sát trạng thái hoạt động thực tế của hạ tầng hệ thống (MySQL, Redis, Celery, Playwright)"],
         ["GET", "/analytics/", "analytics_view", "Project Member", "Biểu đồ phân tích Pass/Fail, Severity và xu hướng chất lượng"],
-        ["GET", "/settings/", "settings_view", "Admin", "Giám sát tình trạng hạ tầng, cấu hình SSRF Whitelist"]
+        ["GET", "/settings/", "settings_view", "Admin", "**Giám sát tình trạng hạ tầng, hiển thị cấu hình SSRF Whitelist ở chế độ chỉ đọc (từ settings.py/.env)**"]
     ]
     create_styled_table(doc, url_headers, url_data, [Inches(0.9), Inches(2.2), Inches(1.4), Inches(1.1), Inches(2.3)])
 
@@ -879,70 +880,48 @@ def build_srs_document():
     create_styled_table(doc, ac_headers, ac_data, [Inches(1.1), Inches(5.6)])
 
     # Section 8.2: Ma trận truy xuất nguồn gốc (Traceability Matrix) đối chiếu màn hình với FR/NFR
-    doc.add_heading("8.2. Ma trận truy xuất nguồn gốc: Đối chiếu Màn hình Giao diện với Yêu cầu Nghiệp vụ (Traceability Matrix)", level=2)
+    doc.add_heading("8.2. Ma trận truy xuất nguồn gốc: Đối chiếu Màn hình Giao diện với Yêu cầu Nghiệp vụ (Bảng 7)", level=2)
     p_tm = doc.add_paragraph()
-    p_tm.add_run("Bảng ma trận truy xuất nguồn gốc chi tiết đối chiếu 16 màn hình giao diện hệ thống với các yêu cầu chức năng (FR) và phi chức năng (NFR) trong SRS v3.0, phân định rõ vai trò quyền hạn và chức năng nghiệp vụ tương ứng:")
+    p_tm.add_run("Bảng ma trận truy xuất nguồn gốc đối chiếu 16 màn hình giao diện hệ thống với các yêu cầu chức năng (FR), phi chức năng (NFR) và vai trò quyền hạn:")
 
     tm_headers = ["STT", "Màn Hình Giao Diện", "File Mẫu (Template)", "Mã Yêu Cầu SRS", "Chức Năng & Nghiệp Vụ Tương Ứng", "Vai Trò Quyền Hạn"]
     tm_data = [
-        ["**01**", "**Đăng nhập hệ thống**", "**auth.html**", "**FR-1.1**, **FR-1.2**\n**NFR-1**", "Xác thực tài khoản an toàn (Username/Password), cấp phiên làm việc JWT/Session, kiểm tra quyền truy cập hệ thống; **không lưu lộ mật khẩu**.", "**Tất cả người dùng**"],
-        ["**02**", "**Tổng quan (Dashboard)**", "**dashboard.html**", "**FR-7.1**, **FR-7.2**\n**FR-7.4**", "**5 thẻ KPI thống nhất (4 Dự án, 25 TestCases: 18 Active / 6 Draft / 1 Archived, 148 Phiên chạy TestRun: 142 Completed, 4 Failed sự cố, 2 Cancelled; Pass rate 92.4%, Tỷ lệ duyệt AI 72.0% tương ứng 18/25 kịch bản)**, Biểu đồ kết quả 18 kịch bản trong 1 phiên chuẩn và Biểu đồ xu hướng 10 phiên (Đạt TB 92.4%). Hỗ trợ xem [Dữ liệu] / [Rỗng]. **File 02_TongQuan_dashboard.html xuất mã HTML hoàn chỉnh, không lộ cú pháp template Django ({% extends %}).**", "**Thành viên dự án**\n(**Owner, QA, Dev, Viewer**)"],
-        ["**03**", "**Quản lý dự án**", "**projects.html**", "**FR-2.1**, **FR-2.2**\n**FR-2.4**", "Danh sách **4 không gian dự án** hoạt động, phân trang, lọc; Tab Thùng rác lưu trữ 30 ngày (xóa mềm) và xóa vĩnh viễn (xóa cứng). **Chế độ xem Rỗng (03_QuanLyDuAn_projects_Empty.html) làm sạch hoàn toàn dữ liệu, hiển thị placeholder thực sự.**", "**Thành viên dự án**"],
-        ["**04**", "**Chi tiết dự án**", "**project_detail.html**", "**FR-2.2**, **FR-2.3**\n**FR-8.3**", "Cấu hình URL mục tiêu, biến thông tin xác thực test **{{username}}** và **{{password}}** mã hóa AES-256, phân quyền **5 vai trò thành viên (Owner, QA Lead, QA Engineer, Developer, Viewer)**.", "**Owner, QA Lead**"],
-        ["**05**", "**Quét DOM & Sinh AI**", "**ai_generator.html**", "**FR-4.1**, **FR-4.2**\n**FR-4.3**, **NFR-7**", "Quét cấu trúc DOM trang web mục tiêu (**đúng 30 phần tử tương tác thực tế khớp chỉ tiêu NFR-2**, đã loại bỏ logo tĩnh và thông báo ẩn); tính toán **độ bao phủ tương tác đạt 100% (5/5 phần tử tương tác cốt lõi)**; gọi **Google Gemini 2.5 Flash** sinh TestCase JSON Schema trong **<= 25s (NFR-7 đạt 18.4s)**.", "**QA Lead, QA Engineer**"],
-        ["**06**", "**Kiểm duyệt kịch bản AI**", "**ai_review.html**", "**FR-4.4**, **FR-4.5**\n**HITL Standard**", "**Quy trình kiểm định 5 cấp độ (Schema, DOM Grounding, Assertion Coverage, Dry-run, QA Duyệt)**. **Hiển thị đầy đủ 25 thẻ kịch bản (18 Active, 6 Draft, 1 Archived, Tỷ lệ duyệt đạt 72.0%). Đa dạng hóa thông số kiểm định; tích hợp 2 thẻ trượt (Cấp 2 lỗi selector và Cấp 4 FAILED do Dry-run timeout) minh chứng bộ lọc AI; ẩn nút Phê duyệt trên thẻ Active/Archived.** Làm sạch file rỗng 06_KiemDuyet_ai_review_Empty.html.", "**QA Lead (Toàn quyền duyệt)**"],
-        ["**07**", "**Danh sách kịch bản**", "**testcases.html**", "**FR-3.1**, **FR-3.2**\n**FR-3.6**", "Quản lý **25 TestCase (18 ACTIVE, 6 DRAFT, 1 ARCHIVED)**. **Gộp luồng TC-001..TC-005 thành 6–8 kịch bản đa bước hoàn chỉnh đúng chuẩn few-shot (navigate -> fill username -> fill password -> click -> assert_url_contains)**. Phân loại theo 4 mức độ nghiêm trọng (Severity: Critical, High, Medium, Low), gắn thẻ chức năng, lọc trạng thái ALL/ACTIVE/DRAFT/ARCHIVED.", "**QA Lead, QA Engineer**"],
-        ["**08**", "**Biên tập kịch bản**", "**teststep_designer.html**", "**FR-3.1**, **FR-3.3**\n**FR-3.4**, **FR-3.5**", "Chuỗi TestStep tuần tự với **đúng 8 hành động chuẩn (navigate, click, fill, hover, select_option, press_key, wait_for_selector, scroll)** và **đúng 8 loại assertion chuẩn (assert_visible, assert_not_visible, assert_text_equals, assert_text_contains, assert_url_contains, assert_url_equals, assert_value_equals, assert_element_count)**. Che dấu mật khẩu an toàn qua **biến {{password}}**.", "**QA Lead, QA Engineer**"],
-        ["**09**", "**Thực thi thời gian thực**", "**realtime_runner.html**", "**FR-5.1 -> FR-5.7**\n**NFR-3**, **NFR-5**", "Khởi tạo TestRun với **đúng 18 kịch bản ACTIVE trong 1 phiên chạy chuẩn**, điều phối **4 worker Playwright Chromium song song**, Web Polling 1.5s, Timeout 10s/bước (NFR-3), **Hủy phiên chạy (CANCELLED)**. **Cơ chế phòng vệ: Popup chặn thực thi khi dự án có 0 kịch bản ACTIVE.**", "**Thành viên dự án**"],
-        ["**10**", "**Lịch sử phiên chạy**", "**history.html**", "**FR-6.1**, **FR-6.3**", "Lịch sử toàn vẹn **148 phiên chạy TestRun (không ghi đè)**; **phân định trạng thái thực tế: 142 phiên COMPLETED (kể cả có test con FAIL), 4 phiên FAILED do lỗi hạ tầng, 2 phiên CANCELLED do người dùng bấm dừng; thẻ 'Phiên sự cố' hiển thị khớp đúng 4 phiên**. Làm sạch file rỗng 10_LichSu_history_Empty.html.", "**Thành viên dự án**"],
-        ["**11**", "**Báo cáo chi tiết phiên**", "**reports.html**", "**FR-6.2**, **FR-6.4**\n**FR-6.5**", "Báo cáo trực quan kết quả **18 kịch bản ACTIVE trong 1 phiên chạy chuẩn (Pass Rate 92.4%)**, snapshot dữ liệu từng bước TestStep Log, thời lượng và ảnh chụp màn hình bằng chứng lỗi tự động khi gặp sự cố.", "**Thành viên dự án**"],
-        ["**12**", "**Thống kê & Báo cáo**", "**analytics.html**", "**FR-7.2**, **FR-7.3**\n**FR-7.4**", "Phân tích phân bổ trạng thái (**25 TestCases: 18 Active / 6 Draft / 1 Archived trên 4 dự án**), phân bổ theo 4 mức Severity, và biểu đồ đường xu hướng 10 phiên (**Đạt TB 92.4%**). Hỗ trợ [Dữ liệu] / [Rỗng].", "**Thành viên dự án**"],
-        ["**13**", "**Quản trị tài khoản**", "**iam.html**", "**FR-1.2**\n**Admin Role**", "Quản trị 5 tài khoản người dùng hệ thống theo **2 vai trò IAM (1 Admin, 4 User)**, kiểm soát trạng thái kích hoạt, hỗ trợ chế độ xem [Dữ liệu] và [Rỗng].", "**Admin**"],
-        ["**14**", "**Cài đặt hệ thống**", "**settings.html**", "**FR-8.1**, **FR-8.2**\n**FR-8.3**, **NFR-8**", "Giám sát **6 dịch vụ hạ tầng thời gian thực (Redis Broker 7.2, Celery 4/4 Workers, Playwright Engine, Gemini 2.5 Flash API, MariaDB CSDL, SSRF Guard)**. **SSRF Whitelist chỉ khai báo hostname nội bộ cần thiết (web-demo-app.internal, localhost, 127.0.0.1); các trang công khai (SauceDemo, DemoQA) chạy trong isolated browser context nên được loại khỏi SSRF Whitelist kèm giải thích an toàn mạng.**", "**Admin**"],
-        ["**15**", "**Quản trị hệ thống**", "**super_admin.html**", "**FR-1.2**, **FR-8.1**\n**FR-8.2**", "Bảng điều khiển Super Admin quản lý **4 không gian dự án toàn hệ thống**, giám sát tài nguyên hạ tầng CPU/RAM/Celery, hỗ trợ chuyển đổi linh hoạt chế độ xem [Dữ liệu] và [Rỗng].", "**Admin**"],
-        ["**16**", "**Khung giao diện chung**", "**base.html**", "**FR-1.1**, **FR-2.2**", "Thanh Sidebar điều hướng, Header toàn cục với bộ chọn dự án nhanh, chỉ báo môi trường kiểm thử và modal tạo dự án mới chuẩn hóa (**đã loại bỏ Firefox/WebKit, Viewport mobile, Timeout 30s ngoài SRS**).", "**Tất cả người dùng**"]
+        ["**01**", "**Đăng nhập hệ thống**", "**auth.html**", "**FR-1.1**, **FR-1.2**\n**NFR-1**", "Xác thực tài khoản người dùng an toàn (Username/Password), quản lý phiên làm việc qua **Django Session** (khớp FR-1.1) và phân quyền truy cập hệ thống.", "**Public / User**"],
+        ["**02**", "**Tổng quan (Dashboard)**", "**dashboard.html**", "**FR-7.1**, **FR-7.2**\n**FR-7.4**", "**Hiển thị các thẻ KPI tổng hợp của hệ thống, biểu đồ kết quả phiên gần nhất, phân bổ mức độ nghiêm trọng và đường xu hướng chất lượng; hỗ trợ chế độ xem dữ liệu / rỗng.**", "**Project Member**\n(**Owner, QA, Dev, Viewer**)"],
+        ["**03**", "**Quản lý dự án**", "**projects.html**", "**FR-2.1**, **FR-2.2**\n**FR-2.7**", "**Quản lý danh sách không gian dự án kiểm thử, tạo/lọc/tìm kiếm dự án; quản lý Thùng rác xóa mềm 30 ngày, khôi phục và xóa vĩnh viễn.**", "**Standard User / Project Member**"],
+        ["**04**", "**Chi tiết dự án**", "**project_detail.html**", "**FR-2.2**, **FR-2.3**\n**FR-2.4**, **FR-2.6**", "Cấu hình URL mục tiêu, quản lý thông tin tài khoản kiểm thử mã hóa AES-256 ({{username}}, {{password}}) và phân quyền 5 vai trò thành viên dự án.", "**Project Owner, QA Lead**"],
+        ["**05**", "**Quét DOM & Sinh AI**", "**ai_generator.html**", "**FR-4.1**, **FR-4.2**\n**FR-4.3**, **NFR-2**, **NFR-7**", "**Quét DOM trích xuất tối đa 30 phần tử tương tác (loại bỏ thành phần tĩnh/ẩn và phần tử động sau submit), tính độ bao phủ form và gọi Gemini 3.5 Flash-Lite sinh kịch bản JSON Schema.**", "**QA Lead, QA Engineer**"],
+        ["**06**", "**Kiểm duyệt kịch bản AI**", "**ai_review.html**", "**FR-4.4**, **FR-4.5**\n**FR-4.6**", "**Thẩm định chất lượng kịch bản AI theo 5 cấp độ và quy trình Human-in-the-Loop theo FR-4.6: cho phép QA Lead/Owner phê duyệt (ACTIVE), chỉnh sửa (Modify) hoặc từ chối chuyển sang ARCHIVED.**", "**QA Lead, Project Owner**"],
+        ["**07**", "**Danh sách kịch bản**", "**testcases.html**", "**FR-3.1**, **FR-3.2**\n**FR-3.6**", "**Quản lý danh sách kịch bản kiểm thử đa bước (TestCase), phân loại theo mức độ nghiêm trọng/ưu tiên, gắn thẻ và lọc theo trạng thái DRAFT/ACTIVE/ARCHIVED.**", "**Project Member / QA Lead, QA Eng**"],
+        ["**08**", "**Biên tập kịch bản**", "**teststep_designer.html**", "**FR-3.1**, **FR-3.3**\n**FR-3.4**, **FR-3.5**", "Thiết kế chuỗi bước TestStep tuần tự với 8 hành động chuẩn (navigate, click, fill, hover, select_option, press_key, wait_for_selector, scroll) và 8 loại assertion chuẩn; che giấu mật khẩu qua {{password}}.", "**QA Lead, QA Engineer**"],
+        ["**09**", "**Thực thi thời gian thực**", "**realtime_runner.html**", "**FR-5.1 -> FR-5.8**\n**NFR-3**, **NFR-5**, **NFR-6**", "**Khởi tạo TestRun chạy bất đồng bộ qua Celery Worker, theo dõi tiến độ real-time polling, điều phối chạy đồng thời (FR-5.8), hủy phiên chạy (FR-5.7) và chặn chạy khi dự án chưa có kịch bản ACTIVE.**", "**Owner, QA Lead, QA Eng / Member**"],
+        ["**10**", "**Lịch sử phiên chạy**", "**history.html**", "**FR-6.1**, **FR-6.3**", "**Lưu vết toàn vẹn lịch sử các phiên chạy TestRun (COMPLETED, FAILED, CANCELLED), hỗ trợ lọc theo trạng thái, tìm kiếm mã phiên và truy xuất báo cáo.**", "**Project Member**"],
+        ["**11**", "**Báo cáo chi tiết phiên**", "**reports.html**", "**FR-6.2**, **FR-6.4**\n**FR-6.5**", "**Hiển thị kết quả TestResult từng kịch bản trong phiên chạy, log chi tiết các bước (snapshot), phóng to ảnh chụp lỗi, trace_path và xuất báo cáo CSV.**", "**Project Member / QA Lead, QA Eng**"],
+        ["**12**", "**Thống kê & Báo cáo**", "**analytics.html**", "**FR-7.2**, **FR-7.3**\n**FR-7.4**, **FR-7.5**", "**Thống kê phân bổ trạng thái kịch bản, phân bổ mức độ nghiêm trọng, xu hướng tỷ lệ đạt qua các phiên chạy và chỉ số chấp thuận AI.**", "**Project Member**"],
+        ["**13**", "**Quản trị tài khoản**", "**iam.html**", "**FR-1.2**, **FR-8.1**", "**Quản trị tài khoản người dùng hệ thống theo 2 vai trò IAM (Admin, User), kiểm soát trạng thái kích hoạt và quyền truy cập.**", "**Admin**"],
+        ["**14**", "**Cài đặt hệ thống**", "**settings.html**", "**FR-8.1**, **FR-8.2**\n**FR-8.3**, **NFR-8**", "**Giám sát tình trạng dịch vụ hạ tầng (Redis, Celery Workers, Playwright, Gemini 3.5 Flash-Lite API, MySQL 8.0) và hiển thị cấu hình SSRF Whitelist (chế độ chỉ đọc từ settings.py/.env).**", "**Admin**"],
+        ["**15**", "**Quản trị hệ thống**", "**super_admin.html**", "**FR-1.2**, **FR-8.1**\n**FR-8.2**", "**Bảng điều khiển quản trị tổng thể không gian dự án, tài khoản người dùng và tình trạng vận hành hạ tầng hệ thống.**", "**Admin**"],
+        ["**16**", "**Khung giao diện chung**", "**base.html**", "**FR-1.1**, **FR-2.2**", "**Cung cấp thanh điều hướng Sidebar, Header toàn cục với bộ chuyển đổi dự án nhanh, chỉ báo trạng thái động cơ và modal tạo dự án mới.**", "**Tất cả người dùng**"]
     ]
     create_styled_table(doc, tm_headers, tm_data, [Inches(0.45), Inches(1.35), Inches(1.05), Inches(1.05), Inches(2.2), Inches(0.9)])
-
-    p_screens = doc.add_paragraph()
-    p_screens.add_run("• Đồng bộ hóa 25 ảnh chụp màn hình PNG: Chụp lại toàn bộ 25 ảnh giao diện từ bộ file HTML đã chuẩn hóa, đồng bộ 100% dữ liệu thống kê, tên dự án và tỷ lệ kiểm duyệt giữa phiên bản ảnh tĩnh và giao diện web.\n").bold = True
-    p_screens.add_run("• Làm sạch giao diện rỗng (_Empty): Toàn bộ 6 cặp màn hình rỗng (03, 06, 10, 12, 13, 15) và màn 02_Empty được cấu hình hiển thị trạng thái rỗng thực tế (bộ đếm = 0, ẩn thẻ dữ liệu, hiển thị placeholder hướng dẫn người dùng).\n").bold = True
-    p_screens.add_run("• Chuẩn hóa tên tệp và biến nhập liệu: Đổi tên file giao diện di động thành 17_DanhSach_KiemThu_Mobile.html (dấu gạch dưới, không khoảng trắng); chuẩn hóa các ô nhập liệu kịch bản bằng biến chuẩn {{username}}, {{password}}.\n").bold = True
 
     # Section 9: Kết luận
     doc.add_heading("9. Kết luận và Kế hoạch tiếp theo", level=1)
     p = doc.add_paragraph()
-    p.add_run("Tài liệu SRS phiên bản 2.1 đã tiếp thu, giải quyết và hoàn thiện toàn bộ các yêu cầu của Giảng viên hướng dẫn trong đợt đánh giá Lần 2:\n")
-    p.add_run("1. Sửa đúng tên đề tài đăng ký chính thức trên trang bìa; thêm mục lục tự động cho tài liệu.\n")
-    p.add_run("2. Bỏ hoàn toàn số liệu thực nghiệm mẫu khi hệ thống chưa xây dựng; thay thế bằng phương pháp đo lường khoa học, tiêu chí Ground Truth và quy trình đo đối chứng.\n")
-    p.add_run("3. ")
-    p.add_run("Thống nhất quy mô thực nghiệm chuẩn hóa: 3 website × 10 lần đo = 30 phiên sinh (đồng bộ giữa SRS và HLD).\n").bold = True
-    p.add_run("4. Đồng bộ 100% Schema AI, FR, ERD và Django Models (thêm scroll, cho phép assertion nullable, thêm expected_error_message, chốt selector priority).\n")
-    p.add_run("5. ")
-    p.add_run("Sửa Few-shot Bước 4 (thay wait_for_selector bằng assert_text_contains 'Products') và quy định ngữ cảnh trang sau; bảo mật thông tin đăng nhập với placeholder {{username}}, {{password}}.\n").bold = True
-    p.add_run("6. Bổ sung SSRF Whitelist cho Web demo nội bộ và cơ chế kiểm tra an toàn sau chuyển hướng (Redirect Validation).\n")
-    p.add_run("7. ")
-    p.add_run("Bổ sung bảng AIGenerationJob (trạng thái PENDING -> CRAWLING -> GENERATING -> COMPLETED -> FAILED, lưu scanned_elements_json), ước tính 2.100–2.700 tokens/request, delay 4–5s tránh vượt quota 15 RPM/1.500 RPD, và làm rõ giới hạn an toàn của Dry-run.\n").bold = True
-    p.add_run("8. Thêm cột Role và Priority (Must/Should/Could) cho toàn bộ bảng FR; đánh mã FR-4.x cho Module AI; phân định rạch ròi System RBAC và Project RBAC.\n")
-    p.add_run("9. Hoàn thiện các quy tắc nghiệp vụ còn thiếu (vòng đời TestCase, xử lý trùng lặp, soft delete 30 ngày và snapshot lịch sử TestResult).\n")
-    p.add_run("10. ")
-    p.add_run("Đồng bộ hóa 148 phiên chạy TestRun: Phân bổ trạng thái thực tế 142 phiên COMPLETED (bao gồm cả các phiên có test con FAIL), 4 phiên FAILED do lỗi hạ tầng, và 2 phiên CANCELLED do người dùng dừng; số liệu giữa thẻ 'Phiên sự cố', bảng phiên gần nhất và màn Quản trị khớp hoàn toàn đúng 4 phiên.\n").bold = True
-    p.add_run("11. ")
-    p.add_run("Làm sạch triệt để 6 cặp màn hình rỗng (03, 06, 10, 12, 13, 15) và màn 02_Empty: hiển thị giao diện rỗng thực tế với placeholder và bộ đếm 0 dữ liệu; xuất mã HTML hoàn chỉnh cho 02_TongQuan_dashboard.html (không để lộ cú pháp Django); đổi tên file di động chuẩn 17_DanhSach_KiemThu_Mobile.html.\n").bold = True
-    p.add_run("12. ")
-    p.add_run("Khớp số liệu kiểm duyệt và lọc chất lượng AI: 25 kịch bản (18 Active, 6 Draft, 1 Archived, tỷ lệ duyệt đạt chính xác 72.0%); thiết kế 2 thẻ trượt (Cấp 2 lỗi DOM selector và Cấp 4 Dry-run timeout); ẩn nút Phê duyệt trên thẻ Active/Archived.\n").bold = True
-    p.add_run("13. ")
-    p.add_run("Gộp luồng kịch bản mẫu TC-001..TC-005 thành các kịch bản E2E đa bước hoàn chỉnh đúng chuẩn few-shot; giới hạn 30 phần tử tương tác thực tế khi quét DOM (NFR-2); cấu hình SSRF Whitelist chỉ khai báo hostname nội bộ cần thiết và loại bỏ các trang web công khai khỏi whitelist kèm luận cứ an toàn mạng.").bold = True
+    p.add_run("Tài liệu Đặc tả Yêu cầu Phần mềm (SRS) đã xác định đầy đủ các yêu cầu chức năng, yêu cầu phi chức năng định lượng, mô hình phân quyền 2 tầng và kiến trúc kiểm định chất lượng kịch bản AI của hệ thống NexusAI:\n")
+    p.add_run("• Hoàn thiện đặc tả nghiệp vụ cốt lõi: Thu thập DOM có kiểm soát (tối đa 30 phần tử), sinh kịch bản JSON Schema bằng Google Gemini 3.5 Flash-Lite kèm cơ chế kiểm soát quota và tự phục hồi Retry, thẩm định chất lượng 5 cấp độ với quy trình Human-in-the-Loop.\n")
+    p.add_run("• Bảo đảm kiến trúc thực thi bất đồng bộ và an toàn hệ thống: Điều phối qua Celery Workers + Redis Queue, xử lý chạy đồng thời và hủy phiên chạy an toàn, phòng chống SSRF bằng Whitelist tập trung và bảo mật tài khoản kiểm thử bằng mã hóa AES-256.\n")
+    p.add_run("• Làm cơ sở trực tiếp cho tài liệu Thiết kế Kiến trúc Mức cao (HLD), quá trình cài đặt hệ thống và kế hoạch kiểm thử nghiệm thu toàn diện trên các website mục tiêu.")
 
-    # Lưu file tài liệu SRS: B1_v3_SRS_NexusAI.docx
-    target_path = 'd:/ĐATN/NexusAI/docs/B1_v3_SRS_NexusAI.docx'
-    try:
-        doc.save(target_path)
-        print(f"Successfully built and saved to {target_path}!")
-    except PermissionError:
-        alt_path = target_path.replace('.docx', '_Updated.docx')
-        doc.save(alt_path)
-        print(f"Note: {target_path} is opened in Word. Saved to {alt_path} successfully!")
+    # Lưu file tài liệu SRS: B1_v3_SRS_NexusAI.docx và B1_v4_SRS_NexusAI.docx
+    for target_path in ['d:/ĐATN/NexusAI/docs/B1_v3_SRS_NexusAI.docx', 'd:/ĐATN/NexusAI/docs/B1_v4_SRS_NexusAI.docx']:
+        try:
+            doc.save(target_path)
+            print(f"Successfully built and saved to {target_path}!")
+        except PermissionError:
+            alt_path = target_path.replace('.docx', '_Updated.docx')
+            doc.save(alt_path)
+            print(f"Note: {target_path} is opened in Word. Saved to {alt_path} successfully!")
 
 if __name__ == '__main__':
     build_srs_document()

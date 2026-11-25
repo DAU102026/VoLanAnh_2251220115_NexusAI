@@ -21,26 +21,35 @@
   - **Frontend:** HTML5, Tailwind CSS Modern Glassmorphism, Chart.js, Lucide Icons.
   - **AI Engine:** Tích hợp Google Gemini AI sinh kịch bản kiểm thử tự động E2E.
   - **Automation Core:** Playwright Engine điều phối Chromium Headless Runner.
-  - **Database:** SQLite3 Production Seed nạp sẵn 4 dự án thực tế, 25 kịch bản kiểm thử, 148 phiên chạy mẫu.
+  - **Cơ sở dữ liệu (Database Engine):** **MySQL 8.0 / MariaDB 10.4+** (Hệ quản trị CSDL quan hệ chính thức của đồ án chuẩn ACID 3NF), tích hợp cơ chế Dual-Engine tự động **Safe Fallback sang SQLite3** khi triển khai độc lập trên Render Cloud nhằm đảm bảo hệ thống luôn sẵn sàng 100%. Nạp sẵn 4 dự án thực tế, 25 kịch bản kiểm thử, 148 phiên chạy mẫu.
 
 > [!NOTE]  
-> **Lưu ý về cơ chế Render Free Tier (Spin Down / Cold Start):**  
-> Máy chủ Render gói Free sẽ tự động chuyển sang chế độ "ngủ đông" (Spin Down) sau 15 phút không nhận yêu cầu nhằm tiết kiệm tài nguyên.  
-> Khi Thầy/Cô và người dùng truy cập lần đầu tiên sau khi máy chủ nghỉ, hệ thống cần khoảng **30 - 50 giây** để khởi động lại máy chủ (Cold Start). Sau khi trang chủ tải thành công, mọi tác vụ chuyển trang và thao tác tiếp theo sẽ phản hồi siêu tốc và mượt mà.
+> **Lưu ý về cơ chế Render Free Tier (Spin Down / Ephemeral Filesystem):**  
+> 1. Máy chủ Render gói Free sẽ tự động chuyển sang chế độ "ngủ đông" (Spin Down) sau 15 phút không nhận yêu cầu nhằm tiết kiệm tài nguyên. Khi truy cập lần đầu tiên, hệ thống cần khoảng **30 - 50 giây** để khởi động lại máy chủ (Cold Start).  
+> 2. Gói Free sử dụng Ephemeral Filesystem, tệp SQLite cục bộ và ảnh chụp lỗi có thể hoàn tác khi container khởi động lại. Hệ thống trên Render đã được cấu hình nạp sẵn đầy đủ dữ liệu mẫu chuẩn hóa để Thầy/Cô nghiệm thu bất cứ lúc nào. Đối với môi trường thực tế, hệ thống hỗ trợ kết nối trực tiếp MySQL 8.0 / PostgreSQL bền vững.
 
 ---
 
-## 2. BẢNG TÀI KHOẢN ĐĂNG NHẬP & PHÂN QUYỀN (RBAC MATRIX)
+## 2. BẢNG TÀI KHOẢN ĐĂNG NHẬP & PHÂN QUYỀN 2 TẦNG (TWO-TIER RBAC MATRIX)
 
-Hệ thống tích hợp cơ chế Phân Quyền Theo Vai Trò (**Role-Based Access Control - RBAC**) nghiêm ngặt. Dưới đây là 5 tài khoản mẫu tương ứng với 5 vai trò để Thầy/Cô nghiệm thu:
+Hệ thống tuân thủ thiết kế phân quyền 2 tầng độc lập (**Two-Tier Role-Based Access Control**) theo đúng đặc tả SRS và HLD:
+- **Tầng 1 - Vai trò Hệ thống (System IAM Role):** Phân định tài khoản cấp hệ thống gồm `Administrator` (Toàn quyền quản trị tài khoản, cấu hình hạ tầng, xóa vĩnh viễn dự án) và `Standard User` (Người dùng tiêu chuẩn, có quyền tạo không gian dự án mới).
+- **Tầng 2 - Vai trò Không gian Dự án (Project Workspace Role):** Phân quyền nghiệp vụ kiểm thử bên trong từng dự án gồm 5 vai trò: `Owner`, `QA Lead`, `QA Engineer`, `Developer`, `Viewer`.
 
-| STT | Vai trò (Role) | Tên đăng nhập | Mật khẩu | Quyền hạn & Phạm vi kiểm thử |
-| :---: | :--- | :--- | :--- | :--- |
-| **1** | **Super Admin** | `admin` | `password123` | **Toàn quyền hệ thống:** Quản trị tài khoản IAM, Cài đặt bảo mật hệ thống, Xóa vĩnh viễn dự án trong thùng rác, Toàn quyền nghiệp vụ. |
-| **2** | **QA Lead** | `qalead` | `password123` | **Trưởng nhóm QA:** Tạo/Sửa dự án, **Phê duyệt kịch bản AI (DRAFT -> ACTIVE)**, Phân công kịch bản, Quản lý tài nguyên kiểm thử. |
-| **3** | **QA Engineer** | `qa_engineer` | `password123` | **Kỹ sư kiểm thử:** Quét cấu trúc DOM, Kích hoạt AI Gemini sinh kịch bản, Chỉnh sửa TestStep, Thực thi phiên kiểm thử (Test Run). |
-| **4** | **Developer** | `developer` | `password123` | **Lập trình viên:** Tra cứu chi tiết lỗi kiểm thử, Xem log từng bước thực thi (Failure Traceback), Tải ảnh chụp màn hình (Screenshot). |
-| **5** | **Viewer** | `viewer` | `password123` | **Khách quan sát:** Chỉ xem Bảng điều khiển, Danh sách kịch bản và Báo cáo phân tích; Không có quyền sửa đổi hay kích hoạt chạy test. |
+Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với ma trận phân quyền 2 tầng để Thầy/Cô nghiệm thu:
+
+| STT | Tên đăng nhập | Mật khẩu dùng thử | Tầng 1: Vai trò Hệ thống (System IAM) | Tầng 2: Vai trò Dự án (Project Role) | Quyền hạn & Phạm vi kiểm thử chi tiết |
+| :---: | :--- | :--- | :---: | :---: | :--- |
+| **1** | `admin` | `password123` | **Administrator** | **Project Owner** | **Toàn quyền hệ thống & dự án:** Quản trị IAM (`/iam/`), Cài đặt hạ tầng (`/settings/`, `/super-admin/`), Xóa vĩnh viễn dự án trong thùng rác, tạo/xóa kịch bản, chạy test. |
+| **2** | `qalead` | `password123` | **Standard User** | **QA Lead** | **Trưởng nhóm QA:** Tạo/sửa dự án, **Toàn quyền phê duyệt kịch bản AI (`DRAFT` -> `ACTIVE`)**, chỉnh sửa kịch bản, phân công tài nguyên kiểm thử. |
+| **3** | `qa_engineer` | `password123` | **Standard User** | **QA Engineer** | **Kỹ sư kiểm thử tự động:** Quét cấu trúc DOM, gọi Gemini AI sinh test, biên tập TestStep, kích hoạt phiên chạy (`TestRun`), hủy phiên chạy (`CANCELLED`). |
+| **4** | `developer` | `password123` | **Standard User** | **Developer** | **Lập trình viên:** Tra cứu chi tiết lỗi kiểm thử, xem log từng bước thực thi (Failure Traceback), xem và tải ảnh chụp màn hình bằng chứng lỗi (Screenshot). |
+| **5** | `viewer` | `password123` | **Standard User** | **Viewer** | **Khách quan sát:** Chỉ xem (Read-only): Bảng điều khiển KPI Dashboard, danh sách kịch bản và báo cáo phân tích; Không có quyền sửa đổi hay kích hoạt chạy test. |
+
+> [!WARNING]  
+> **Lưu ý Bảo mật & Kế hoạch Đổi Mật khẩu Sau Buổi Nghiệm thu:**  
+> Nhằm tạo điều kiện thuận tiện nhất cho Hội đồng Chấm thi và Quý Thầy/Cô đăng nhập kiểm thử trực tiếp trên link công khai, cả 5 tài khoản mẫu hiện dùng chung mật khẩu đơn giản là `password123`.  
+> Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (có thể tạo tài khoản và xóa dự án), **ngay sau buổi chấm thi / nghiệm thu đồ án, sinh viên sẽ tiến hành đổi mật khẩu mới bảo mật cao cho tài khoản quản trị và nạp lại toàn bộ cơ sở dữ liệu seed mẫu từ file `nexus_ai_seed_mysql.sql` / `nexus_ai_seed.sql`** để bảo đảm an ninh mạng tuyệt đối.
 
 ---
 
@@ -160,5 +169,5 @@ Hệ thống tích hợp cơ chế Phân Quyền Theo Vai Trò (**Role-Based Acc
 - **Mã số sinh viên:** 2251220115
 - **Lớp:** 22CT1 – Ngành Công Nghệ Thông Tin
 - **Trường:** Đại học Kiến Trúc Đà Nẵng
-- **Email:** volananh2k4@gmail.com
+- **Email:** lananh@example.com
 - **Đường dẫn ứng dụng:** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)
