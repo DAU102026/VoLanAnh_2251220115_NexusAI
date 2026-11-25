@@ -83,31 +83,31 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-slate-900">Mô Hình AI</h3>
-              <span class="text-[11px] text-slate-400">Google Gemini</span>
+              <span class="text-[11px] text-slate-400">Google Gemini + Fallback</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            HOẠT ĐỘNG
+            {% if gemini_key_configured %}HOẠT ĐỘNG{% else %}CHƯA CẤU HÌNH{% endif %}
           </span>
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Tên mô hình:</span>
-            <span class="font-mono text-purple-700 font-semibold whitespace-nowrap">Gemini 3.5 Flash-Lite</span>
+            <span class="whitespace-nowrap">Mô hình chính:</span>
+            <span class="font-mono text-purple-700 font-semibold whitespace-nowrap">{{ gemini_model|default:"gemini-3.5-flash-lite" }}</span>
           </div>
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Cấu hình biến môi trường:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Đã nạp (.env)</span>
+          <div class="flex items-center justify-between text-slate-600 gap-2">
+            <span class="whitespace-nowrap">Chuỗi dự phòng:</span>
+            <span class="font-mono text-slate-800 text-[11px] font-semibold truncate" title="{{ gemini_fallback_models|join:' -> ' }}">{{ gemini_fallback_models|join:" → " }}</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Định dạng phản hồi:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">JSON Schema</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">Pydantic JSON Schema</span>
           </div>
         </div>
       </div>
 
-      
+      <!-- 3. Hàng đợi & Trạng thái CSDL (DB-Backed Queue) -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex items-start justify-between">
           <div class="flex items-center gap-2.5">
@@ -115,32 +115,32 @@
               <i data-lucide="layers" class="w-4 h-4"></i>
             </div>
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Redis Broker</h3>
-              <span class="text-[11px] text-slate-400">Hàng đợi tác vụ bất đồng bộ</span>
+              <h3 class="text-sm font-bold text-slate-900">Hàng Đợi Tác Vụ CSDL</h3>
+              <span class="text-[11px] text-slate-400">DB-Backed State &amp; Cancel</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            KẾT NỐI
+            BỀN VỮNG
           </span>
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Dịch vụ điều phối:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">Redis 7.2 (:6379)</span>
+            <span class="whitespace-nowrap">Lưu trạng thái &amp; hủy:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">CSDL ({{ db_engine_label|default:"MySQL / PostgreSQL" }})</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Hàng đợi TestRun:</span>
-            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">test_queue (0 job)</span>
+            <span class="whitespace-nowrap">Phiên đang chạy / chờ:</span>
+            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">{{ active_runs_count|default:0 }} RUNNING / {{ queued_runs_count|default:0 }} QUEUED</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Trạng thái kết nối:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Sẵn sàng nhận việc</span>
+            <span class="whitespace-nowrap">Phục hồi khi restart:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Tự động đối soát DB</span>
           </div>
         </div>
       </div>
 
-      <!-- 4. Tiến trình Celery Workers -->
+      <!-- 4. Luồng thực thi nền ThreadPoolExecutor -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex items-start justify-between">
           <div class="flex items-center gap-2.5">
@@ -148,27 +148,27 @@
               <i data-lucide="cpu" class="w-4 h-4"></i>
             </div>
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Celery Workers</h3>
-              <span class="text-[11px] text-slate-400">Tiến trình thực thi nền</span>
+              <h3 class="text-sm font-bold text-slate-900">ThreadPoolExecutor</h3>
+              <span class="text-[11px] text-slate-400">Đa luồng Python tích hợp</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            4/4 ĐANG CHẠY
+            SẴN SÀNG
           </span>
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Số lượng Worker:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">4/4 Đang chạy</span>
+            <span class="whitespace-nowrap">Giới hạn đồng thời:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ max_concurrent_runs|default:4 }} TestRun / {{ max_concurrent_ai_jobs|default:2 }} AI Job</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Phiên bản Celery:</span>
-            <span class="font-mono text-amber-700 font-semibold whitespace-nowrap">Celery 5.4 (Async)</span>
+            <span class="whitespace-nowrap">Động cơ điều phối:</span>
+            <span class="font-mono text-amber-700 font-semibold whitespace-nowrap">Python ThreadPool (Async)</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Khả năng tự phục hồi:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Tự khởi động lại</span>
+            <span class="whitespace-nowrap">Timeout &amp; Nút hủy:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">{{ test_run_timeout|default:300 }}s Run / {{ ai_job_timeout|default:180 }}s AI</span>
           </div>
         </div>
       </div>
@@ -182,7 +182,7 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-slate-900">Cơ Sở Dữ Liệu</h3>
-              <span class="text-[11px] text-slate-400">MySQL 8.0</span>
+              <span class="text-[11px] text-slate-400">{{ db_engine_label|default:"MySQL 8.0 / PostgreSQL" }} (Bền vững)</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -192,16 +192,16 @@
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Hệ quản trị:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">MySQL 8.0 (Port 3306 - InnoDB)</span>
+            <span class="whitespace-nowrap">Hệ quản trị hiện tại:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ db_engine_label|default:"MySQL 8.0" }} (ACID)</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Mã hóa tài khoản kiểm thử:</span>
-            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">AES-256</span>
+            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">Fernet AES-256</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Tính toàn vẹn khóa ngoại:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">InnoDB Bật</span>
+            <span class="whitespace-nowrap">Chế độ kết nối:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Nghiêm ngặt (Không fallback SQLite)</span>
           </div>
         </div>
       </div>
@@ -301,8 +301,8 @@
             <div class="text-[11px] text-slate-500">Dùng cho tính năng sinh kịch bản và đánh giá AI</div>
           </div>
           <div class="text-right">
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-semibold">
-              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: Có
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 {% if gemini_key_configured %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %} rounded-lg text-xs font-semibold">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: {{ gemini_key_configured|yesno:"Có,Chưa" }}
             </span>
           </div>
         </div>
@@ -313,8 +313,8 @@
             <div class="text-[11px] text-slate-500">Dùng cho mã hóa phiên và CSRF token</div>
           </div>
           <div class="text-right">
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-semibold">
-              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: Có
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 {% if secret_key_configured %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %} rounded-lg text-xs font-semibold">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: {{ secret_key_configured|yesno:"Có,Chưa" }}
             </span>
           </div>
         </div>
@@ -323,8 +323,8 @@
       <!-- Playwright Timeout Configuration -->
       <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="text-slate-600">Thời gian chờ tối đa cho mỗi bước:</span>
-          <span class="font-mono text-indigo-700 font-semibold">10 giây (10000ms)</span>
+          <span class="text-slate-600">Thời gian chờ tối đa cho mỗi bước / phiên chạy:</span>
+          <span class="font-mono text-indigo-700 font-semibold">10s / bước &bull; {{ test_run_timeout|default:300 }}s / TestRun</span>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-600">Chụp ảnh màn hình khi có lỗi:</span>
@@ -358,7 +358,8 @@ async function runClusterHealthcheck() {
       `- CSDL (${d.database.engine}): ${d.database.ok ? 'Kết nối OK' : 'LỖI'}\n` +
       `- Playwright Chromium: ${d.playwright.ok ? 'Sẵn sàng' : 'Chưa cài'}\n` +
       `- Gemini AI (${d.gemini.model}): ${d.gemini.configured ? 'Đã cấu hình .env' : 'Thiếu GEMINI_API_KEY'}\n` +
-      `- Worker chạy nền: ${d.worker.engine}\n` +
+      `- Chuỗi dự phòng AI: ${(d.gemini.fallback_models || []).join(' -> ')}\n` +
+      `- Thực thi nền: ${d.worker.engine} (Max ${d.worker.max_concurrent_runs} TestRun / ${d.worker.max_concurrent_ai_jobs} AI Job, Timeout ${d.worker.test_run_timeout_seconds}s)\n` +
       `- SSRF Whitelist: ${d.ssrf_whitelist_count} domain nội bộ`
     );
   } catch (err) {

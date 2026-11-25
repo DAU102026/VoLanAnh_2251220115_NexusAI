@@ -243,9 +243,16 @@
                             và điều hướng URL mục tiêu...</p>
                     </div>
                 </div>
-                <div class="text-right">
-                    <span id="scanElapsedTime" class="text-lg font-mono font-bold text-emerald-400">0.0s</span>
-                    <span class="text-xs text-slate-400 block">Thời gian thực thi (≤ 25s)</span>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <span id="scanElapsedTime" class="text-lg font-mono font-bold text-emerald-400">0.0s</span>
+                        <span class="text-xs text-slate-400 block">Timeout tối đa 180s</span>
+                    </div>
+                    <button type="button" id="btnCancelScan" onclick="cancelAiScan()"
+                        class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-bold transition flex items-center gap-1.5">
+                        <i data-lucide="octagon" class="w-3.5 h-3.5 text-rose-300"></i>
+                        <span>Hủy Quét AI</span>
+                    </button>
                 </div>
             </div>
 
@@ -566,10 +573,45 @@
         if (window.lucide) lucide.createIcons();
     }
 
+    let currentAiJobId = null;
+    let aiPollTimer = null;
+
+    async function cancelAiScan() {
+        if (!currentAiJobId) return;
+        const btnCancel = document.getElementById('btnCancelScan');
+        if (btnCancel) btnCancel.disabled = true;
+        try {
+            const resp = await fetch(`/api/generation-jobs/${currentAiJobId}/cancel/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                if (aiPollTimer) { clearInterval(aiPollTimer); aiPollTimer = null; }
+                document.getElementById('scanStatusBadge').innerText = "CANCELLED";
+                document.getElementById('scanStatusBadge').className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+                document.getElementById('scanStatusDesc').innerText = "Đã hủy tác vụ quét & sinh AI (lưu trạng thái CANCELLED vào CSDL).";
+                document.getElementById('btnStartScan').disabled = false;
+                document.getElementById('btnStartScanText').innerText = "Bắt đầu Quét DOM & Sinh Test";
+                if (btnCancel) btnCancel.classList.add('hidden');
+                const logConsole = document.getElementById('scanLogConsole');
+                logConsole.innerHTML += `<div class="text-rose-400 font-bold">&gt; [CANCELLED] Đã gửi tín hiệu hủy Job #${currentAiJobId} vào CSDL.</div>`;
+            } else {
+                alert(data.error || 'Không thể hủy tác vụ.');
+            }
+        } catch (err) {
+            alert('Lỗi mạng khi hủy tác vụ: ' + err.message);
+        } finally {
+            if (btnCancel) btnCancel.disabled = false;
+        }
+    }
+
     async function handleStartScan(e) {
         e.preventDefault();
         const btn = document.getElementById('btnStartScan');
         const btnText = document.getElementById('btnStartScanText');
+        const btnCancel = document.getElementById('btnCancelScan');
         const banner = document.getElementById('errorBanner');
         const progressCard = document.getElementById('scanProgressCard');
         const badge = document.getElementById('scanStatusBadge');
@@ -581,17 +623,19 @@
         const logConsole = document.getElementById('scanLogConsole');
         const elapsed = document.getElementById('scanElapsedTime');
 
+        if (aiPollTimer) { clearInterval(aiPollTimer); aiPollTimer = null; }
         banner.classList.add('hidden');
         summary.classList.add('hidden');
         progressCard.classList.remove('hidden');
 
         btn.disabled = true;
         btnText.innerText = "Đang Quét DOM & Sinh...";
+        if (btnCancel) { btnCancel.classList.remove('hidden'); btnCancel.disabled = false; }
 
         spinner.className = "w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center";
         spinner.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 text-purple-300 animate-spin"></i>';
 
-        badge.innerText = "ĐANG CHẠY";
+        badge.innerText = "QUEUED";
         badge.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30";
 
         logConsole.innerHTML = '';
@@ -610,51 +654,101 @@
             elapsed.innerText = seconds.toFixed(1) + "s";
         }, 200);
 
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-
         const targetUrl = document.getElementById('targetUrlInput').value.trim();
         const projectId = document.getElementById('projectSelect').value;
 
         try {
-            addLine('> [PLAYWRIGHT] Khởi tạo Chromium Headless & kiểm tra an ninh SSRF...');
-            desc.innerText = "Đang gọi /api/ai-generate/ để cào DOM & sinh kịch bản bằng Gemini 3.5 Flash-Lite...";
-            ratio.innerText = "Bước 1/4 (Crawling & Generating)";
-            bar.style.width = "35%";
+            addLine('> [THREAD WORKER] Khởi tạo tác vụ nền & kiểm tra an ninh SSRF...');
+            desc.innerText = "Đang đẩy job vào ThreadPoolExecutor (trạng thái lưu CSDL)...";
+            ratio.innerText = "Bước 1/4 (QUEUED)";
+            bar.style.width = "20%";
 
             const resp = await fetch('/api/ai-generate/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: targetUrl, project_id: projectId })
+                body: JSON.stringify({ url: targetUrl, project_id: projectId, async: true })
             });
             const data = await resp.json();
-            clearInterval(timer);
 
             if (!resp.ok || !data.success) {
                 throw new Error(data.error || 'Lỗi không xác định khi sinh test AI.');
             }
 
-            const tok = data.token_usage || {};
-            const cap2Cnt = Number(data.cap2_failed_count || 0);
-            const sumEl = document.getElementById('cap2FailedSummary');
-            if (sumEl) sumEl.textContent = `${cap2Cnt} lỗi selector`;
+            currentAiJobId = data.job_id;
+            addLine(`> [DB QUEUE] Đã tạo AIGenerationJob #${currentAiJobId} (${data.status}). Đang polling tiến độ...`, 'text-indigo-300');
 
-            addLine(`> [DOM SCANNER] Đã trích xuất ${data.scanned_count || 0} phần tử từ ${targetUrl}.`, 'text-indigo-300 font-bold');
-            addLine(`> [GEMINI 3.5 FLASH-LITE] Prompt token: ${tok.prompt_tokens || 0}, Completion: ${tok.completion_tokens || 0}, Tổng: ${tok.total_tokens || 0}.`, 'text-purple-300');
-            addLine(`> [KIỂM ĐỊNH 5 CẤP] Đã lưu ${data.test_cases.length} kịch bản DRAFT (Cấp 2 cảnh báo: ${cap2Cnt} lỗi selector).`, 'text-amber-300 font-bold');
-            addLine('> [COMPLETED] Sẵn sàng tại màn hình Kiểm duyệt.', 'text-emerald-400 font-bold');
+            let lastStatus = '';
+            aiPollTimer = setInterval(async () => {
+                try {
+                    const stResp = await fetch(`/api/generation-jobs/${currentAiJobId}/status/`);
+                    if (!stResp.ok) return;
+                    const job = await stResp.json();
 
-            elapsed.innerText = `${data.duration || seconds.toFixed(1)}s`;
-            badge.innerText = "COMPLETED";
-            badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200";
-            desc.innerText = "Hoàn tất sinh test từ AI! Đã lưu vào CSDL.";
-            ratio.innerText = "Bước 4/4 (COMPLETED)";
-            bar.style.width = "100%";
-            btn.disabled = false;
-            btnText.innerText = "Quét Lại";
-            summary.classList.remove('hidden');
+                    if (job.status !== lastStatus) {
+                        lastStatus = job.status;
+                        badge.innerText = job.status;
+                        if (job.status === 'CRAWLING') {
+                            ratio.innerText = "Bước 2/4 (CRAWLING DOM)";
+                            bar.style.width = "45%";
+                            desc.innerText = "Playwright Chromium đang cào phần tử tương tác từ trang đích...";
+                            addLine(`> [PLAYWRIGHT] Đang cào DOM từ ${targetUrl}...`, 'text-sky-300');
+                        } else if (job.status === 'GENERATING') {
+                            ratio.innerText = "Bước 3/4 (GENERATING AI)";
+                            bar.style.width = "75%";
+                            desc.innerText = "Đang gọi Gemini AI (kèm chuỗi mô hình dự phòng & Pydantic Validator)...";
+                            addLine(`> [GEMINI AI] Đang sinh kịch bản E2E chuẩn JSON Schema...`, 'text-purple-300');
+                        }
+                    }
+
+                    if (job.status === 'COMPLETED') {
+                        clearInterval(aiPollTimer); aiPollTimer = null;
+                        clearInterval(timer);
+                        if (btnCancel) btnCancel.classList.add('hidden');
+
+                        const sumEl = document.getElementById('cap2FailedSummary');
+                        if (sumEl) sumEl.textContent = `${job.cap2_failed_count || 0} lỗi selector`;
+
+                        addLine(`> [DOM SCANNER] Đã trích xuất ${job.scanned_count || 0} phần tử từ ${targetUrl}.`, 'text-indigo-300 font-bold');
+                        addLine(`> [AI MODEL: ${job.model_name}] Prompt: ${job.prompt_tokens || 0}, Completion: ${job.completion_tokens || 0}, Tổng: ${job.total_tokens || 0} tokens.`, 'text-purple-300');
+                        addLine(`> [KIỂM ĐỊNH 5 CẤP] Đã lưu ${job.generated_count || 0} kịch bản DRAFT (Cấp 2 cảnh báo: ${job.cap2_failed_count || 0} lỗi selector).`, 'text-amber-300 font-bold');
+                        addLine('> [COMPLETED] Sẵn sàng tại màn hình Kiểm duyệt.', 'text-emerald-400 font-bold');
+
+                        elapsed.innerText = `${job.duration || seconds.toFixed(1)}s`;
+                        badge.innerText = "COMPLETED";
+                        badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200";
+                        desc.innerText = "Hoàn tất sinh test từ AI! Đã lưu vào CSDL.";
+                        ratio.innerText = "Bước 4/4 (COMPLETED)";
+                        bar.style.width = "100%";
+                        btn.disabled = false;
+                        btnText.innerText = "Quét Lại";
+                        summary.classList.remove('hidden');
+                        if (window.lucide) lucide.createIcons();
+                    } else if (job.status === 'FAILED' || job.status === 'CANCELLED') {
+                        clearInterval(aiPollTimer); aiPollTimer = null;
+                        clearInterval(timer);
+                        if (btnCancel) btnCancel.classList.add('hidden');
+
+                        elapsed.innerText = `${job.duration || seconds.toFixed(1)}s`;
+                        badge.innerText = job.status;
+                        badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+                        desc.innerText = job.status === 'CANCELLED' ? "Tác vụ đã bị hủy bởi người dùng." : "Quá trình quét hoặc gọi Gemini API thất bại.";
+                        ratio.innerText = job.status;
+                        bar.style.width = "100%";
+                        btn.disabled = false;
+                        btnText.innerText = "Thử Lại";
+                        addLine(`> [${job.status}] ${job.error_message || 'Đã dừng.'}`, 'text-rose-400 font-bold');
+                        if (job.status === 'FAILED') {
+                            document.getElementById('errorMessage').textContent = job.error_message || 'Lỗi xử lý AI';
+                            banner.classList.remove('hidden');
+                        }
+                        if (window.lucide) lucide.createIcons();
+                    }
+                } catch (pollErr) {}
+            }, 1200);
 
         } catch (err) {
             clearInterval(timer);
+            if (btnCancel) btnCancel.classList.add('hidden');
             elapsed.innerText = seconds.toFixed(1) + "s";
             badge.innerText = "FAILED";
             badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
@@ -664,8 +758,7 @@
             btn.disabled = false;
             btnText.innerText = "Thử Lại";
             addLine(`> [ERROR] ${err.message}`, 'text-rose-400 font-bold');
-            const errTextEl = document.getElementById('errorBannerText');
-            if (errTextEl) errTextEl.textContent = err.message;
+            document.getElementById('errorMessage').textContent = err.message;
             banner.classList.remove('hidden');
         }
         if (window.lucide) lucide.createIcons();

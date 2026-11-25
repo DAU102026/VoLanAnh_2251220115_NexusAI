@@ -83,7 +83,8 @@
           <i data-lucide="list-checks" class="w-4 h-4 text-indigo-500 shrink-0"></i>
           <span>Tiến độ:</span>
         </div>
-        <strong class="font-mono text-indigo-600 font-bold" id="progressCountLabel">{{ passed_count|add:failed_count }} / {{ total_count }} Tests</strong>
+        <strong class="font-mono text-indigo-600 font-bold" id="progressCountLabel">{{ passed_count|add:failed_count }}
+          / {{ total_count }} Tests</strong>
       </div>
 
       <div
@@ -101,7 +102,8 @@
           <i data-lucide="cpu" class="w-4 h-4 text-emerald-500 shrink-0"></i>
           <span>Worker:</span>
         </div>
-        <strong class="font-mono text-slate-800 font-bold" id="workerCountLabel">{{ running_count|default:0 }}/4 Đang chạy</strong>
+        <strong class="font-mono text-slate-800 font-bold" id="workerCountLabel">{{ running_count|default:0 }}/4 Đang
+          chạy</strong>
       </div>
     </div>
 
@@ -177,31 +179,43 @@
           </thead>
           <tbody class="divide-y divide-slate-100 text-slate-700" id="runnerTableBody">
             {% for r in results_rows %}
-            <tr class="hover:bg-slate-50/60 transition runner-row {% if r.status == 'FAILED' %}bg-rose-50/20{% endif %}" data-status="{{ r.status }}">
+            <tr class="hover:bg-slate-50/60 transition runner-row {% if r.status == 'FAILED' %}bg-rose-50/20{% endif %}"
+              data-status="{{ r.status }}">
               <td class="py-3 px-4 whitespace-nowrap">
                 {% if r.status == 'PASSED' %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                <span
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
                   <i data-lucide="check" class="w-3 h-3"></i> ĐẠT (PASSED)
                 </span>
                 {% elif r.status == 'FAILED' %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 font-mono">
+                <span
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 font-mono">
                   <i data-lucide="x" class="w-3 h-3"></i> LỖI (FAILED)
                 </span>
                 {% else %}
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 font-mono">
+                <span
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 font-mono">
                   {{ r.status }}
                 </span>
                 {% endif %}
               </td>
               <td class="py-3 px-4">
                 <span class="font-bold text-slate-900 block text-xs">{{ r.tc_code }}: {{ r.name }}</span>
-                <span class="text-[11px] font-mono {% if r.status == 'FAILED' %}text-rose-500{% else %}text-slate-400{% endif %} truncate max-w-xs block">
+                <span
+                  class="text-[11px] font-mono {% if r.status == 'FAILED' %}text-rose-500{% else %}text-slate-400{% endif %} truncate max-w-xs block">
                   {% if r.error_message %}{{ r.error_message|truncatechars:70 }}{% else %}{{ r.selector_hint }}{% endif %}
                 </span>
               </td>
-              <td class="py-3 px-4 font-mono {% if r.status == 'FAILED' %}text-rose-600 font-semibold{% else %}text-slate-600{% endif %}">{{ r.duration }}s</td>
+              <td
+                class="py-3 px-4 font-mono {% if r.status == 'FAILED' %}text-rose-600 font-semibold{% else %}text-slate-600{% endif %}">
+                {{ r.duration }}s</td>
               <td class="py-3 px-4 text-right">
-                <button onclick="showStepLog('{{ r.tc_code }}', '{{ r.name|escapejs }}', '{{ r.status }}', {{ r.id }})"
+                <button type="button"
+                  data-tc-code="{{ r.tc_code }}"
+                  data-tc-name="{{ r.name }}"
+                  data-tc-status="{{ r.status }}"
+                  data-result-id="{{ r.id }}"
+                  onclick="showStepLogFromBtn(this)"
                   class="px-2.5 py-1 {% if r.status == 'FAILED' %}bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700{% else %}bg-white hover:bg-slate-50 border-slate-200 text-slate-700{% endif %} border rounded-lg text-xs font-semibold transition">
                   Xem bước
                 </button>
@@ -237,16 +251,23 @@
       <div class="flex-1 p-4 font-mono text-xs overflow-y-auto space-y-2 text-slate-300 select-text"
         id="terminalOutput">
         <div class="text-slate-500">&gt; [Polling] Gọi GET /api/test-runs/1/status/ lúc 14:20:15...</div>
-        <div class="text-blue-400">&gt; [Worker #1] Thực thi xong TC-001: Đăng nhập thành công với tài khoản tiêu chuẩn &rarr; [PASSED 0.85s]</div>
-        <div class="text-sky-400 mt-1">&gt; [Worker #1] Đang thực thi TC-017: Đăng xuất khỏi hệ thống từ thanh điều hướng Logout (0.9s)...</div>
-        <div class="text-sky-400">&gt; [Worker #2] Đang thực thi TC-016: Quay lại danh mục sản phẩm bằng nút Back to products (1.2s)...</div>
-        <div class="text-sky-400">&gt; [Worker #3] Đang thực thi TC-015: Xem chi tiết thông tin sản phẩm Sauce Labs Fleece Jacket (1.5s)...</div>
-        <div class="text-sky-400 mt-1">&gt; [Worker #4] Đang thực thi TC-014: Khôi phục trạng thái ứng dụng Reset App State từ Sidebar... (1.8s)</div>
+        <div class="text-blue-400">&gt; [Worker #1] Thực thi xong TC-001: Đăng nhập thành công với tài khoản tiêu chuẩn
+          &rarr; [PASSED 0.85s]</div>
+        <div class="text-sky-400 mt-1">&gt; [Worker #1] Đang thực thi TC-017: Đăng xuất khỏi hệ thống từ thanh điều
+          hướng Logout (0.9s)...</div>
+        <div class="text-sky-400">&gt; [Worker #2] Đang thực thi TC-016: Quay lại danh mục sản phẩm bằng nút Back to
+          products (1.2s)...</div>
+        <div class="text-sky-400">&gt; [Worker #3] Đang thực thi TC-015: Xem chi tiết thông tin sản phẩm Sauce Labs
+          Fleece Jacket (1.5s)...</div>
+        <div class="text-sky-400 mt-1">&gt; [Worker #4] Đang thực thi TC-014: Khôi phục trạng thái ứng dụng Reset App
+          State từ Sidebar... (1.8s)</div>
         <div class="text-slate-300">&gt; Bước 1/6: navigate &rarr; https://www.saucedemo.com/ (200 OK, 310ms)</div>
         <div class="text-slate-300">&gt; Bước 2/6: fill &rarr; [data-test="username"] (OK, 110ms)</div>
         <div class="text-slate-300">&gt; Bước 3/6: fill &rarr; [data-test="password"] (OK, 125ms)</div>
-        <div class="text-slate-300">&gt; Bước 4/6: click &rarr; [data-test="login-button"] (Chuyển trang /inventory.html, 190ms)</div>
-        <div class="text-amber-300">&gt; Bước 5/6: click &rarr; #react-burger-menu-btn (Đang thực hiện mở sidebar...)</div>
+        <div class="text-slate-300">&gt; Bước 4/6: click &rarr; [data-test="login-button"] (Chuyển trang
+          /inventory.html, 190ms)</div>
+        <div class="text-amber-300">&gt; Bước 5/6: click &rarr; #react-burger-menu-btn (Đang thực hiện mở sidebar...)
+        </div>
       </div>
 
       <div
@@ -262,95 +283,97 @@
 {% endblock %}
 
 {% block modals %}
-  <!-- ==================================================================== -->
-  <!-- MODAL: KHỞI CHẠY TESTRUN MỚI (Bổ sung theo nhận xét luồng chính lần 5) -->
-  <!-- ==================================================================== -->
-  <div id="modalStartRun"
-    class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
-    <div class="glass-card max-w-lg w-full max-h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden m-auto animate-in fade-in zoom-in-95 duration-150">
-      <div class="flex items-center justify-between p-5 border-b border-slate-100 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <i data-lucide="play" class="w-5 h-5 fill-indigo-600"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-base text-slate-900">Bắt Đầu Một TestRun Mới</h3>
-            <p class="text-xs text-slate-500">Chọn dự án và xác nhận chạy các kịch bản ACTIVE</p>
-          </div>
+<!-- ==================================================================== -->
+<!-- MODAL: KHỞI CHẠY TESTRUN MỚI (Bổ sung theo nhận xét luồng chính lần 5) -->
+<!-- ==================================================================== -->
+<div id="modalStartRun"
+  class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+  <div
+    class="glass-card max-w-lg w-full max-h-[85vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden m-auto animate-in fade-in zoom-in-95 duration-150">
+    <div class="flex items-center justify-between p-5 border-b border-slate-100 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <i data-lucide="play" class="w-5 h-5 fill-indigo-600"></i>
         </div>
-        <button type="button" onclick="closeStartRunModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Bắt Đầu Một TestRun Mới</h3>
+          <p class="text-xs text-slate-500">Chọn dự án và xác nhận chạy các kịch bản ACTIVE</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeStartRunModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="p-5 overflow-y-auto space-y-3.5 text-xs">
+      <!-- Bước 1: Chọn dự án -->
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">1. CHỌN DỰ ÁN KIỂM THỬ</label>
+        <select id="runSelectProject" onchange="onRunProjectChange()"
+          class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold outline-none focus:border-indigo-500">
+          {% for p in projects_data %}
+          <option value="{{ p.id }}" data-active="{{ p.active_count }}" data-url="{{ p.url }}">{{ p.name }} ({{ p.url }}) — {{ p.active_count }} ACTIVE</option>
+          {% empty %}
+          <option value="1" data-active="0">Chưa có dự án nào
+          </option>
+          {% endfor %}
+        </select>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-3.5 text-xs">
-        <!-- Bước 1: Chọn dự án -->
-        <div>
-          <label class="block font-bold text-slate-700 uppercase mb-1">1. CHỌN DỰ ÁN KIỂM THỬ</label>
-          <select id="runSelectProject" onchange="onRunProjectChange()"
-            class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-semibold outline-none focus:border-indigo-500">
-            {% for p in projects_data %}
-            <option value="{{ p.id }}" data-active="{{ p.active_count }}" data-url="{{ p.url }}">{{ p.name }} ({{ p.url }}) — {{ p.active_count }} ACTIVE
-            </option>
-            {% empty %}
-            <option value="1" data-active="0">Chưa có dự án nào
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <!-- Cảnh báo nếu dự án không có kịch bản ACTIVE (Nhận xét mục 8 lần 5) -->
-        <div id="zeroActiveAlert"
-          class="hidden p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-xs flex items-start gap-2.5 shadow-xs">
-          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
-          <div class="space-y-1">
-            <span class="font-bold text-rose-800">Dự án hiện chưa có kịch bản ACTIVE nào!</span>
-            <p class="text-[11px] text-rose-700 leading-relaxed">
-              Hệ thống không thể khởi chạy TestRun rỗng. Vui lòng tạo kịch bản mới hoặc chuyển sang màn <strong>Kiểm
-                duyệt kịch bản AI</strong> để phê duyệt ít nhất 1 kịch bản DRAFT trước khi thực thi.
-            </p>
-          </div>
-        </div>
-
-        <!-- Bước 2: Tóm tắt kịch bản ACTIVE -->
-        <div id="runSummaryBox"
-          class="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1.5 text-indigo-900">
-          <div class="font-bold text-xs flex items-center justify-between">
-            <span>2. TÓM TẮT SỐ LƯỢNG KỊCH BẢN THỰC THI</span>
-            <span id="runActiveCountBadge"
-              class="font-mono text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200 font-bold">18
-              ACTIVE</span>
-          </div>
-          <p id="runSummaryDesc" class="text-[11px] leading-relaxed">
-            Hệ thống sẽ thực thi tự động <strong id="runActiveCountText">18 kịch bản ở trạng thái ACTIVE</strong>. Các
-            kịch bản DRAFT (chưa được QA phê duyệt) và ARCHIVED sẽ được bỏ qua theo quy chuẩn kiểm định.
+      <!-- Cảnh báo nếu dự án không có kịch bản ACTIVE (Nhận xét mục 8 lần 5) -->
+      <div id="zeroActiveAlert"
+        class="hidden p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-xs flex items-start gap-2.5 shadow-xs">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+        <div class="space-y-1">
+          <span class="font-bold text-rose-800">Dự án hiện chưa có kịch bản ACTIVE nào!</span>
+          <p class="text-[11px] text-rose-700 leading-relaxed">
+            Hệ thống không thể khởi chạy TestRun rỗng. Vui lòng tạo kịch bản mới hoặc chuyển sang màn <strong>Kiểm
+              duyệt kịch bản AI</strong> để phê duyệt ít nhất 1 kịch bản DRAFT trước khi thực thi.
           </p>
         </div>
-
-        <!-- Bước 3: Cảnh báo điều kiện tiên quyết -->
-        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-slate-600 text-[11px]">
-          <div class="font-semibold text-slate-800">Quy tắc điều phối worker:</div>
-          <div>✓ Phân bổ tối đa 4 worker Chromium song song.</div>
-          <div>✓ Mỗi bước áp dụng timeout tối đa 10 giây (10000ms).</div>
-          <div>✓ Nếu có phiên chạy khác đang thực thi, yêu cầu sẽ được xếp vào hàng đợi QUEUED.</div>
-        </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2.5 p-4 border-t border-slate-100 bg-slate-50/60 shrink-0">
-        <button type="button" onclick="closeStartRunModal()"
-          class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition">
-          Hủy
-        </button>
-        <button type="button" id="btnConfirmStartRun" onclick="confirmAndStartRun()"
-          class="px-5 py-2 rounded-xl btn-gradient text-xs font-bold transition shadow-md shadow-indigo-500/25">
-          Xác Nhận Khởi Chạy 18 Tests
-        </button>
+      <!-- Bước 2: Tóm tắt kịch bản ACTIVE -->
+      <div id="runSummaryBox"
+        class="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-1.5 text-indigo-900">
+        <div class="font-bold text-xs flex items-center justify-between">
+          <span>2. TÓM TẮT SỐ LƯỢNG KỊCH BẢN THỰC THI</span>
+          <span id="runActiveCountBadge"
+            class="font-mono text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200 font-bold">18
+            ACTIVE</span>
+        </div>
+        <p id="runSummaryDesc" class="text-[11px] leading-relaxed">
+          Hệ thống sẽ thực thi tự động <strong id="runActiveCountText">18 kịch bản ở trạng thái ACTIVE</strong>. Các
+          kịch bản DRAFT (chưa được QA phê duyệt) và ARCHIVED sẽ được bỏ qua theo quy chuẩn kiểm định.
+        </p>
+      </div>
+
+      <!-- Bước 3: Cảnh báo điều kiện tiên quyết -->
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-slate-600 text-[11px]">
+        <div class="font-semibold text-slate-800">Quy tắc điều phối worker:</div>
+        <div>✓ Phân bổ tối đa 4 worker Chromium song song.</div>
+        <div>✓ Mỗi bước áp dụng timeout tối đa 10 giây (10000ms).</div>
+        <div>✓ Nếu có phiên chạy khác đang thực thi, yêu cầu sẽ được xếp vào hàng đợi QUEUED.</div>
       </div>
     </div>
+
+    <div class="flex items-center justify-end gap-2.5 p-4 border-t border-slate-100 bg-slate-50/60 shrink-0">
+      <button type="button" onclick="closeStartRunModal()"
+        class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition">
+        Hủy
+      </button>
+      <button type="button" id="btnConfirmStartRun" onclick="confirmAndStartRun()"
+        class="px-5 py-2 rounded-xl btn-gradient text-xs font-bold transition shadow-md shadow-indigo-500/25">
+        Xác Nhận Khởi Chạy 18 Tests
+      </button>
+    </div>
   </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
+{{ cached_results_map|json_script:"cached-results-data" }}
+<div id="runnerConfig" data-run-id="{{ latest_run.id|default:'' }}" class="hidden"></div>
 <script>
   function openStartRunModal() {
     const m = document.getElementById('modalStartRun');
@@ -373,7 +396,7 @@
   }
 
   // Đóng modal khi click ra ngoài vùng backdrop
-  document.addEventListener('click', function(e) {
+  document.addEventListener('click', function (e) {
     const m = document.getElementById('modalStartRun');
     if (m && e.target === m) {
       closeStartRunModal();
@@ -381,7 +404,7 @@
   });
 
   // Đóng modal khi nhấn ESC
-  document.addEventListener('keydown', function(e) {
+  document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       closeStartRunModal();
     }
@@ -418,12 +441,12 @@
     }
   }
 
-  let currentRunId = {{ latest_run.id|default:"null" }};
+  const _runnerCfg = document.getElementById('runnerConfig');
+  const _rawRunId = _runnerCfg ? _runnerCfg.getAttribute('data-run-id') : '';
+  let currentRunId = _rawRunId ? Number(_rawRunId) : null;
   let pollTimer = null;
-  let cachedResults = {};
-  {% for r in results_rows %}
-  cachedResults[{{ r.id }}] = {{ r.step_logs|safe }};
-  {% endfor %}
+  const _cachedEl = document.getElementById('cached-results-data');
+  let cachedResults = _cachedEl ? JSON.parse(_cachedEl.textContent || '{}') : {};
 
   const pbInit = document.getElementById('executionProgressBar');
   if (pbInit) pbInit.style.width = (pbInit.getAttribute('data-width') || 0) + '%';
@@ -530,7 +553,16 @@
           ? "px-3 py-0.5 bg-emerald-50 rounded-full border border-emerald-300 flex items-center gap-1.5 text-xs font-bold text-emerald-800"
           : "px-3 py-0.5 bg-rose-50 rounded-full border border-rose-300 flex items-center gap-1.5 text-xs font-bold text-rose-800";
       }
-    } catch (e) {}
+    } catch (e) { }
+  }
+
+  function showStepLogFromBtn(btn) {
+    showStepLog(
+      btn.getAttribute('data-tc-code') || '',
+      btn.getAttribute('data-tc-name') || '',
+      btn.getAttribute('data-tc-status') || '',
+      btn.getAttribute('data-result-id') || ''
+    );
   }
 
   function showStepLog(tcCode, tcName, status, resultId) {
@@ -569,15 +601,20 @@
       alert("Không có phiên chạy nào đang thực thi.");
       return;
     }
-    document.getElementById('runStatusLabel').innerText = "CANCELLED";
-    document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2 font-mono">&gt; [CANCELLED] Đã gửi tín hiệu dừng tới Playwright worker (FR-5.7).</div>';
     fetch(`/api/test-runs/${currentRunId}/cancel/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({})
-    }).then(() => {
+    }).then(async resp => {
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        alert(data.error || `Không thể hủy phiên (HTTP ${resp.status}).`);
+        return;
+      }
+      document.getElementById('runStatusLabel').innerText = "CANCELLED";
+      document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2 font-mono">&gt; [CANCELLED] Đã lưu tín hiệu hủy phiên vào CSDL (FR-5.7).</div>';
       pollTestRunStatus(currentRunId);
-    }).catch(() => {});
+    }).catch(() => { });
   }
 </script>
 {% endblock %}

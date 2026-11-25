@@ -1,11 +1,9 @@
 import csv
 import json
 import time
-import threading
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from django.conf import settings
-from django.db import close_old_connections, connection
+from django.db import connection
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -38,12 +36,17 @@ from .services import (
     encrypt_project_credentials,
     decrypt_project_credentials,
     validate_url_security,
+    get_gemini_model_chain,
 )
-
-# Bộ điều phối phiên chạy nền (Event hủy phiên FR-5.7 & bộ nhớ đệm real-time)
-_RUN_LOCK = threading.Lock()
-_RUN_CANCEL_EVENTS = {}
-_RUN_LIVE_STATE = {}
+from .tasks import (
+    MAX_CONCURRENT_TEST_RUNS,
+    MAX_CONCURRENT_AI_JOBS,
+    TEST_RUN_TIMEOUT_SECONDS,
+    AI_JOB_TIMEOUT_SECONDS,
+    submit_test_run,
+    submit_ai_generation_job,
+    execute_test_run_task,
+)
 
 
 def _is_json_req(request):
@@ -829,17 +832,18 @@ def realtime_runner_view(request):
         passed_count = latest_run.passed_tests if latest_run else sum(1 for r in results_rows if r['status'] == 'PASSED')
         failed_count = latest_run.failed_tests if latest_run else sum(1 for r in results_rows if r['status'] == 'FAILED')
 
-        live = _RUN_LIVE_STATE.get(latest_run.id, {}) if latest_run else {}
-        running_count = len(live.get('running_ids', set())) if latest_run and latest_run.status == 'RUNNING' else 0
+        running_count = latest_run.running_tests if (latest_run and latest_run.status == 'RUNNING') else 0
         done_count = passed_count + failed_count + (latest_run.error_tests if latest_run else 0)
-        queued_count = max(0, total_count - done_count - running_count) if latest_run and latest_run.status == 'RUNNING' else 0
+        queued_count = max(0, total_count - done_count - running_count) if latest_run and latest_run.status in ('RUNNING', 'QUEUED') else 0
         progress_percent = latest_run.progress_percent if latest_run else (round((done_count / total_count) * 100, 1) if total_count > 0 else 0.0)
         selected_inspect_case = next((r for r in results_rows if r['status'] == 'FAILED'), results_rows[0] if results_rows else None)
 
+    cached_results_map = {str(r['id']): r['step_logs'] for r in results_rows}
     context.update({
         'projects_data': projects_data,
         'latest_run': latest_run,
         'results_rows': results_rows,
+        'cached_results_map': cached_results_map,
         'passed_count': passed_count,
         'failed_count': failed_count,
         'running_count': running_count,
@@ -1059,12 +1063,20 @@ def super_admin_view(request):
     runs = TestRun.objects.select_related('project').order_by('-created_at')[:15]
     users = User.objects.all()
 
+    db_vendor = connection.vendor
+    db_engine_label = 'PostgreSQL' if db_vendor == 'postgresql' else ('MySQL 8.0' if db_vendor == 'mysql' else 'SQLite3')
     context.update({
         **metrics,
         'executions': runs,
         'total_users': users.count(),
         'total_test_cases': metrics['total_tests'],
         'system_status': 'HEALTHY',
+        'db_engine_label': db_engine_label,
+        'max_concurrent_runs': MAX_CONCURRENT_TEST_RUNS,
+        'active_runs_count': TestRun.objects.filter(status='RUNNING').count(),
+        'queued_runs_count': TestRun.objects.filter(status='QUEUED').count(),
+        'gemini_model': getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'gemini_fallback_models': get_gemini_model_chain(),
     })
     return render(request, 'super_admin.html', context)
 
@@ -1073,11 +1085,28 @@ def super_admin_view(request):
 @require_system_admin()
 def settings_view(request):
     context = get_base_context('settings', request=request)
+    db_vendor = connection.vendor
+    db_engine_label = 'PostgreSQL' if db_vendor == 'postgresql' else ('MySQL 8.0' if db_vendor == 'mysql' else 'SQLite3')
+    context.update({
+        'db_engine_label': db_engine_label,
+        'db_vendor': db_vendor,
+        'gemini_model': getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'gemini_fallback_models': get_gemini_model_chain(),
+        'gemini_key_configured': bool(getattr(settings, 'GEMINI_API_KEY', '')),
+        'secret_key_configured': bool(getattr(settings, 'SECRET_KEY', '')),
+        'ssrf_whitelist': getattr(settings, 'SSRF_ALLOWED_HOSTS', []),
+        'max_concurrent_runs': MAX_CONCURRENT_TEST_RUNS,
+        'max_concurrent_ai_jobs': MAX_CONCURRENT_AI_JOBS,
+        'test_run_timeout': TEST_RUN_TIMEOUT_SECONDS,
+        'ai_job_timeout': AI_JOB_TIMEOUT_SECONDS,
+        'active_runs_count': TestRun.objects.filter(status='RUNNING').count(),
+        'queued_runs_count': TestRun.objects.filter(status='QUEUED').count(),
+    })
     return render(request, 'settings.html', context)
 
 
 def api_health_check(request):
-    """Endpoint GET /api/health/ kiểm tra thực tế trạng thái DB, Playwright, Gemini env và Celery/SSRF."""
+    """Endpoint GET /api/health/ kiểm tra thực tế trạng thái DB, Playwright, Gemini AI & ThreadPoolExecutor."""
     db_ok = True
     db_vendor = 'unknown'
     try:
@@ -1094,14 +1123,27 @@ def api_health_check(request):
 
     gemini_key_set = bool(getattr(settings, 'GEMINI_API_KEY', ''))
     gemini_model = getattr(settings, 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
+    gemini_chain = get_gemini_model_chain()
     ssrf_hosts = getattr(settings, 'SSRF_ALLOWED_HOSTS', [])
 
     return JsonResponse({
         'success': db_ok and pw_ok,
         'database': {'ok': db_ok, 'engine': db_vendor},
         'playwright': {'ok': pw_ok},
-        'gemini': {'configured': gemini_key_set, 'model': gemini_model},
-        'worker': {'engine': 'Celery 5.4 / Redis Broker (Playwright Chromium)'},
+        'gemini': {
+            'configured': gemini_key_set,
+            'model': gemini_model,
+            'fallback_models': gemini_chain,
+        },
+        'worker': {
+            'engine': 'ThreadPoolExecutor (DB-Backed State & Cancel)',
+            'max_concurrent_runs': MAX_CONCURRENT_TEST_RUNS,
+            'max_concurrent_ai_jobs': MAX_CONCURRENT_AI_JOBS,
+            'test_run_timeout_seconds': TEST_RUN_TIMEOUT_SECONDS,
+            'ai_job_timeout_seconds': AI_JOB_TIMEOUT_SECONDS,
+            'active_runs': TestRun.objects.filter(status='RUNNING').count() if db_ok else 0,
+            'queued_runs': TestRun.objects.filter(status='QUEUED').count() if db_ok else 0,
+        },
         'ssrf_whitelist_count': len(ssrf_hosts),
     })
 
@@ -1287,29 +1329,21 @@ def api_ai_generate(request):
             or (isinstance(data, dict) and data.get('async') in (True, 'true', '1'))
         )
         if async_mode:
-            from .tasks import async_generate_ai_testcases
-            try:
-                async_generate_ai_testcases.delay(job.id, url, proj.id, run_dry_run)
-            except Exception:
-                t = threading.Thread(
-                    target=async_generate_ai_testcases,
-                    args=(job.id, url, proj.id, run_dry_run),
-                    daemon=True,
-                )
-                t.start()
+            submit_ai_generation_job(job.id, url, proj.id, run_dry_run)
             return JsonResponse({
                 'success': True,
                 'job_id': job.id,
                 'status': 'QUEUED',
-                'message': 'AI Generation job queued successfully (FR-5.1, AC-07)',
+                'message': 'AI Generation job queued successfully in ThreadPoolExecutor (FR-5.1, AC-07)',
             }, status=202)
 
         creds = decrypt_project_credentials(proj.test_credentials)
         start_ts = time.time()
 
-        # Thực hiện quét DOM và gọi Gemini AI
+        # Thực hiện quét DOM và gọi Gemini AI (ưu tiên gemini-3.5-flash-lite, tự động fallback theo thứ tự khi lỗi)
         generated_cases, extracted_elements, token_usage = scrape_and_analyze(url)
         duration = round(time.time() - start_ts, 2)
+        used_model = token_usage.get('model') or model_name
 
         saved_cases = []
         cap2_failed_count = 0
@@ -1390,6 +1424,7 @@ def api_ai_generate(request):
             })
 
         job.status = 'COMPLETED'
+        job.model_name = used_model
         job.duration = duration
         job.prompt_tokens = token_usage.get('prompt_tokens', 0)
         job.completion_tokens = token_usage.get('completion_tokens', 0)
@@ -1401,189 +1436,88 @@ def api_ai_generate(request):
         return JsonResponse({
             'success': True,
             'job_id': job.id,
+            'model_name': used_model,
             'duration': duration,
             'token_usage': token_usage,
             'scanned_count': len(extracted_elements),
             'generated_count': len(saved_cases),
             'cap2_failed_count': cap2_failed_count,
             'cases': saved_cases,
+            'test_cases': saved_cases,
         })
     except ValueError as ve:
         if 'job' in locals() and job and job.id:
             job.status = 'FAILED'
-            job.save(update_fields=['status'])
+            job.error_message = str(ve)
+            job.save(update_fields=['status', 'error_message'])
         return JsonResponse({'error': str(ve)}, status=400)
     except Exception as e:
         if 'job' in locals() and job and job.id:
             job.status = 'FAILED'
-            job.save(update_fields=['status'])
+            job.error_message = str(e)
+            job.save(update_fields=['status', 'error_message'])
         return JsonResponse({'error': str(e)}, status=500)
 
 
 @require_api_auth
 def api_generation_job_status(request, job_id):
-    """Endpoint GET /api/generation-jobs/<job_id>/status/ trả tiến độ quét và sinh kịch bản AI."""
+    """Endpoint GET /api/generation-jobs/<job_id>/status/ trả tiến độ quét và sinh kịch bản AI từ CSDL."""
     job = get_object_or_404(AIGenerationJob, id=job_id)
     if job.project and not has_project_permission(request.user, job.project, PROJECT_READ_ROLES):
         return _deny_403(request, 'Bạn không có quyền xem tiến độ job của dự án này.')
 
+    cap2_failed_count = AIEvaluationLog.objects.filter(
+        test_case__generation_job=job, dom_grounded=False
+    ).count()
+
     return JsonResponse({
         'id': job.id,
         'status': job.status,
+        'cancel_requested': job.cancel_requested,
         'target_url': job.target_url,
         'model_name': job.model_name,
+        'scanned_count': len(job.scanned_elements_json or []),
         'generated_count': job.generated_count,
+        'cap2_failed_count': cap2_failed_count,
         'approved_count': job.approved_count,
         'rejected_count': job.rejected_count,
         'duration': job.duration,
+        'prompt_tokens': job.prompt_tokens,
+        'completion_tokens': job.completion_tokens,
         'total_tokens': job.total_tokens,
         'error_message': job.error_message,
         'created_at': job.created_at.isoformat() if job.created_at else None,
     })
 
 
-def _execute_run_worker(run_id, url, cases_payload, creds, project_id, cancel_event, parallel=True):
-    """Hàm worker thực thi TestRun, lưu trạng thái và log trực tiếp vào CSDL."""
-    close_old_connections()
-    start_ts = time.time()
-    passed_cnt = 0
-    failed_cnt = 0
-    error_cnt = 0
-    collected_results = []
-    state_lock = threading.Lock()
+@require_api_auth
+def api_cancel_ai_job(request, job_id):
+    """Endpoint POST /api/generation-jobs/<job_id>/cancel/ hủy tác vụ quét DOM & sinh AI lưu trong CSDL."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    job = AIGenerationJob.objects.filter(id=job_id).select_related('project').first()
+    if not job:
+        return JsonResponse({'error': f'Không tìm thấy AIGenerationJob #{job_id}'}, status=404)
+    if job.project and not has_project_permission(request.user, job.project, EXECUTE_ROLES):
+        return _deny_403(request, 'Chỉ Owner, QA Lead hoặc QA Engineer mới được hủy tác vụ sinh test AI.')
 
-    def _append_log(text, level='info'):
-        with _RUN_LOCK:
-            st = _RUN_LIVE_STATE.get(run_id)
-            if st is not None:
-                st['logs'].append({'text': text, 'level': level, 'time': timezone.now().strftime('%H:%M:%S')})
-                TestRun.objects.filter(id=run_id).update(logs_json=st['logs'])
+    if job.status in ('COMPLETED', 'FAILED', 'CANCELLED'):
+        return JsonResponse({
+            'error': f'Không thể hủy tác vụ AI đã kết thúc ({job.status}).',
+            'status': job.status,
+        }, status=409)
 
-    def _run_one(item, worker_idx=1):
-        nonlocal passed_cnt, failed_cnt, error_cnt
-        if cancel_event.is_set() or TestRun.objects.filter(id=run_id, cancel_requested=True).exists():
-            cancel_event.set()
-            return None
+    job.cancel_requested = True
+    job.status = 'CANCELLED'
+    job.error_message = 'Tác vụ sinh kịch bản AI đã bị hủy theo yêu cầu người dùng.'
+    job.save(update_fields=['cancel_requested', 'status', 'error_message'])
 
-        tc_id = item['id']
-        tc_code = item['tc_code']
-        with _RUN_LOCK:
-            st = _RUN_LIVE_STATE.get(run_id)
-            if st is not None:
-                st['running_ids'].add(tc_id)
-                if tc_id in st['queued_ids']:
-                    st['queued_ids'].remove(tc_id)
-        _append_log(f"> [Worker #{worker_idx}] Bắt đầu {tc_code}: {item['name']}...", 'info')
-
-        res_list = execute_test_cases(url, [item], credentials=creds, run_id=run_id, cancel_event=cancel_event)
-        res = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Playwright error'}
-
-        status_val = res.get('status', 'FAILED')
-        err_msg = res.get('error', '')
-        TestResult.objects.create(
-            test_run_id=run_id,
-            test_case_id=tc_id,
-            status=status_val,
-            duration=res.get('duration', 0.0),
-            error_message=err_msg,
-            failed_step_number=res.get('failed_step_number'),
-            screenshot_path=res.get('screenshot_path', ''),
-            step_results_log={'steps': res.get('step_logs', [])},
-        )
-
-        with state_lock:
-            if status_val == 'PASSED':
-                passed_cnt += 1
-            elif status_val == 'FAILED':
-                failed_cnt += 1
-            else:
-                error_cnt += 1
-            collected_results.append(res)
-            done_cnt = passed_cnt + failed_cnt + error_cnt
-            pct = int(round((done_cnt / len(cases_payload)) * 100)) if cases_payload else 0
-            TestRun.objects.filter(id=run_id).update(
-                passed_tests=passed_cnt,
-                failed_tests=failed_cnt,
-                error_tests=error_cnt,
-                progress_percent=pct,
-                duration=round(time.time() - start_ts, 2),
-            )
-
-        with _RUN_LOCK:
-            st = _RUN_LIVE_STATE.get(run_id)
-            if st is not None:
-                st['running_ids'].discard(tc_id)
-        lvl = 'passed' if status_val == 'PASSED' else 'failed'
-        _append_log(f"> [Worker #{worker_idx}] Xong {tc_code} -> [{status_val} {res.get('duration', 0.0)}s]", lvl)
-        return res
-
-    try:
-        if parallel and len(cases_payload) > 1:
-            max_w = min(4, len(cases_payload))
-            with ThreadPoolExecutor(max_workers=max_w) as pool:
-                futures = []
-                for i, item in enumerate(cases_payload):
-                    if cancel_event.is_set():
-                        break
-                    futures.append((item, pool.submit(_run_one, item, (i % 4) + 1)))
-
-                for item, fut in futures:
-                    try:
-                        fut.result()
-                    except Exception as ex:
-                        with state_lock:
-                            error_cnt += 1
-                        _append_log(f"> [Lỗi Worker] {item['tc_code']}: {ex}", 'failed')
-        else:
-            for i, item in enumerate(cases_payload):
-                if cancel_event.is_set():
-                    break
-                _run_one(item, (i % 4) + 1)
-
-        was_cancelled = cancel_event.is_set() or TestRun.objects.filter(id=run_id, cancel_requested=True).exists()
-        final_status = 'CANCELLED' if was_cancelled else 'COMPLETED'
-
-        if was_cancelled:
-            done_ids = {r.get('id') for r in collected_results if r}
-            for item in cases_payload:
-                if item['id'] not in done_ids:
-                    TestResult.objects.create(
-                        test_run_id=run_id,
-                        test_case_id=item['id'],
-                        status='ERROR',
-                        duration=0.0,
-                        error_message='Chưa thực thi do phiên chạy bị hủy (FR-5.7).',
-                        step_results_log={'steps': []},
-                    )
-                    error_cnt += 1
-
-        total_dur = round(time.time() - start_ts, 2)
-        TestRun.objects.filter(id=run_id).update(
-            status=final_status,
-            passed_tests=passed_cnt,
-            failed_tests=failed_cnt,
-            error_tests=error_cnt,
-            progress_percent=100,
-            duration=total_dur,
-            completed_at=timezone.now(),
-        )
-        _append_log(f"> [{final_status}] Hoàn tất phiên chạy ({passed_cnt}/{len(cases_payload)} đạt, {total_dur}s).", 'passed' if not was_cancelled else 'failed')
-    except Exception as ex:
-        TestRun.objects.filter(id=run_id).update(
-            status='FAILED',
-            duration=round(time.time() - start_ts, 2),
-            completed_at=timezone.now(),
-        )
-        _append_log(f"> [FAILED] Sự cố hạ tầng worker: {ex}", 'failed')
-    finally:
-        with _RUN_LOCK:
-            st = _RUN_LIVE_STATE.get(run_id)
-            if st is not None:
-                st['running_ids'].clear()
-                st['queued_ids'] = []
-            _RUN_CANCEL_EVENTS.pop(run_id, None)
-        if parallel:
-            close_old_connections()
+    return JsonResponse({
+        'success': True,
+        'job_id': job.id,
+        'status': 'CANCELLED',
+        'message': f'Đã hủy tác vụ AI Job #{job.id} thành công.',
+    })
 
 
 @require_api_auth
@@ -1591,7 +1525,7 @@ def api_run_tests(request):
     """
     Kích hoạt phiên chạy kiểm thử:
     - Kiểm tra an toàn SSRF trên URL dự án trước khi chạy.
-    - Tạo TestRun và điều phối worker thực thi Playwright.
+    - Tạo TestRun và điều phối ThreadPoolExecutor (trạng thái lưu hoàn toàn trong CSDL).
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
@@ -1650,8 +1584,10 @@ def api_run_tests(request):
                 trigger_type='MANUAL',
                 status='QUEUED',
                 total_tests=len(cases_payload),
+                running_tests=0,
                 triggered_by=request.user if request.user.is_authenticated else None,
                 started_at=now_dt,
+                current_step_text=f"Đang xếp hàng sau #{active_run.run_code}",
                 logs_json=[
                     {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
                     {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
@@ -1666,45 +1602,34 @@ def api_run_tests(request):
                 'message': f'Dự án đang có phiên chạy #{active_run.run_code}. Phiên mới đã được xếp hàng (QUEUED) tuần tự theo FR-5.8.',
             }, status=202)
 
+        initial_status = 'QUEUED' if async_mode else 'RUNNING'
         test_run = TestRun.objects.create(
             project=proj,
             run_code=run_code,
             trigger_type='MANUAL',
-            status='RUNNING',
+            status=initial_status,
             total_tests=len(cases_payload),
+            running_tests=0,
             triggered_by=request.user if request.user.is_authenticated else None,
             started_at=now_dt,
+            current_step_text="Đang chờ ThreadPoolExecutor tiếp nhận..." if async_mode else "Đang thực thi...",
             logs_json=[
                 {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                {'text': "> [Hệ thống] Điều phối Playwright Chromium worker (timeout 10s/bước)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                {'text': f"> [Hệ thống] Điều phối ThreadPoolExecutor (tối đa {MAX_CONCURRENT_TEST_RUNS} luồng, timeout {TEST_RUN_TIMEOUT_SECONDS}s)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
             ]
         )
 
-        cancel_event = threading.Event()
-        with _RUN_LOCK:
-            _RUN_CANCEL_EVENTS[test_run.id] = cancel_event
-            _RUN_LIVE_STATE[test_run.id] = {
-                'running_ids': set(),
-                'queued_ids': [c['id'] for c in cases_payload],
-                'logs': list(test_run.logs_json),
-            }
-
         if async_mode:
-            t = threading.Thread(
-                target=_execute_run_worker,
-                args=(test_run.id, url, cases_payload, creds, proj.id, cancel_event),
-                daemon=True,
-            )
-            t.start()
+            submit_test_run(test_run.id, url, cases_payload, creds, proj.id)
             return JsonResponse({
                 'success': True,
                 'run_id': test_run.id,
                 'run_code': test_run.run_code,
-                'status': 'RUNNING',
+                'status': initial_status,
                 'total': len(cases_payload),
             }, status=202)
 
-        _execute_run_worker(test_run.id, url, cases_payload, creds, proj.id, cancel_event, parallel=False)
+        execute_test_run_task(test_run.id, url, cases_payload, creds, proj.id, parallel=False)
         test_run.refresh_from_db()
         return JsonResponse({
             'success': True,
@@ -1724,7 +1649,7 @@ def api_run_tests(request):
 
 @require_api_auth
 def api_test_run_status(request, run_id):
-    """Endpoint polling GET /api/test-runs/<id>/status/ trả tiến trình thực thi real-time từ DB."""
+    """Endpoint polling GET /api/test-runs/<id>/status/ trả tiến trình thực thi real-time hoàn toàn từ CSDL."""
     test_run = TestRun.objects.filter(id=run_id).select_related('project').first()
     if not test_run:
         return JsonResponse({'error': f'Không tìm thấy TestRun #{run_id}'}, status=404)
@@ -1757,13 +1682,11 @@ def api_test_run_status(request, run_id):
             'step_logs': steps,
         })
 
-    with _RUN_LOCK:
-        live = _RUN_LIVE_STATE.get(test_run.id, {})
-        running_cnt = len(live.get('running_ids', set())) if test_run.status == 'RUNNING' else 0
-        logs = list(live.get('logs', test_run.logs_json or []))
+    running_cnt = test_run.running_tests if test_run.status == 'RUNNING' else 0
+    logs = list(test_run.logs_json or [])
 
     done_cnt = test_run.passed_tests + test_run.failed_tests + test_run.error_tests
-    queued_cnt = max(0, test_run.total_tests - done_cnt - running_cnt) if test_run.status == 'RUNNING' else 0
+    queued_cnt = max(0, test_run.total_tests - done_cnt - running_cnt) if test_run.status in ('RUNNING', 'QUEUED') else 0
     pct = test_run.progress_percent or (round((done_cnt / test_run.total_tests) * 100, 1) if test_run.total_tests > 0 else 0.0)
 
     return JsonResponse({
@@ -1771,6 +1694,8 @@ def api_test_run_status(request, run_id):
         'run_code': test_run.run_code,
         'project_name': test_run.project.name if test_run.project else '',
         'status': test_run.status,
+        'current_step_text': test_run.current_step_text,
+        'cancel_requested': test_run.cancel_requested,
         'total_tests': test_run.total_tests,
         'passed_tests': test_run.passed_tests,
         'failed_tests': test_run.failed_tests,
@@ -1788,8 +1713,8 @@ def api_test_run_status(request, run_id):
 def api_cancel_test_run(request, run_id):
     """
     Endpoint chuẩn FR-5.7: Hủy phiên chạy TestRun theo ID (POST /api/test-runs/<id>/cancel/).
-    Nếu phiên đã COMPLETED hoặc FAILED thì trả về 409 Conflict.
-    Nếu đang RUNNING/QUEUED thì cập nhật cancel_requested=True, status='CANCELLED'.
+    Tín hiệu hủy và trạng thái được ghi trực tiếp vào CSDL (không giữ trong bộ nhớ tạm).
+    Nếu phiên đã COMPLETED, FAILED hoặc CANCELLED thì trả về 409 Conflict.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
@@ -1806,18 +1731,22 @@ def api_cancel_test_run(request, run_id):
                 'status': test_run.status,
             }, status=409)
 
-        with _RUN_LOCK:
-            ev = _RUN_CANCEL_EVENTS.get(test_run.id)
-            if ev:
-                ev.set()
-            st = _RUN_LIVE_STATE.get(test_run.id)
-            if st is not None:
-                st['logs'].append({'text': f"> [CANCELLED] Đã gửi tín hiệu dừng worker cho {test_run.run_code} (FR-5.7).", 'level': 'failed'})
+        logs = list(test_run.logs_json or [])
+        logs.append({
+            'text': f"> [CANCELLED] Đã lưu tín hiệu dừng worker vào CSDL cho {test_run.run_code} (FR-5.7).",
+            'level': 'failed',
+            'time': timezone.now().strftime('%H:%M:%S'),
+        })
 
         test_run.cancel_requested = True
         test_run.status = 'CANCELLED'
+        test_run.running_tests = 0
+        test_run.current_step_text = 'Đã hủy bỏ bởi người dùng'
         test_run.completed_at = timezone.now()
-        test_run.save(update_fields=['cancel_requested', 'status', 'completed_at'])
+        test_run.logs_json = logs
+        test_run.save(update_fields=[
+            'cancel_requested', 'status', 'running_tests', 'current_step_text', 'completed_at', 'logs_json'
+        ])
 
         # Cập nhật các testcase chưa hoàn thành thành ERROR
         done_tc_ids = set(test_run.results.values_list('test_case_id', flat=True))

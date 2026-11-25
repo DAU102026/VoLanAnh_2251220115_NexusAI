@@ -60,6 +60,7 @@ urlpatterns = [
     path('api/ai-generate/', views.api_ai_generate, name='api_ai_generate'),
     path('api/ai/scan-and-generate/', views.api_ai_generate, name='api_ai_scan_and_generate'),
     path('api/generation-jobs/<int:job_id>/status/', views.api_generation_job_status, name='api_generation_job_status'),
+    path('api/generation-jobs/<int:job_id>/cancel/', views.api_cancel_ai_job, name='api_cancel_ai_job'),
     path('api/run-tests/', views.api_run_tests, name='api_run_tests'),
     path('api/test-runs/create/', views.api_run_tests, name='api_create_test_run'),
     path('api/test-runs/<int:run_id>/status/', views.api_test_run_status, name='api_test_run_status'),
