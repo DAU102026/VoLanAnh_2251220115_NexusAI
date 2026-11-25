@@ -4,7 +4,7 @@ Cấu hình tuân thủ chuẩn SRS & HLD NexusAI v2.4 (ThreadPoolExecutor DB-Ba
 """
 
 from pathlib import Path
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qs
 import os
 from dotenv import load_dotenv
 
@@ -101,6 +101,13 @@ if _database_url:
             }
         }
     elif _scheme in ('mysql', 'mysql2'):
+        _qs = parse_qs(_parsed_db.query or '')
+        _mysql_options = {'charset': 'utf8mb4'}
+        _ssl_mode = (_qs.get('ssl-mode') or _qs.get('ssl_mode') or [os.getenv('DB_SSL_MODE', '')])[0].strip().upper()
+        if _ssl_mode and _ssl_mode != 'DISABLED':
+            _mysql_options['ssl_mode'] = _ssl_mode
+        elif _db_host not in ('localhost', '127.0.0.1', 'db') and os.getenv('DB_SSL', 'true').lower() in ('true', '1', 'yes'):
+            _mysql_options['ssl_mode'] = 'REQUIRED'
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.mysql',
@@ -110,9 +117,7 @@ if _database_url:
                 'HOST': _db_host,
                 'PORT': _db_port or '3306',
                 'CONN_MAX_AGE': 600,
-                'OPTIONS': {
-                    'charset': 'utf8mb4',
-                },
+                'OPTIONS': _mysql_options,
             }
         }
     else:
@@ -141,17 +146,22 @@ else:
         }
     else:
         # Mặc định dùng MySQL 8.0 - báo lỗi trực tiếp nếu MySQL không khả dụng
+        _host = os.getenv('DB_HOST', '127.0.0.1')
+        _mysql_opts = {'charset': 'utf8mb4'}
+        _ssl_mode = os.getenv('DB_SSL_MODE', '').strip().upper()
+        if _ssl_mode and _ssl_mode != 'DISABLED':
+            _mysql_opts['ssl_mode'] = _ssl_mode
+        elif _host not in ('localhost', '127.0.0.1', 'db') and os.getenv('DB_SSL', 'true').lower() in ('true', '1', 'yes'):
+            _mysql_opts['ssl_mode'] = 'REQUIRED'
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.mysql',
                 'NAME': os.getenv('DB_NAME', 'nexus_ai'),
                 'USER': os.getenv('DB_USER', 'root'),
                 'PASSWORD': os.getenv('DB_PASSWORD', ''),
-                'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+                'HOST': _host,
                 'PORT': os.getenv('DB_PORT', '3306'),
-                'OPTIONS': {
-                    'charset': 'utf8mb4',
-                },
+                'OPTIONS': _mysql_opts,
             }
         }
 
