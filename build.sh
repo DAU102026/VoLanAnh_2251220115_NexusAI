@@ -4,17 +4,20 @@
 # ==============================================================================
 set -o errexit
 
-echo "==> [1/4] Installing Python dependencies from requirements.txt..."
+echo "==> [1/5] Installing Python dependencies from requirements.txt..."
 pip install --upgrade pip
 pip install -r requirements.txt
 
-echo "==> [2/4] Installing Playwright Chromium engine & system dependencies..."
+echo "==> [2/5] Installing Playwright Chromium engine & system dependencies..."
 playwright install --with-deps chromium
 
-echo "==> [3/4] Collecting static assets via WhiteNoise..."
+echo "==> [3/5] Collecting static assets via WhiteNoise..."
 python backend/manage.py collectstatic --no-input
 
-echo "==> [4/4] Applying database schema migrations..."
+echo "==> [4/5] Applying database schema migrations (Persistent PostgreSQL/MySQL)..."
 python backend/manage.py migrate
+
+echo "==> [5/5] Seeding demo data if database is empty..."
+python backend/manage.py seed_demo_data
 
 echo "==> [BUILD COMPLETE] NexusAI is ready to start!"

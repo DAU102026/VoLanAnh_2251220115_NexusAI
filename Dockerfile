@@ -13,6 +13,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     default-libmysqlclient-dev \
+    libpq-dev \
     pkg-config \
     curl \
     git \
@@ -33,4 +34,4 @@ RUN python backend/manage.py collectstatic --no-input
 
 EXPOSE 8000
 
-CMD ["gunicorn", "backend.nexus_ai.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4"]
+CMD ["gunicorn", "backend.nexus_ai.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "8", "--timeout", "120"]
