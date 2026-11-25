@@ -585,3 +585,149 @@ class RBACAndSecurityTests(TestCase):
         failed_job = AIGenerationJob.objects.filter(project=self.project).order_by('-id').first()
         self.assertIsNotNone(failed_job)
         self.assertEqual(failed_job.status, 'FAILED')
+
+    @override_settings(GEMINI_API_KEY='mock-test-key-12345')
+    def test_gemini_ordered_fallback_models_and_records_used_model(self):
+        """Kiểm tra thứ tự chuyển mô hình dự phòng khi gặp lỗi 429/404 và lưu đúng model_name thực tế."""
+        from core.services import scrape_and_analyze
+        tried_models = []
+
+        class MockGenerativeModel:
+            def __init__(self, model_name):
+                self.model_name = model_name
+
+            def generate_content(self, prompt, request_options=None):
+                tried_models.append(self.model_name)
+                if self.model_name == 'gemini-3.5-flash-lite':
+                    raise RuntimeError("429 ResourceExhausted: Quota exceeded")
+                if self.model_name == 'gemini-2.5-flash-lite':
+                    raise RuntimeError("404 Model not found")
+                class MockResp:
+                    usage_metadata = None
+                    text = json.dumps([
+                        {
+                            'name': 'TC-Fallback Model Success',
+                            'severity': 'HIGH',
+                            'priority': 'P1',
+                            'description': 'Generated via fallback',
+                            'steps': [
+                                {'step_order': 1, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'assertion_type': 'assert_visible'}
+                            ]
+                        }
+                    ])
+                return MockResp()
+
+        class MockPlaywrightPage:
+            url = 'https://www.saucedemo.com'
+            def goto(self, *a, **k): pass
+            def wait_for_load_state(self, *a, **k): pass
+            def wait_for_timeout(self, *a, **k): pass
+            def route(self, *a, **k): pass
+            def evaluate(self, *a, **k):
+                return [{'selector': '[data-test="username"]', 'data_test': 'username'}]
+
+        class MockPlaywrightContextObj:
+            def new_page(self): return MockPlaywrightPage()
+
+        class MockPlaywrightBrowser:
+            def new_context(self, **k): return MockPlaywrightContextObj()
+            def close(self): pass
+
+        class MockPlaywrightChromium:
+            def launch(self, **k): return MockPlaywrightBrowser()
+
+        class MockPlaywrightSync:
+            chromium = MockPlaywrightChromium()
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+
+        with patch('core.services.sync_playwright', return_value=MockPlaywrightSync()):
+            with patch('google.generativeai.GenerativeModel', side_effect=MockGenerativeModel):
+                with patch('core.services.validate_url_security', return_value=True):
+                    with patch('core.services.time.sleep', return_value=None):
+                        cases, _, usage = scrape_and_analyze('https://www.saucedemo.com')
+
+        self.assertEqual(tried_models, ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])
+        self.assertEqual(usage['model'], 'gemini-2.5-flash')
+        self.assertEqual(cases[0]['name'], 'TC-Fallback Model Success')
+
+    def test_async_ai_generate_and_cancel_db_state(self):
+        """Kiểm tra ThreadPoolExecutor AI Job trả 202, hủy job lưu CSDL và trả 409 nếu đã kết thúc."""
+        c = Client()
+        c.force_login(self.qa_eng)
+
+        with patch('core.views.submit_ai_generation_job') as mock_submit:
+            with patch('core.views.validate_url_security', return_value=True):
+                r_async = c.post(
+                    '/api/ai-generate/',
+                    data=json.dumps({'project_id': self.project.id, 'url': 'https://www.saucedemo.com', 'async': True}),
+                    content_type='application/json'
+                )
+        self.assertEqual(r_async.status_code, 202)
+        job_id = r_async.json()['job_id']
+        self.assertEqual(r_async.json()['status'], 'QUEUED')
+        mock_submit.assert_called_once()
+
+        # Hủy job đang QUEUED -> 200 OK và ghi cancel_requested=True trong CSDL
+        r_cancel = c.post(f'/api/generation-jobs/{job_id}/cancel/', content_type='application/json')
+        self.assertEqual(r_cancel.status_code, 200)
+        job = AIGenerationJob.objects.get(id=job_id)
+        self.assertTrue(job.cancel_requested)
+        self.assertEqual(job.status, 'CANCELLED')
+
+        # Hủy lại job đã CANCELLED -> 409 Conflict
+        r_cancel2 = c.post(f'/api/generation-jobs/{job_id}/cancel/', content_type='application/json')
+        self.assertEqual(r_cancel2.status_code, 409)
+
+    def test_reconcile_interrupted_jobs_on_restart(self):
+        """Kiểm tra máy chủ khởi động lại đối soát các job RUNNING/GENERATING bị gián đoạn sang FAILED trong CSDL."""
+        import core.tasks as tasks_mod
+
+        stale_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-STALE-001',
+            status='RUNNING', total_tests=3, running_tests=2
+        )
+        stale_ai = AIGenerationJob.objects.create(
+            project=self.project, target_url='https://www.saucedemo.com',
+            status='GENERATING', model_name='gemini-3.5-flash-lite'
+        )
+        tasks_mod._RECONCILED_ON_BOOT = False
+        tasks_mod.reconcile_interrupted_jobs()
+
+        stale_run.refresh_from_db()
+        stale_ai.refresh_from_db()
+        self.assertEqual(stale_run.status, 'FAILED')
+        self.assertEqual(stale_run.running_tests, 0)
+        self.assertEqual(stale_ai.status, 'FAILED')
+
+    def test_test_run_timeout_marks_failed(self):
+        """Kiểm tra TestRun vượt timeout tự động đánh dấu FAILED và đánh ERROR cho ca chưa chạy."""
+        import core.tasks as tasks_mod
+
+        run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-TIMEOUT-001',
+            status='QUEUED', total_tests=1
+        )
+        cases_payload = [{'id': self.tc_active.id, 'tc_code': 'TC-001', 'name': self.tc_active.name, 'steps': []}]
+        with patch.object(tasks_mod, 'TEST_RUN_TIMEOUT_SECONDS', -1):
+            tasks_mod.execute_test_run_task(run.id, self.project.url, cases_payload, {}, self.project.id, parallel=False)
+
+        run.refresh_from_db()
+        self.assertEqual(run.status, 'FAILED')
+        self.assertEqual(run.error_tests, 1)
+        self.assertEqual(run.running_tests, 0)
+
+    def test_health_check_and_no_auto_sqlite_fallback(self):
+        """Kiểm tra /api/health/ phản ánh ThreadPoolExecutor + Fallback models và settings bỏ auto-fallback SQLite."""
+        from pathlib import Path
+        settings_src = (Path(__file__).resolve().parents[1] / 'nexus_ai' / 'settings.py').read_text(encoding='utf-8')
+        self.assertNotIn('_check_db_server_available', settings_src)
+
+        c = Client()
+        r = c.get('/api/health/')
+        self.assertEqual(r.status_code, 200)
+        data = r.json()
+        self.assertIn('ThreadPoolExecutor', data['worker']['engine'])
+        self.assertNotIn('Celery', data['worker']['engine'])
+        self.assertNotIn('Redis', data['worker']['engine'])
+        self.assertIn('gemini-2.5-flash-lite', data['gemini']['fallback_models'])
