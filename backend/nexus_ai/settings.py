@@ -1,11 +1,11 @@
 """
 Django settings for nexus_ai project.
-Cấu hình tuân thủ chuẩn SRS & HLD NexusAI v2.4 (Celery, Redis, Fernet AES-256, SSRF Guard).
+Cấu hình tuân thủ chuẩn SRS & HLD NexusAI v2.4 (ThreadPoolExecutor DB-Backed, Fernet AES-256, SSRF Guard).
 """
 
 from pathlib import Path
+from urllib.parse import urlparse, unquote
 import os
-import socket
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[2] / '.env')
@@ -35,7 +35,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'core',
+    'core.apps.CoreConfig',
 ]
 
 MIDDLEWARE = [
@@ -71,48 +71,89 @@ WSGI_APPLICATION = 'nexus_ai.wsgi.application'
 
 
 # Database
-# MySQL configuration with safe fallback to SQLite when MySQL service is offline
+# Yêu cầu CSDL bền vững (MySQL 8.0 hoặc PostgreSQL qua DATABASE_URL).
+# KHÔNG tự động chuyển sang SQLite khi MySQL/PostgreSQL lỗi kết nối.
 
-def _check_db_server_available(host, port, timeout=0.3):
-    try:
-        with socket.create_connection((host, int(port)), timeout=timeout):
-            return True
-    except (socket.timeout, ConnectionRefusedError, OSError):
-        return False
+_database_url = os.getenv('DATABASE_URL', '').strip()
+if _database_url:
+    _parsed_db = urlparse(_database_url)
+    _scheme = (_parsed_db.scheme or '').lower()
+    _db_name = _parsed_db.path.lstrip('/')
+    _db_user = unquote(_parsed_db.username or '')
+    _db_pass = unquote(_parsed_db.password or '')
+    _db_host = _parsed_db.hostname or 'localhost'
+    _db_port = str(_parsed_db.port or '')
 
-db_host = os.getenv('DB_HOST', '127.0.0.1')
-db_port = os.getenv('DB_PORT', '3306')
-
-if _check_db_server_available(db_host, db_port):
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.getenv('DB_NAME', 'nexus_ai'),
-            'USER': os.getenv('DB_USER', 'root'),
-            'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': db_host,
-            'PORT': db_port,
-            'OPTIONS': {
-                'charset': 'utf8mb4',
-            },
+    if _scheme in ('postgres', 'postgresql', 'pgsql'):
+        _pg_options = {}
+        if _db_host not in ('localhost', '127.0.0.1'):
+            _pg_options['sslmode'] = os.getenv('DB_SSLMODE', 'require')
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': _db_name,
+                'USER': _db_user,
+                'PASSWORD': _db_pass,
+                'HOST': _db_host,
+                'PORT': _db_port or '5432',
+                'CONN_MAX_AGE': 600,
+                'OPTIONS': _pg_options,
+            }
         }
-    }
+    elif _scheme in ('mysql', 'mysql2'):
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.mysql',
+                'NAME': _db_name,
+                'USER': _db_user,
+                'PASSWORD': _db_pass,
+                'HOST': _db_host,
+                'PORT': _db_port or '3306',
+                'CONN_MAX_AGE': 600,
+                'OPTIONS': {
+                    'charset': 'utf8mb4',
+                },
+            }
+        }
+    else:
+        raise ValueError(f"DATABASE_URL scheme không được hỗ trợ cho môi trường bền vững: {_scheme}")
 else:
-    import sys
-    import warnings
-    _db_warning = (
-        f"[CẢNH BÁO HỆ THỐNG] Không thể kết nối tới MySQL server tại {db_host}:{db_port}. "
-        f"Hệ thống tạm thời chuyển sang SQLite ({BASE_DIR / 'db.sqlite3'}). "
-        f"Vui lòng khởi động dịch vụ MySQL để sử dụng CSDL chính thức!"
-    )
-    print(f"\n{'!'*80}\n{_db_warning}\n{'!'*80}\n", file=sys.stderr)
-    warnings.warn(_db_warning, RuntimeWarning)
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+    _db_engine = os.getenv('DB_ENGINE', 'mysql').strip().lower()
+    if _db_engine in ('postgresql', 'postgres', 'pgsql'):
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': os.getenv('DB_NAME', 'nexus_ai'),
+                'USER': os.getenv('DB_USER', 'postgres'),
+                'PASSWORD': os.getenv('DB_PASSWORD', ''),
+                'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+                'PORT': os.getenv('DB_PORT', '5432'),
+                'CONN_MAX_AGE': 600,
+            }
         }
-    }
+    elif _db_engine in ('sqlite', 'sqlite3'):
+        # Chỉ dùng khi cấu hình tường minh DB_ENGINE=sqlite (ví dụ chạy unit test offline)
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }
+        }
+    else:
+        # Mặc định dùng MySQL 8.0 - báo lỗi trực tiếp nếu MySQL không khả dụng
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.mysql',
+                'NAME': os.getenv('DB_NAME', 'nexus_ai'),
+                'USER': os.getenv('DB_USER', 'root'),
+                'PASSWORD': os.getenv('DB_PASSWORD', ''),
+                'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+                'PORT': os.getenv('DB_PORT', '3306'),
+                'OPTIONS': {
+                    'charset': 'utf8mb4',
+                },
+            }
+        }
 
 
 # Password validation
@@ -167,9 +208,15 @@ LOGIN_URL = '/auth/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/auth/'
 
-# Gemini AI Engine Configuration
+# Gemini AI Engine Configuration (Primary + Ordered Fallback Models)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
+GEMINI_FALLBACK_MODELS = [
+    m.strip() for m in os.getenv(
+        'GEMINI_FALLBACK_MODELS',
+        'gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash'
+    ).split(',') if m.strip()
+]
 
 # SSRF Protection: Danh sách Whitelist máy chủ nội bộ an toàn
 # Mặc định chỉ cho phép hostname nghiệp vụ đã được phê duyệt, TUYỆT ĐỐI KHÔNG có localhost/127.0.0.1
@@ -178,12 +225,8 @@ SSRF_ALLOWED_HOSTS = [h.strip() for h in os.getenv(
     'web-demo-app.internal'
 ).split(',') if h.strip()]
 
-# Celery & Redis Background Worker Configuration (FR-5.1 - FR-5.3, NFR-6, AC-07)
-CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', os.getenv('REDIS_URL', 'redis://localhost:6379/0'))
-CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', os.getenv('REDIS_URL', 'redis://localhost:6379/0'))
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'UTC'
-CELERY_TASK_TRACK_STARTED = True
-CELERY_TASK_TIME_LIMIT = 30 * 60
+# Background ThreadPoolExecutor & Concurrency/Timeout Configuration (DB-Backed State)
+MAX_CONCURRENT_TEST_RUNS = int(os.getenv('MAX_CONCURRENT_TEST_RUNS', '4'))
+MAX_CONCURRENT_AI_JOBS = int(os.getenv('MAX_CONCURRENT_AI_JOBS', '2'))
+TEST_RUN_TIMEOUT_SECONDS = int(os.getenv('TEST_RUN_TIMEOUT_SECONDS', '300'))
+AI_JOB_TIMEOUT_SECONDS = int(os.getenv('AI_JOB_TIMEOUT_SECONDS', '180'))

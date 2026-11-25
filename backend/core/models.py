@@ -170,6 +170,7 @@ class TestRun(models.Model):
     passed_tests = models.IntegerField(default=0)
     failed_tests = models.IntegerField(default=0)
     error_tests = models.IntegerField(default=0)
+    running_tests = models.IntegerField(default=0, verbose_name="Số kịch bản đang chạy")
     duration = models.FloatField(default=0.0, verbose_name="Tổng thời lượng thực thi (giây)")
     cancel_requested = models.BooleanField(default=False, verbose_name="Yêu cầu hủy phiên")
     logs_json = models.JSONField(blank=True, default=list, verbose_name="Nhật ký phiên chạy")
@@ -254,11 +255,13 @@ class AIGenerationJob(models.Model):
         ('GENERATING', 'Đang gọi Gemini AI sinh test (Generating)'),
         ('COMPLETED', 'Hoàn tất (Completed)'),
         ('FAILED', 'Gặp sự cố / Thất bại (Failed)'),
+        ('CANCELLED', 'Đã hủy bỏ (Cancelled)'),
     ]
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='ai_generation_jobs')
     target_url = models.URLField(max_length=500, verbose_name="Địa chỉ URL website mục tiêu")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='QUEUED')
+    cancel_requested = models.BooleanField(default=False, verbose_name="Yêu cầu hủy tác vụ AI")
     model_name = models.CharField(max_length=50, default='gemini-3.5-flash-lite', verbose_name="Tên mô hình Gemini")
     prompt_tokens = models.IntegerField(default=0, verbose_name="Số token prompt gửi đi")
     completion_tokens = models.IntegerField(default=0, verbose_name="Số token AI phản hồi")
