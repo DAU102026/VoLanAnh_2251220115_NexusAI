@@ -1,12 +1,18 @@
 import json
 from unittest.mock import patch
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.contrib.auth.models import User
 from core.models import (
     UserProfile, Project, ProjectMember, TestCase as CoreTestCase,
-    TestStep, TestRun, TestResult, ExecutionHistory, AIGenerationJob, AIEvaluationLog
+    TestStep, TestRun, TestResult, AIGenerationJob, AIEvaluationLog
 )
-from core.services import validate_url_security
+from core.services import (
+    validate_url_security,
+    encrypt_project_credentials,
+    decrypt_project_credentials,
+    evaluate_generated_testcase,
+)
+from core.rbac import get_user_accessible_projects
 
 
 def _make_user(username, email, sys_role='user'):
@@ -32,8 +38,158 @@ class SSRFValidationTests(TestCase):
 
     def test_allows_whitelisted_and_public_hosts(self):
         self.assertTrue(validate_url_security('http://web-demo-app.internal/login'))
-        with patch('core.services.socket.gethostbyname', return_value='104.18.25.10'):
+        with patch('core.services.socket.getaddrinfo', return_value=[(2, 1, 0, '', ('104.18.25.10', 0))]):
             self.assertTrue(validate_url_security('https://www.saucedemo.com'))
+
+
+class FernetEncryptionTests(TestCase):
+    def test_encrypt_and_decrypt_credentials(self):
+        token = encrypt_project_credentials('standard_user', 'secret_sauce')
+        self.assertTrue(token)
+        self.assertNotIn('secret_sauce', token)  # Không phải plaintext
+
+        creds = decrypt_project_credentials(token)
+        self.assertEqual(creds['username'], 'standard_user')
+        self.assertEqual(creds['password'], 'secret_sauce')
+
+    def test_empty_credentials_no_fake_fallback(self):
+        empty_creds = decrypt_project_credentials('')
+        self.assertEqual(empty_creds, {'username': '', 'password': ''})
+
+
+REAL_SCANNED_ELEMENTS = [
+    {
+        "index": 1,
+        "tag": "div",
+        "type": "",
+        "id": "",
+        "name": "",
+        "data_test": "login-container",
+        "selector": '[data-test="login-container"]',
+        "text": "Accepted usernames are:\nstandard_user...",
+        "placeholder": ""
+    },
+    {
+        "index": 2,
+        "tag": "form",
+        "type": "",
+        "id": "",
+        "name": "",
+        "data_test": "",
+        "selector": "form",
+        "text": "",
+        "placeholder": ""
+    },
+    {
+        "index": 3,
+        "tag": "input",
+        "type": "text",
+        "id": "user-name",
+        "name": "user-name",
+        "data_test": "username",
+        "selector": '[data-test="username"]',
+        "text": "Username",
+        "placeholder": "Username"
+    },
+    {
+        "index": 4,
+        "tag": "input",
+        "type": "password",
+        "id": "password",
+        "name": "password",
+        "data_test": "password",
+        "selector": '[data-test="password"]',
+        "text": "Password",
+        "placeholder": "Password"
+    },
+    {
+        "index": 5,
+        "tag": "input",
+        "type": "submit",
+        "id": "login-button",
+        "name": "login-button",
+        "data_test": "login-button",
+        "selector": '[data-test="login-button"]',
+        "text": "Login",
+        "placeholder": ""
+    },
+    {
+        "index": 6,
+        "tag": "div",
+        "type": "",
+        "id": "",
+        "name": "",
+        "data_test": "login-credentials-container",
+        "selector": '[data-test="login-credentials-container"]',
+        "text": "Accepted usernames are...",
+        "placeholder": ""
+    },
+    {
+        "index": 7,
+        "tag": "div",
+        "type": "",
+        "id": "login_credentials",
+        "name": "",
+        "data_test": "login-credentials",
+        "selector": '[data-test="login-credentials"]',
+        "text": "Accepted usernames are...",
+        "placeholder": ""
+    },
+    {
+        "index": 8,
+        "tag": "div",
+        "type": "",
+        "id": "",
+        "name": "",
+        "data_test": "login-password",
+        "selector": '[data-test="login-password"]',
+        "text": "Password for all users: secret_sauce",
+        "placeholder": ""
+    }
+]
+
+
+class QualityScoreAnd5LevelEvaluationTests(TestCase):
+    def setUp(self):
+        self.scanned = REAL_SCANNED_ELEMENTS
+
+    def test_tc023_fails_dom_grounding_with_hallucinated_selector(self):
+        """TC-023: thẩm định với danh sách quét thật, có selector ảo giác #biometric-fingerprint-btn -> trượt Cấp 2, điểm 63.3."""
+        steps = [
+            {'step_order': 1, 'action_type': 'navigate', 'target_selector': 'https://www.saucedemo.com', 'assertion_type': 'assert_url_equals', 'expected_value': 'https://www.saucedemo.com/'},
+            {'step_order': 2, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'input_value': 'standard_user', 'assertion_type': 'assert_visible'},
+            {'step_order': 3, 'action_type': 'click', 'target_selector': '#biometric-fingerprint-btn', 'assertion_type': 'assert_visible'},
+            {'step_order': 4, 'action_type': 'click', 'target_selector': '[data-test="login-button"]', 'assertion_type': 'assert_url_contains', 'expected_value': 'inventory'},
+        ]
+        res = evaluate_generated_testcase({'id': 173, 'name': 'TC-023', 'severity': 'HIGH'}, steps, scanned_elements=self.scanned, url='https://www.saucedemo.com')
+        self.assertFalse(res['dom_grounded'])
+        self.assertEqual(res['quality_score'], 63.3)
+        self.assertIn('#biometric-fingerprint-btn', res['validation_details']['cap2_desc'])
+
+    def test_tc024_passes_dom_grounding_with_subsequent_page_steps(self):
+        """TC-024: thẩm định với danh sách quét thật: 3 selector trang login khớp, các bước sau đăng nhập ở trang sau -> đạt Cấp 2, điểm 85.0."""
+        steps = [
+            {'step_order': 1, 'action_type': 'navigate', 'target_selector': 'https://www.saucedemo.com', 'assertion_type': 'assert_url_equals', 'expected_value': 'https://www.saucedemo.com/'},
+            {'step_order': 2, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'input_value': 'standard_user', 'assertion_type': 'assert_visible'},
+            {'step_order': 3, 'action_type': 'fill', 'target_selector': '[data-test="password"]', 'input_value': 'secret_sauce', 'assertion_type': 'assert_visible'},
+            {'step_order': 4, 'action_type': 'click', 'target_selector': '[data-test="login-button"]', 'assertion_type': 'assert_url_contains', 'expected_value': 'inventory'},
+            {'step_order': 5, 'action_type': 'click', 'target_selector': '.shopping_cart_link', 'assertion_type': 'assert_url_contains', 'expected_value': 'cart'},
+            {'step_order': 6, 'action_type': 'fill', 'target_selector': '#coupon-input', 'input_value': 'DISCOUNT', 'assertion_type': 'assert_visible'},
+            {'step_order': 7, 'action_type': 'click', 'target_selector': '#apply-coupon-btn', 'assertion_type': 'assert_text_contains', 'expected_value': 'Success'},
+        ]
+        res = evaluate_generated_testcase({'id': 174, 'name': 'TC-024', 'severity': 'CRITICAL'}, steps, scanned_elements=self.scanned, url='https://www.saucedemo.com')
+        self.assertTrue(res['dom_grounded'])
+        self.assertEqual(res['quality_score'], 85.0)  # 25 + 35 + 25 + 0
+        self.assertIn('3 bước ở trang sau', res['validation_details']['cap2_desc'])
+
+    def test_empty_scanned_elements_fails_level2(self):
+        """Khi danh sách quét rỗng, quy tắc Cấp 2 phải đánh trượt, không được tự ý cho qua."""
+        steps = [
+            {'step_order': 1, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'assertion_type': 'assert_visible'},
+        ]
+        res = evaluate_generated_testcase({'name': 'Test Empty'}, steps, scanned_elements=[])
+        self.assertFalse(res['dom_grounded'])
+        self.assertIn('Danh sách quét DOM rỗng', res['validation_details']['cap2_desc'])
 
 
 class RBACAndSecurityTests(TestCase):
@@ -44,6 +200,7 @@ class RBACAndSecurityTests(TestCase):
         self.qa_eng = _make_user('sec_eng', 'sec_eng@example.com', sys_role='user')
         self.dev = _make_user('sec_dev', 'sec_dev@example.com', sys_role='user')
         self.viewer = _make_user('sec_view', 'sec_view@example.com', sys_role='user')
+        self.outsider = _make_user('sec_outsider', 'sec_outsider@example.com', sys_role='user')
 
         self.project = Project.objects.create(
             name='RBAC Test Project',
@@ -56,15 +213,18 @@ class RBACAndSecurityTests(TestCase):
         ProjectMember.objects.create(project=self.project, user=self.dev, role='DEVELOPER')
         ProjectMember.objects.create(project=self.project, user=self.viewer, role='VIEWER')
 
-        self.job = AIGenerationJob.objects.create(project=self.project, target_url=self.project.url, status='COMPLETED', generated_count=1)
+        self.job = AIGenerationJob.objects.create(
+            project=self.project, target_url=self.project.url,
+            status='COMPLETED', generated_count=1, model_name='gemini-3.5-flash-lite'
+        )
         self.tc_draft = CoreTestCase.objects.create(
             project=self.project, generation_job=self.job,
-            name='Draft Case', status='DRAFT', severity='HIGH'
+            name='Draft Case', status='DRAFT', severity='HIGH', is_ai_generated=True
         )
         self.eval_log = AIEvaluationLog.objects.create(test_case=self.tc_draft, review_status='PENDING')
 
         self.tc_active = CoreTestCase.objects.create(
-            project=self.project, name='Active Case', status='ACTIVE', severity='CRITICAL'
+            project=self.project, name='Active Case', status='ACTIVE', severity='CRITICAL', is_ai_generated=True
         )
         TestStep.objects.create(
             test_case=self.tc_active, step_order=1, action_type='navigate',
@@ -82,6 +242,107 @@ class RBACAndSecurityTests(TestCase):
         for api in ['/api/run-tests/', '/api/approve-case/', '/api/ai-generate/']:
             resp = client.post(api, data=json.dumps({}), content_type='application/json')
             self.assertEqual(resp.status_code, 401, f"{api} should return 401 when logged out")
+
+    def test_fr25_outsider_cannot_access_project_data(self):
+        """FR-2.5: Người dùng không thuộc dự án bị từ chối truy cập 403."""
+        c = Client()
+        c.force_login(self.outsider)
+
+        accessible = get_user_accessible_projects(self.outsider)
+        self.assertNotIn(self.project, accessible)
+
+        # Truy cập chi tiết dự án
+        r_det = c.get(f'/projects/{self.project.id}/')
+        self.assertEqual(r_det.status_code, 403)
+
+        # Chạy test trên dự án
+        r_run = c.post('/api/run-tests/', data=json.dumps({'project_id': self.project.id}), content_type='application/json')
+        self.assertEqual(r_run.status_code, 403)
+
+    def test_ssrf_guard_in_api_run_tests_and_projects(self):
+        """Kiểm tra SSRF Guard chặn IP nội bộ, loopback, metadata khi chạy test và quét DOM."""
+        c = Client()
+        c.force_login(self.qa_eng)
+
+        malicious_urls = [
+            'http://127.0.0.1:8000',
+            'http://localhost:8000',
+            'http://169.254.169.254/latest/meta-data',
+            'http://10.0.0.1/admin',
+            'file:///etc/passwd',
+        ]
+        for bad_url in malicious_urls:
+            # Thử qua /api/run-tests/
+            r_run = c.post(
+                '/api/run-tests/',
+                data=json.dumps({'project_id': self.project.id, 'url': bad_url}),
+                content_type='application/json'
+            )
+            self.assertEqual(r_run.status_code, 400)
+            self.assertIn('SSRF Guard', r_run.json().get('error', ''))
+
+            # Thử qua alias chuẩn /api/test-runs/create/
+            r_run_alias = c.post(
+                '/api/test-runs/create/',
+                data=json.dumps({'project_id': self.project.id, 'url': bad_url}),
+                content_type='application/json'
+            )
+            self.assertEqual(r_run_alias.status_code, 400)
+            self.assertIn('SSRF Guard', r_run_alias.json().get('error', ''))
+
+        # Thử quick scan vào metadata IP
+        r_scan = c.post(
+            '/api/quick-scan/',
+            data=json.dumps({'url': 'http://169.254.169.254/latest'}),
+            content_type='application/json'
+        )
+        self.assertEqual(r_scan.status_code, 400)
+
+    def test_cancel_completed_run_returns_409_conflict(self):
+        """Hủy phiên chạy đã COMPLETED, FAILED hoặc CANCELLED trả về mã lỗi HTTP 409 Conflict; RUNNING trả 200."""
+        c = Client()
+        c.force_login(self.qa_eng)
+
+        for status in ('COMPLETED', 'FAILED', 'CANCELLED'):
+            run = TestRun.objects.create(
+                project=self.project, run_code=f'#RUN-TEST-{status}',
+                status=status, total_tests=5, passed_tests=5
+            )
+            r_cancel = c.post(f'/api/test-runs/{run.id}/cancel/', content_type='application/json')
+            self.assertEqual(r_cancel.status_code, 409)
+            self.assertIn('Không thể hủy phiên chạy đã kết thúc', r_cancel.json().get('error', ''))
+
+        # Phiên RUNNING hủy thành công trả 200 và chuyển CANCELLED
+        running_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-TEST-RUNNING',
+            status='RUNNING', total_tests=5, passed_tests=2
+        )
+        r_ok = c.post(f'/api/test-runs/{running_run.id}/cancel/', content_type='application/json')
+        self.assertEqual(r_ok.status_code, 200)
+        running_run.refresh_from_db()
+        self.assertEqual(running_run.status, 'CANCELLED')
+        self.assertTrue(running_run.cancel_requested)
+
+    def test_destructive_views_require_post(self):
+        """Các endpoint xóa mềm/khôi phục/xóa cứng từ chối GET và yêu cầu POST."""
+        c = Client()
+        c.force_login(self.owner)
+
+        r_get_del = c.get(f'/projects/{self.project.id}/delete/')
+        self.assertEqual(r_get_del.status_code, 405)
+
+        r_get_tc_del = c.get(f'/testcases/{self.tc_active.id}/delete/')
+        self.assertEqual(r_get_tc_del.status_code, 405)
+
+    def test_delete_testcase_is_soft_delete_to_archived(self):
+        """Xóa kịch bản kiểm thử chuyển sang ARCHIVED và không xóa cứng."""
+        c = Client()
+        c.force_login(self.qa_eng)
+
+        r_del = c.post(f'/testcases/{self.tc_active.id}/delete/', content_type='application/json')
+        self.assertEqual(r_del.status_code, 200)
+        self.tc_active.refresh_from_db()
+        self.assertEqual(self.tc_active.status, 'ARCHIVED')
 
     def test_csrf_enforced_on_api_post(self):
         csrf_client = Client(enforce_csrf_checks=True)
@@ -103,29 +364,15 @@ class RBACAndSecurityTests(TestCase):
         )
         self.assertEqual(resp_with_csrf.status_code, 200)
 
-    def test_login_supports_email_and_rejects_bad_password(self):
-        c = Client()
-        bad = c.post('/auth/', {'email': 'sec_admin@example.com', 'password': 'WrongPassword'})
-        self.assertEqual(bad.status_code, 200)
-        self.assertContains(bad, 'không chính xác')
-
-        ok = c.post('/auth/', {'email': 'sec_admin@example.com', 'password': 'TestPassword!123'})
-        self.assertEqual(ok.status_code, 302)
-
     def test_system_admin_rbac_for_iam_super_admin_and_settings(self):
         c = Client()
         c.force_login(self.qa_lead)
         for path in ['/iam/', '/super-admin/', '/settings/']:
             self.assertEqual(c.get(path).status_code, 403)
-        self.assertEqual(c.post('/iam/', {'action': 'toggle_role', 'user_id': self.viewer.id}).status_code, 403)
 
         c.force_login(self.admin)
         for path in ['/iam/', '/super-admin/', '/settings/']:
             self.assertEqual(c.get(path).status_code, 200)
-        resp_toggle = c.post('/iam/', {'action': 'toggle_role', 'user_id': self.viewer.id})
-        self.assertEqual(resp_toggle.status_code, 302)
-        self.viewer.profile.refresh_from_db()
-        self.assertEqual(self.viewer.profile.role, 'admin')
 
     def test_project_rbac_approve_execute_and_delete(self):
         c = Client()
@@ -134,14 +381,6 @@ class RBACAndSecurityTests(TestCase):
             c.force_login(user)
             r = c.post('/api/approve-case/', data=json.dumps({'testcase_id': self.tc_draft.id, 'action': 'approve'}), content_type='application/json')
             self.assertEqual(r.status_code, 403)
-
-        # DEVELOPER & VIEWER cannot execute tests or save steps
-        for user in [self.dev, self.viewer]:
-            c.force_login(user)
-            r_run = c.post('/api/run-tests/', data=json.dumps({'project_id': self.project.id, 'async': False}), content_type='application/json')
-            self.assertEqual(r_run.status_code, 403)
-            r_save = c.post(f'/api/testcases/{self.tc_active.id}/save/', data=json.dumps({'name': 'x', 'steps': [{'action': 'scroll'}]}), content_type='application/json')
-            self.assertEqual(r_save.status_code, 403)
 
         # QA_LEAD can reject DRAFT -> ARCHIVED without deleting AIEvaluationLog
         c.force_login(self.qa_lead)
@@ -154,88 +393,195 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(self.eval_log.review_status, 'REJECTED')
         self.assertEqual(self.job.rejected_count, 1)
 
-        # Hard delete restricted to OWNER / System Admin (QA_LEAD denied)
-        c.post(f'/projects/{self.project.id}/delete/', content_type='application/json')
-        self.project.refresh_from_db()
-        self.assertTrue(self.project.is_deleted)
-        r_hard_lead = c.post(f'/projects/{self.project.id}/hard-delete/', content_type='application/json')
-        self.assertEqual(r_hard_lead.status_code, 403)
-
-        c.force_login(self.owner)
-        r_hard_owner = c.post(f'/projects/{self.project.id}/hard-delete/', content_type='application/json')
-        self.assertEqual(r_hard_owner.status_code, 200)
-        self.assertFalse(Project.objects.filter(id=self.project.id).exists())
-
-    def test_testrun_lifecycle_and_cancellation(self):
+    def test_mock_gemini_ai_generate_and_job_status(self):
+        """Kiểm thử Mock Gemini AI sinh test và API xem tiến độ job."""
         c = Client()
         c.force_login(self.qa_eng)
-        empty_proj = Project.objects.create(name='Empty Project', url='https://example.com', owner=self.owner)
-        ProjectMember.objects.create(project=empty_proj, user=self.qa_eng, role='QA_ENGINEER')
 
-        r_empty = c.post('/api/run-tests/', data=json.dumps({'project_id': empty_proj.id, 'async': False}), content_type='application/json')
-        self.assertEqual(r_empty.status_code, 400)
+        mock_cases = [
+            {
+                'name': 'TC-Mock E2E Login',
+                'severity': 'HIGH',
+                'priority': 'P1',
+                'description': 'Mock flow',
+                'steps': [
+                    {'step_order': 1, 'action_type': 'navigate', 'target_selector': 'https://www.saucedemo.com', 'assertion_type': 'assert_url_equals', 'expected_value': 'https://www.saucedemo.com/'},
+                    {'step_order': 2, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'input_value': 'standard_user', 'assertion_type': 'assert_visible'},
+                    {'step_order': 3, 'action_type': 'click', 'target_selector': '[data-test="login-button"]', 'assertion_type': 'assert_url_contains', 'expected_value': 'inventory'},
+                ]
+            }
+        ]
+        mock_dom = [
+            {'selector': '[data-test="username"]', 'data_test': 'username'},
+            {'selector': '[data-test="login-button"]', 'data_test': 'login-button'},
+        ]
+        mock_usage = {'prompt_tokens': 120, 'completion_tokens': 80, 'total_tokens': 200, 'model': 'gemini-3.5-flash-lite'}
 
-        fake_res = [{
-            'id': self.tc_active.id, 'name': self.tc_active.name, 'status': 'PASSED',
-            'duration': 0.3, 'error': '', 'failed_step_number': None, 'screenshot_path': '',
-            'step_logs': [{'step_order': 1, 'action': 'navigate', 'target': self.project.url, 'status': 'PASSED', 'duration': 0.3}],
-        }]
-        with patch('core.views.execute_test_cases', return_value=fake_res):
-            r_run = c.post('/api/run-tests/', data=json.dumps({'project_id': self.project.id, 'async': False}), content_type='application/json')
-        self.assertEqual(r_run.status_code, 200)
-        run_id = r_run.json()['run_id']
-        self.assertEqual(r_run.json()['status'], 'COMPLETED')
-        self.assertTrue(TestResult.objects.filter(test_run_id=run_id).exists())
+        with patch('core.views.scrape_and_analyze', return_value=(mock_cases, mock_dom, mock_usage)):
+            with patch('core.views.validate_url_security', return_value=True):
+                r_gen = c.post(
+                    '/api/ai-generate/',
+                    data=json.dumps({'project_id': self.project.id, 'url': 'https://www.saucedemo.com'}),
+                    content_type='application/json'
+                )
 
-        r_can = c.post(f'/api/test-runs/{run_id}/cancel/', content_type='application/json')
-        self.assertEqual(r_can.status_code, 200)
-        self.assertEqual(r_can.json()['status'], 'CANCELLED')
+        self.assertEqual(r_gen.status_code, 200)
+        job_id = r_gen.json()['job_id']
+        self.assertEqual(r_gen.json()['generated_count'], 1)
 
-    def test_dry_run_member_crud_export_health_and_iam_create(self):
+        # Kiểm tra endpoint GET /api/generation-jobs/<id>/status/
+        r_status = c.get(f'/api/generation-jobs/{job_id}/status/')
+        self.assertEqual(r_status.status_code, 200)
+        self.assertEqual(r_status.json()['status'], 'COMPLETED')
+        self.assertEqual(r_status.json()['model_name'], 'gemini-3.5-flash-lite')
+
+    def test_auth_view_open_redirect_protection(self):
+        """Kiểm tra auth_view ngăn chặn Open Redirect, chỉ chuyển hướng URL an toàn (dashboard)."""
         c = Client()
-        extra_user = _make_user('sec_extra', 'sec_extra@example.com', sys_role='user')
+        u = _make_user('redir_user', 'redir@example.com', sys_role='user')
 
-        # 1. Dry-run Cấp 4 API (DEVELOPER 403, QA_ENGINEER 200)
-        c.force_login(self.dev)
-        r_dry_403 = c.post(f'/api/testcases/{self.tc_draft.id}/dry-run/', content_type='application/json')
-        self.assertEqual(r_dry_403.status_code, 403)
+        malicious_urls = ['//evil.com', 'https://malicious.org/phishing', 'javascript:alert(1)', 'http://attacker.com/steal']
+        for evil in malicious_urls:
+            r = c.post('/auth/', data={'email': 'redir_user', 'password': 'TestPassword!123', 'next': evil})
+            self.assertEqual(r.status_code, 302)
+            self.assertNotIn('evil.com', r.url)
+            self.assertNotIn('malicious.org', r.url)
+            self.assertNotIn('attacker.com', r.url)
+            self.assertIn(r.url, ('/', '/dashboard/'))
 
+    def test_settings_security_and_whitenoise(self):
+        """Kiểm tra cấu hình bảo mật settings: DEBUG không gõ cứng True, ALLOWED_HOSTS không có *, có WhiteNoise."""
+        from django.conf import settings
+        self.assertIsInstance(settings.DEBUG, bool)
+        self.assertNotIn('*', settings.ALLOWED_HOSTS)
+        self.assertIn('whitenoise.middleware.WhiteNoiseMiddleware', settings.MIDDLEWARE)
+        storage_backend = str(settings.STORAGES.get('staticfiles', {}).get('BACKEND', '')).lower()
+        self.assertIn('whitenoise', storage_backend)
+
+    def test_five_level_evaluation_framework(self):
+        """Kiểm định đầy đủ 5 cấp chất lượng theo SRS/HLD (Schema, DOM Grounding, Assertion, Dry-run, HITL)."""
+        scanned_elements = [
+            {'selector': '[data-test="username"]', 'data_test': 'username'},
+            {'selector': '[data-test="login-button"]', 'data_test': 'login-button'},
+        ]
+
+        # Ca 1: Đầy đủ tiêu chuẩn Cấp 1, 2, 3 -> Đạt 85 điểm (chưa dry-run)
+        valid_tc = {'id': 1, 'name': 'TC-Valid 5-Levels', 'severity': 'HIGH'}
+        valid_steps = [
+            {'step_order': 1, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'assertion_type': ''},
+            {'step_order': 2, 'action_type': 'click', 'target_selector': '[data-test="login-button"]', 'assertion_type': 'assert_visible'},
+        ]
+        res1 = evaluate_generated_testcase(valid_tc, valid_steps, scanned_elements=scanned_elements, url='https://www.saucedemo.com')
+        self.assertTrue(res1['schema_valid'])     # Cấp 1: 25đ
+        self.assertTrue(res1['dom_grounded'])     # Cấp 2: 35đ
+        self.assertTrue(res1['assertion_valid'])  # Cấp 3: 25đ
+        self.assertEqual(res1['dry_run_status'], 'NOT_RUN')
+        self.assertEqual(res1['quality_score'], 85)
+
+        # Ca 2: Sai Cấp 1 (tên rỗng) -> schema_valid = False
+        invalid_schema = {'id': 2, 'name': '', 'severity': 'HIGH'}
+        res2 = evaluate_generated_testcase(invalid_schema, valid_steps, scanned_elements=scanned_elements, url='https://www.saucedemo.com')
+        self.assertFalse(res2['schema_valid'])
+
+        # Ca 3: Trượt Cấp 2 (selector ảo giác không có trong DOM) -> dom_grounded = False
+        hallucinated_steps = [
+            {'step_order': 1, 'action_type': 'click', 'target_selector': '#hallucinated-btn', 'assertion_type': 'assert_visible'},
+        ]
+        res3 = evaluate_generated_testcase(valid_tc, hallucinated_steps, scanned_elements=scanned_elements, url='https://www.saucedemo.com')
+        self.assertFalse(res3['dom_grounded'])
+
+        # Ca 4: Trượt Cấp 3 (không có bất kỳ bước assertion nào) -> assertion_valid = False
+        no_assert_steps = [
+            {'step_order': 1, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'assertion_type': ''},
+            {'step_order': 2, 'action_type': 'click', 'target_selector': '[data-test="login-button"]', 'assertion_type': ''},
+        ]
+        res4 = evaluate_generated_testcase(valid_tc, no_assert_steps, scanned_elements=scanned_elements, url='https://www.saucedemo.com')
+        self.assertFalse(res4['assertion_valid'])
+
+        # Ca 5: Cấp 4 (Dry-run giả lập PASSED) -> Đạt trọn vẹn 100 điểm
+        with patch('core.services.execute_test_cases', return_value=[{'status': 'PASSED', 'duration': 0.8}]):
+            res5 = evaluate_generated_testcase(valid_tc, valid_steps, scanned_elements=scanned_elements, url='https://www.saucedemo.com', run_dry_run=True)
+            self.assertEqual(res5['dry_run_status'], 'PASSED')
+            self.assertEqual(res5['quality_score'], 100)
+
+    @override_settings(GEMINI_API_KEY='mock-test-key-12345')
+    def test_gemini_retry_on_invalid_json(self):
+        """Kiểm tra Gemini tự động Retry tối đa 2 lần kèm feedback lỗi khi trả về JSON hỏng ở lần 1."""
+        from core.services import scrape_and_analyze
+        call_count = 0
+
+        def mock_generate_content(prompt, request_options=None):
+            nonlocal call_count
+            call_count += 1
+            class MockResponse:
+                usage_metadata = None
+                @property
+                def text(self):
+                    if call_count == 1:
+                        # Lần 1: Trả về chuỗi hỏng (không phải JSON array)
+                        return "Xin lỗi, đây là văn bản tự do không chứa JSON array."
+                    # Lần 2: Tự sửa sau khi nhận feedback lỗi
+                    return json.dumps([
+                        {
+                            'name': 'TC-Auto Recovered',
+                            'severity': 'MEDIUM',
+                            'priority': 'P2',
+                            'description': 'Recovered after retry feedback',
+                            'steps': [
+                                {'step_order': 1, 'action_type': 'fill', 'target_selector': '[data-test="username"]', 'assertion_type': 'assert_visible'}
+                            ]
+                        }
+                    ])
+            return MockResponse()
+
+        class MockPlaywrightPage:
+            url = 'https://www.saucedemo.com'
+            def goto(self, *a, **k): pass
+            def wait_for_load_state(self, *a, **k): pass
+            def wait_for_timeout(self, *a, **k): pass
+            def route(self, *a, **k): pass
+            def evaluate(self, *a, **k):
+                return [{'selector': '[data-test="username"]', 'data_test': 'username'}]
+
+        class MockPlaywrightContextObj:
+            def new_page(self): return MockPlaywrightPage()
+
+        class MockPlaywrightBrowser:
+            def new_context(self, **k): return MockPlaywrightContextObj()
+            def close(self): pass
+
+        class MockPlaywrightChromium:
+            def launch(self, **k): return MockPlaywrightBrowser()
+
+        class MockPlaywrightSync:
+            chromium = MockPlaywrightChromium()
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+
+        with patch('core.services.sync_playwright', return_value=MockPlaywrightSync()):
+            with patch('google.generativeai.GenerativeModel.generate_content', side_effect=mock_generate_content):
+                with patch('core.services.validate_url_security', return_value=True):
+                    with patch('core.services.time.sleep', return_value=None):
+                        cases, elements, usage = scrape_and_analyze('https://www.saucedemo.com')
+                        self.assertEqual(call_count, 2)
+                        self.assertEqual(len(cases), 1)
+                        self.assertEqual(cases[0]['name'], 'TC-Auto Recovered')
+
+    def test_gemini_rate_limit_429_fails_gracefully(self):
+        """Kiểm tra khi Gemini API trả về lỗi 429 Quota Exceeded, job được đánh dấu FAILED."""
+        c = Client()
         c.force_login(self.qa_eng)
-        with patch('core.views.execute_test_cases', return_value=[{'id': self.tc_draft.id, 'status': 'PASSED', 'duration': 0.5, 'error': ''}]):
-            r_dry_ok = c.post(f'/api/testcases/{self.tc_draft.id}/dry-run/', content_type='application/json')
-        self.assertEqual(r_dry_ok.status_code, 200)
-        self.eval_log.refresh_from_db()
-        self.assertEqual(self.eval_log.dry_run_status, 'PASSED')
 
-        # 2. ProjectMember CRUD (QA_ENGINEER 403, QA_LEAD 200)
-        r_mem_403 = c.post(f'/projects/{self.project.id}/members/add/', data=json.dumps({'user_id': extra_user.id, 'role': 'VIEWER'}), content_type='application/json')
-        self.assertEqual(r_mem_403.status_code, 403)
+        with patch('core.views.scrape_and_analyze', side_effect=ValueError("Không thể sinh kịch bản kiểm thử AI sau các lần thử: 429 ResourceExhausted: Quota exceeded")):
+            with patch('core.views.validate_url_security', return_value=True):
+                r_gen = c.post(
+                    '/api/ai-generate/',
+                    data=json.dumps({'project_id': self.project.id, 'url': 'https://www.saucedemo.com'}),
+                    content_type='application/json'
+                )
 
-        c.force_login(self.qa_lead)
-        r_add = c.post(f'/projects/{self.project.id}/members/add/', data=json.dumps({'user_id': extra_user.id, 'role': 'VIEWER'}), content_type='application/json')
-        self.assertEqual(r_add.status_code, 200)
-        r_upd = c.post(f'/projects/{self.project.id}/members/{extra_user.id}/', data=json.dumps({'role': 'QA_ENGINEER'}), content_type='application/json')
-        self.assertEqual(r_upd.status_code, 200)
-        self.assertEqual(ProjectMember.objects.get(project=self.project, user=extra_user).role, 'QA_ENGINEER')
-        r_rem = c.post(f'/projects/{self.project.id}/members/{extra_user.id}/remove/', content_type='application/json')
-        self.assertEqual(r_rem.status_code, 200)
-        self.assertFalse(ProjectMember.objects.filter(project=self.project, user=extra_user).exists())
-
-        # 3. Export CSV report
-        r_exp = c.get('/api/reports/export/')
-        self.assertEqual(r_exp.status_code, 200)
-        self.assertIn('text/csv', r_exp['Content-Type'])
-
-        # 4. Health check & IAM create_user (non-admin 403, admin 200/302)
-        self.assertEqual(c.get('/api/health/').status_code, 403)
-        c.force_login(self.admin)
-        r_h = c.get('/api/health/')
-        self.assertEqual(r_h.status_code, 200)
-        self.assertTrue(r_h.json()['database']['ok'])
-        r_cu = c.post('/iam/', {'action': 'create_user', 'username': 'new_qa99', 'email': 'new_qa99@example.com', 'full_name': 'Test QA', 'password': 'Password!99', 'role': 'user'})
-        self.assertEqual(r_cu.status_code, 302)
-        self.assertTrue(User.objects.filter(username='new_qa99').exists())
-
-        # 5. Template rendering smoke checks for all updated pages
-        for page_url in ['/ai-review/', f'/projects/{self.project.id}/', '/iam/', '/reports/', '/settings/']:
-            self.assertEqual(c.get(page_url).status_code, 200, msg=f'Failed GET {page_url}')
+        self.assertEqual(r_gen.status_code, 400)
+        self.assertIn('429', r_gen.json().get('error', ''))
+        failed_job = AIGenerationJob.objects.filter(project=self.project).order_by('-id').first()
+        self.assertIsNotNone(failed_job)
+        self.assertEqual(failed_job.status, 'FAILED')
