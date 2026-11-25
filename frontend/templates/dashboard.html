@@ -246,7 +246,7 @@
     <!-- 3. CHARTS GRID (Đường Xu Hướng 10 Phiên + Donut + Phân Bổ Mức Nghiêm Trọng) -->
     <!-- ==================================================================== -->
     <!-- DATA CHARTS CONTAINER (Ẩn khi rỗng) -->
-    <div id="dashChartsDataContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div id="dashChartsDataContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 {% if total_runs_count == 0 %}hidden{% endif %}">
 
         <!-- Left 7 cols: Đường xu hướng 10 phiên chạy gần nhất  -->
         <div class="lg:col-span-7 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
@@ -338,7 +338,7 @@
 
     <!-- EMPTY CHARTS CONTAINER (Hiện khi dự án mới chưa có dữ liệu) -->
     <div id="dashChartsEmptyContainer"
-        class="hidden glass-card rounded-3xl p-12 text-center border border-slate-200 bg-white">
+        class="glass-card rounded-3xl p-12 text-center border border-slate-200 bg-white {% if total_runs_count > 0 %}hidden{% endif %}">
         <div class="max-w-md mx-auto space-y-4">
             <div
                 class="w-16 h-16 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner border border-indigo-100">
@@ -477,20 +477,17 @@
                             {% endif %}
                         </td>
                     </tr>
-                    {% endfor %}
-
-                    <!-- DYNAMIC EMPTY ROW (Hiện khi rỗng) -->
-                    <tr id="dashRunsEmptyRow" class="hidden">
+                    {% empty %}
+                    <tr id="dashRunsEmptyRow">
                         <td colspan="7" class="py-12 text-center bg-white">
                             <div class="max-w-sm mx-auto space-y-2">
                                 <i data-lucide="inbox" class="w-8 h-8 text-slate-300 mx-auto"></i>
-                                <span class="font-bold text-slate-700 block text-xs">Chưa có phiên chạy nào gần
-                                    đây</span>
-                                <span class="text-slate-400 text-[11px] block">Hệ thống sẽ liệt kê các đợt thực thi
-                                    TestRun mới nhất tại đây.</span>
+                                <span class="font-bold text-slate-700 block text-xs">Chưa có phiên chạy nào gần đây</span>
+                                <span class="text-slate-400 text-[11px] block">Hệ thống sẽ liệt kê các đợt thực thi TestRun mới nhất tại đây.</span>
                             </div>
                         </td>
                     </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>

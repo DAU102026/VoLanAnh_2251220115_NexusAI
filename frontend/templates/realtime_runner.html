@@ -565,15 +565,18 @@
 
   function stopRunEmergency() {
     if (!confirm("Xác nhận hủy phiên chạy kiểm thử hiện tại? Trạng thái sẽ được chuyển thành CANCELLED.")) return;
+    if (!currentRunId) {
+      alert("Không có phiên chạy nào đang thực thi.");
+      return;
+    }
     document.getElementById('runStatusLabel').innerText = "CANCELLED";
     document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2 font-mono">&gt; [CANCELLED] Đã gửi tín hiệu dừng tới Playwright worker (FR-5.7).</div>';
-    const endpoint = currentRunId ? `/api/test-runs/${currentRunId}/cancel/` : '/api/cancel-run/';
-    fetch(endpoint, {
+    fetch(`/api/test-runs/${currentRunId}/cancel/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: 'https://www.saucedemo.com' })
+      body: JSON.stringify({})
     }).then(() => {
-      if (currentRunId) pollTestRunStatus(currentRunId);
+      pollTestRunStatus(currentRunId);
     }).catch(() => {});
   }
 </script>
