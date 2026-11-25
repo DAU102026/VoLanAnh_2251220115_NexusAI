@@ -1,0 +1,20 @@
+services:
+  # Web Service (Django 5.1 + Gunicorn + WhiteNoise)
+  - type: web
+    name: nexusai-web
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn backend.nexus_ai.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: GEMINI_MODEL
+        value: "gemini-3.5-flash-lite"
+      - key: SSRF_ALLOWED_HOSTS
+        value: "web-demo-app.internal"

@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: nexusai_mysql
+    environment:
+      MYSQL_DATABASE: nexus_ai
+      MYSQL_USER: nexusai_user
+      MYSQL_PASSWORD: nexusai_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./nexus_ai_seed_mysql.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --default-authentication-plugin=mysql_native_password
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexusai_redis
+    ports:
+      - "6379:6379"
+
+  web:
+    build: .
+    container_name: nexusai_web
+    command: gunicorn backend.nexus_ai.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=False
+      - DB_NAME=nexus_ai
+      - DB_USER=nexusai_user
+      - DB_PASSWORD=nexusai_password
+      - DB_HOST=db
+      - DB_PORT=3306
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - GEMINI_MODEL=gemini-3.5-flash-lite
+    depends_on:
+      - db
+      - redis
+
+  worker:
+    build: .
+    container_name: nexusai_worker
+    command: celery -A backend.nexus_ai worker --loglevel=info --concurrency=4
+    environment:
+      - DB_NAME=nexus_ai
+      - DB_USER=nexusai_user
+      - DB_PASSWORD=nexusai_password
+      - DB_HOST=db
+      - DB_PORT=3306
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - GEMINI_MODEL=gemini-3.5-flash-lite
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  mysql_data:
