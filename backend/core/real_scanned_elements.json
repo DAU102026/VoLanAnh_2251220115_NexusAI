@@ -1,0 +1,98 @@
+[
+  {
+    "index": 1,
+    "tag": "div",
+    "type": "",
+    "id": "",
+    "name": "",
+    "data_test": "login-container",
+    "data_testid": "",
+    "selector": "[data-test=\"login-container\"]",
+    "text": "Accepted usernames are:\nstandard_user\nlocked_out_u",
+    "placeholder": ""
+  },
+  {
+    "index": 2,
+    "tag": "form",
+    "type": "",
+    "id": "",
+    "name": "",
+    "data_test": "",
+    "data_testid": "",
+    "selector": "form",
+    "text": "",
+    "placeholder": ""
+  },
+  {
+    "index": 3,
+    "tag": "input",
+    "type": "text",
+    "id": "user-name",
+    "name": "user-name",
+    "data_test": "username",
+    "data_testid": "",
+    "selector": "[data-test=\"username\"]",
+    "text": "Username",
+    "placeholder": "Username"
+  },
+  {
+    "index": 4,
+    "tag": "input",
+    "type": "password",
+    "id": "password",
+    "name": "password",
+    "data_test": "password",
+    "data_testid": "",
+    "selector": "[data-test=\"password\"]",
+    "text": "Password",
+    "placeholder": "Password"
+  },
+  {
+    "index": 5,
+    "tag": "input",
+    "type": "submit",
+    "id": "login-button",
+    "name": "login-button",
+    "data_test": "login-button",
+    "data_testid": "",
+    "selector": "[data-test=\"login-button\"]",
+    "text": "Login",
+    "placeholder": ""
+  },
+  {
+    "index": 6,
+    "tag": "div",
+    "type": "",
+    "id": "",
+    "name": "",
+    "data_test": "login-credentials-container",
+    "data_testid": "",
+    "selector": "[data-test=\"login-credentials-container\"]",
+    "text": "Accepted usernames are:\nstandard_user\nlocked_out_u",
+    "placeholder": ""
+  },
+  {
+    "index": 7,
+    "tag": "div",
+    "type": "",
+    "id": "login_credentials",
+    "name": "",
+    "data_test": "login-credentials",
+    "data_testid": "",
+    "selector": "[data-test=\"login-credentials\"]",
+    "text": "Accepted usernames are:\nstandard_user\nlocked_out_u",
+    "placeholder": ""
+  },
+  {
+    "index": 8,
+    "tag": "div",
+    "type": "",
+    "id": "",
+    "name": "",
+    "data_test": "login-password",
+    "data_testid": "",
+    "selector": "[data-test=\"login-password\"]",
+    "text": "Password for all users:\nsecret_sauce",
+    "placeholder": ""
+  }
+]

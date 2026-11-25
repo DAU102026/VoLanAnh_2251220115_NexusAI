@@ -26,7 +26,7 @@ class Project(models.Model):
     url = models.URLField(max_length=500, verbose_name="Địa chỉ Website kiểm thử")
     description = models.TextField(blank=True, default="", verbose_name="Mô tả dự án")
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='projects', null=True, blank=True)
-    test_credentials = models.TextField(blank=True, default="", verbose_name="Tài khoản test (mã hóa AES-256)")
+    test_credentials = models.TextField(blank=True, default="", verbose_name="Tài khoản test (mã hóa Fernet AES-256)")
     is_deleted = models.BooleanField(default=False, verbose_name="Đánh dấu xóa mềm (Soft Delete)")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -68,9 +68,6 @@ class TestCase(models.Model):
         ('DRAFT', 'Bản nháp (AI sinh)'),
         ('ACTIVE', 'Chính thức (Sẵn sàng chạy)'),
         ('ARCHIVED', 'Lưu trữ (Archived)'),
-        ('PENDING', 'Chờ thực thi'),
-        ('PASSED', 'Đạt (Passed)'),
-        ('FAILED', 'Thất bại (Failed)'),
     ]
     SEVERITY_CHOICES = [
         ('LOW', 'Thấp (Low)'),
@@ -93,13 +90,6 @@ class TestCase(models.Model):
     is_ai_generated = models.BooleanField(default=False, verbose_name="Kịch bản do AI sinh")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
 
-    # Các trường phụ hỗ trợ tương thích ngược giao diện v1
-    selector = models.CharField(max_length=255, blank=True, default="", verbose_name="CSS/XPath Selector")
-    action = models.CharField(max_length=50, blank=True, default='click', verbose_name="Hành động mẫu")
-    value = models.CharField(max_length=255, blank=True, default="", verbose_name="Giá trị nhập mẫu")
-    expected = models.CharField(max_length=255, blank=True, default='Element should respond', verbose_name="Kỳ vọng mẫu")
-    duration = models.FloatField(default=0.0, verbose_name="Thời gian chạy gần nhất (giây)")
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -108,19 +98,11 @@ class TestCase(models.Model):
 
     @property
     def step_count(self):
-        c = self.steps.count()
-        if c > 0:
-            return c
-        step_map = {
-            1: 4, 2: 3, 3: 4, 4: 7, 5: 12, 6: 10, 7: 6, 8: 6, 9: 5, 10: 5,
-            11: 5, 12: 6, 13: 6, 14: 6, 15: 6, 16: 6, 17: 6, 18: 1, 19: 3, 20: 4,
-            21: 3, 22: 2, 23: 4, 24: 7, 25: 1
-        }
-        idx = (self.id % 25) or 25
-        return step_map.get(idx, 4)
+        return self.steps.count()
 
     def __str__(self):
         return f"[{self.get_severity_display()}] {self.name} ({self.status})"
+
 
 class TestStep(models.Model):
     ACTION_CHOICES = [
@@ -189,6 +171,10 @@ class TestRun(models.Model):
     failed_tests = models.IntegerField(default=0)
     error_tests = models.IntegerField(default=0)
     duration = models.FloatField(default=0.0, verbose_name="Tổng thời lượng thực thi (giây)")
+    cancel_requested = models.BooleanField(default=False, verbose_name="Yêu cầu hủy phiên")
+    logs_json = models.JSONField(blank=True, default=list, verbose_name="Nhật ký phiên chạy")
+    progress_percent = models.IntegerField(default=0, verbose_name="Tiến độ thực thi (%)")
+    current_step_text = models.CharField(max_length=255, blank=True, default="", verbose_name="Bước đang thực thi")
     triggered_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -263,7 +249,7 @@ class AIEvaluationLog(models.Model):
 # ==============================================================================
 class AIGenerationJob(models.Model):
     STATUS_CHOICES = [
-        ('PENDING', 'Chờ xử lý (Pending)'),
+        ('QUEUED', 'Đang xếp hàng (Queued)'),
         ('CRAWLING', 'Đang cào dữ liệu DOM (Crawling)'),
         ('GENERATING', 'Đang gọi Gemini AI sinh test (Generating)'),
         ('COMPLETED', 'Hoàn tất (Completed)'),
@@ -272,7 +258,8 @@ class AIGenerationJob(models.Model):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='ai_generation_jobs')
     target_url = models.URLField(max_length=500, verbose_name="Địa chỉ URL website mục tiêu")
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='QUEUED')
+    model_name = models.CharField(max_length=50, default='gemini-3.5-flash-lite', verbose_name="Tên mô hình Gemini")
     prompt_tokens = models.IntegerField(default=0, verbose_name="Số token prompt gửi đi")
     completion_tokens = models.IntegerField(default=0, verbose_name="Số token AI phản hồi")
     total_tokens = models.IntegerField(default=0, verbose_name="Tổng số token tiêu thụ")
@@ -280,8 +267,7 @@ class AIGenerationJob(models.Model):
     generated_count = models.IntegerField(default=0, verbose_name="Số test case sinh ra")
     approved_count = models.IntegerField(default=0, verbose_name="Số test case được QA duyệt")
     rejected_count = models.IntegerField(default=0, verbose_name="Số test case bị loại (ARCHIVED)")
-    scanned_elements_json = models.JSONField(blank=True, default=list, verbose_name="Danh sách 30 phần tử DOM đã quét (JSON)")
-    extracted_dom = models.JSONField(blank=True, default=list, verbose_name="Mảng JSON 30 phần tử DOM đã cào")
+    scanned_elements_json = models.JSONField(blank=True, default=list, verbose_name="Danh sách phần tử DOM đã quét (JSON)")
     error_message = models.TextField(blank=True, default="", verbose_name="Chi tiết lỗi nếu thất bại")
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -292,53 +278,5 @@ class AIGenerationJob(models.Model):
         verbose_name = "Phiên sinh test AI"
         verbose_name_plural = "Các phiên sinh test AI"
 
-    def save(self, *args, **kwargs):
-        # Đồng bộ giữa scanned_elements_json và extracted_dom
-        if self.scanned_elements_json and not self.extracted_dom:
-            self.extracted_dom = self.scanned_elements_json
-        elif self.extracted_dom and not self.scanned_elements_json:
-            self.scanned_elements_json = self.extracted_dom
-        super().save(*args, **kwargs)
-
     def __str__(self):
         return f"AI Job #{self.id} on {self.target_url} ({self.status})"
-
-
-# ==============================================================================
-# 7. TƯƠNG THÍCH NGƯỢC (EXECUTION HISTORY CHO GIAO DIỆN V1 CŨ)
-# ==============================================================================
-class ExecutionHistory(models.Model):
-    STATUS_CHOICES = [
-        ('COMPLETED', 'Hoàn tất (Completed)'),
-        ('FAILED', 'Gặp sự cố hệ thống (Failed)'),
-        ('CANCELLED', 'Đã hủy bỏ (Cancelled)'),
-        ('PASSED', 'Thành công toàn bộ'),
-        ('ERROR', 'Gặp sự cố kết nối'),
-    ]
-
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='executions', null=True, blank=True)
-    target_url = models.URLField(max_length=500)
-    total_tests = models.IntegerField(default=0)
-    passed_tests = models.IntegerField(default=0)
-    failed_tests = models.IntegerField(default=0)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PASSED')
-    duration = models.FloatField(default=0.0, verbose_name="Tổng thời gian (giây)")
-    logs = models.TextField(blank=True, default="")
-    executed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
-    executed_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ['-executed_at']
-
-    @property
-    def run_code(self):
-        dt = self.executed_at.strftime('%Y%m%d') if self.executed_at else '20261104'
-        seq = (self.id % 1000) or 1
-        return f"#RUN-{dt}-{seq:03d}"
-
-    @property
-    def formatted_run_code(self):
-        return self.run_code
-
-    def __str__(self):
-        return f"ExecutionHistory {self.id} on {self.target_url} ({self.status})"
