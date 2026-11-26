@@ -726,7 +726,7 @@ def build_hld_document():
         ["POST", "/api/testcases/<id>/dry-run/", "api_dry_run_case", "QA Lead/Eng", "id (URL)", "Chạy thử Cấp 4 Sandbox Dry-run thật bằng Playwright"],
         ["**POST**", "**/api/test-runs/create/ (hoặc /api/run-tests/)**", "**api_run_tests**", "**QA Lead/Eng**", "{ project_id, url }", "**Kiểm tra SSRF, tạo TestRun (QUEUED), đẩy job chạy vào ThreadPoolExecutor**"],
         ["**GET**", "**/api/test-runs/<id>/status/**", "**api_test_run_status**", "**Project Member**", "id (URL)", "**AJAX Polling tiến độ thực thi TestRun đọc từ CSDL (0-100%)**"],
-        ["**POST**", "**/api/test-runs/<id>/cancel/**", "**api_cancel_test_run**", "**Owner, QA Lead, QA Eng**", "id (URL)", "**Hủy phiên chạy (FR-5.7), ghi cancel_requested=True vào CSDL (trả 409 nếu đã xong), ca chưa chạy -> ERROR**"],
+        ["**POST**", "**/api/test-runs/<id>/cancel/**", "**api_cancel_test_run**", "**Owner, QA Lead, QA Eng**", "id (URL)", "**Hủy phiên chạy (FR-5.7): QUEUED hủy ngay CANCELLED; RUNNING chỉ đặt cancel_requested=True để worker hoàn tất & chuyển CANCELLED (409 nếu đã xong)**"],
         ["GET", "/realtime-runner/ & /history/ & /reports/", "realtime_runner / history / reports", "Project Member", "run_id (query)", "Thực thi real-time, lịch sử TestRun và báo cáo chi tiết TestResult"],
         ["GET", "/media/<path>", "serve_media", "Public / Member", "path (URL)", "Phục vụ ảnh chụp màn hình bằng chứng lỗi"],
         ["**GET**", "**/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)**", "**export_test_report**", "**Project Member**", "{ run_id }", "**Xuất báo cáo kết quả kiểm thử sang CSV UTF-8 BOM thay thế Excel/PDF (FR-6.5)**"],

@@ -236,10 +236,10 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
             final_status = 'COMPLETED'
 
         if was_cancelled or timed_out:
-            done_ids = {r.get('id') for r in collected_results if r}
             reason = 'Chưa thực thi do phiên chạy bị hủy (FR-5.7).' if was_cancelled else f'Chưa thực thi do quá thời gian timeout ({TEST_RUN_TIMEOUT_SECONDS}s).'
+            existing_tc_ids = set(TestResult.objects.filter(test_run_id=run_id).values_list('test_case_id', flat=True))
             for item in cases_payload:
-                if item['id'] not in done_ids and not TestResult.objects.filter(test_run_id=run_id, test_case_id=item['id']).exists():
+                if item['id'] not in existing_tc_ids:
                     TestResult.objects.create(
                         test_run_id=run_id,
                         test_case_id=item['id'],
@@ -248,7 +248,12 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
                         error_message=reason,
                         step_results_log={'steps': []},
                     )
-                    error_cnt += 1
+                    existing_tc_ids.add(item['id'])
+
+        # Tính lại số liệu đếm trực tiếp từ TestResult trong CSDL để bảo đảm khớp 100%
+        passed_cnt = TestResult.objects.filter(test_run_id=run_id, status='PASSED').count()
+        failed_cnt = TestResult.objects.filter(test_run_id=run_id, status='FAILED').count()
+        error_cnt = TestResult.objects.filter(test_run_id=run_id, status='ERROR').count()
 
         total_dur = round(time.time() - start_ts, 2)
         step_msg = "Đã hủy bỏ" if was_cancelled else ("Quá thời gian timeout" if timed_out else "Đã hoàn tất")

@@ -1717,8 +1717,11 @@ def api_test_run_status(request, run_id):
 def api_cancel_test_run(request, run_id):
     """
     Endpoint chuẩn FR-5.7: Hủy phiên chạy TestRun theo ID (POST /api/test-runs/<id>/cancel/).
-    Tín hiệu hủy và trạng thái được ghi trực tiếp vào CSDL (không giữ trong bộ nhớ tạm).
-    Nếu phiên đã COMPLETED, FAILED hoặc CANCELLED thì trả về 409 Conflict.
+    - Nếu phiên đang QUEUED (chưa chạy): API hủy ngay -> CANCELLED và tạo TestResult ERROR cho ca chưa chạy.
+    - Nếu phiên đang RUNNING (worker đang chạy dở): API chỉ ghi cancel_requested=True vào CSDL;
+      việc đóng BrowserContext, ghi TestResult ERROR cho ca chưa chạy, đồng bộ error_tests và
+      chuyển sang CANCELLED do worker trong tasks.py thực hiện để tránh đúp TestResult / lệch số liệu.
+    - Nếu phiên đã COMPLETED, FAILED hoặc CANCELLED thì trả về 409 Conflict.
     """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
@@ -1736,43 +1739,67 @@ def api_cancel_test_run(request, run_id):
             }, status=409)
 
         logs = list(test_run.logs_json or [])
-        logs.append({
-            'text': f"> [CANCELLED] Đã lưu tín hiệu dừng worker vào CSDL cho {test_run.run_code} (FR-5.7).",
-            'level': 'failed',
-            'time': timezone.now().strftime('%H:%M:%S'),
-        })
 
+        if test_run.status == 'QUEUED':
+            logs.append({
+                'text': f"> [CANCELLED] Phiên {test_run.run_code} bị hủy khi đang xếp hàng QUEUED (FR-5.7).",
+                'level': 'failed',
+                'time': timezone.now().strftime('%H:%M:%S'),
+            })
+            test_run.cancel_requested = True
+            test_run.status = 'CANCELLED'
+            test_run.running_tests = 0
+            test_run.progress_percent = 100
+            test_run.current_step_text = 'Đã hủy bỏ trước khi thực thi (FR-5.7)'
+            test_run.completed_at = timezone.now()
+            test_run.logs_json = logs
+            test_run.save(update_fields=[
+                'cancel_requested', 'status', 'running_tests', 'progress_percent',
+                'current_step_text', 'completed_at', 'logs_json',
+            ])
+
+            if test_run.project:
+                done_tc_ids = set(test_run.results.values_list('test_case_id', flat=True))
+                all_cases = test_run.project.test_cases.filter(status='ACTIVE')
+                for tc in all_cases:
+                    if tc.id not in done_tc_ids:
+                        TestResult.objects.create(
+                            test_run=test_run,
+                            test_case=tc,
+                            status='ERROR',
+                            duration=0.0,
+                            error_message='Chưa thực thi do phiên chạy bị hủy (FR-5.7).',
+                            step_results_log={'steps': []},
+                        )
+            test_run.error_tests = test_run.results.filter(status='ERROR').count()
+            test_run.save(update_fields=['error_tests'])
+
+            return JsonResponse({
+                'success': True,
+                'status': 'CANCELLED',
+                'cancel_requested': True,
+                'run_code': test_run.run_code,
+                'message': f'Phiên chạy {test_run.run_code} (QUEUED) đã được hủy bỏ ngay theo chuẩn FR-5.7.',
+            })
+
+        # Phiên đang RUNNING: chỉ bật cancel_requested=True để worker hoàn tất an toàn & tránh trùng TestResult
+        if not test_run.cancel_requested:
+            logs.append({
+                'text': f"> [CANCELLING] Đã ghi nhận tín hiệu hủy vào CSDL cho {test_run.run_code}; chờ worker dừng an toàn (FR-5.7).",
+                'level': 'failed',
+                'time': timezone.now().strftime('%H:%M:%S'),
+            })
         test_run.cancel_requested = True
-        test_run.status = 'CANCELLED'
-        test_run.running_tests = 0
-        test_run.current_step_text = 'Đã hủy bỏ bởi người dùng'
-        test_run.completed_at = timezone.now()
+        test_run.current_step_text = 'Đang dừng worker theo yêu cầu hủy (FR-5.7)...'
         test_run.logs_json = logs
-        test_run.save(update_fields=[
-            'cancel_requested', 'status', 'running_tests', 'current_step_text', 'completed_at', 'logs_json'
-        ])
-
-        # Cập nhật các testcase chưa hoàn thành thành ERROR
-        done_tc_ids = set(test_run.results.values_list('test_case_id', flat=True))
-        all_cases = test_run.project.test_cases.filter(status='ACTIVE')
-        for tc in all_cases:
-            if tc.id not in done_tc_ids:
-                TestResult.objects.create(
-                    test_run=test_run,
-                    test_case=tc,
-                    status='ERROR',
-                    duration=0.0,
-                    error_message='Chưa thực thi do phiên chạy bị hủy (FR-5.7).',
-                    step_results_log={'steps': []},
-                )
-                test_run.error_tests += 1
-        test_run.save(update_fields=['error_tests'])
+        test_run.save(update_fields=['cancel_requested', 'current_step_text', 'logs_json'])
 
         return JsonResponse({
             'success': True,
-            'status': 'CANCELLED',
+            'status': test_run.status,
+            'cancel_requested': True,
             'run_code': test_run.run_code,
-            'message': f'Phiên chạy {test_run.run_code} đã được hủy bỏ thành công theo chuẩn FR-5.7.'
+            'message': f'Đã lưu tín hiệu hủy cho {test_run.run_code}. Worker sẽ dừng an toàn và chuyển CANCELLED.',
         })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)

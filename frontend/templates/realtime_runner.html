@@ -510,7 +510,9 @@
       document.getElementById('counterFailed').textContent = d.failed_tests;
       document.getElementById('counterRunning').textContent = d.running_count;
       document.getElementById('counterQueued').textContent = d.queued_count;
-      document.getElementById('runStatusLabel').innerText = d.status;
+      document.getElementById('runStatusLabel').innerText = (d.cancel_requested && d.status === 'RUNNING')
+        ? 'CANCELLING (Đang dừng worker...)'
+        : d.status;
 
       const tbody = document.getElementById('runnerTableBody');
       if (tbody && Array.isArray(d.results) && d.results.length > 0) {
@@ -611,8 +613,13 @@
         alert(data.error || `Không thể hủy phiên (HTTP ${resp.status}).`);
         return;
       }
-      document.getElementById('runStatusLabel').innerText = "CANCELLED";
-      document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2 font-mono">&gt; [CANCELLED] Đã lưu tín hiệu hủy phiên vào CSDL (FR-5.7).</div>';
+      if (data.status === 'CANCELLED') {
+        document.getElementById('runStatusLabel').innerText = "CANCELLED";
+        document.getElementById('terminalOutput').innerHTML += '<div class="text-rose-400 mt-2 font-mono">&gt; [CANCELLED] Phiên QUEUED đã được hủy bỏ ngay (FR-5.7).</div>';
+      } else {
+        document.getElementById('runStatusLabel').innerText = "CANCELLING (Đang dừng worker...)";
+        document.getElementById('terminalOutput').innerHTML += '<div class="text-amber-400 mt-2 font-mono">&gt; [CANCELLING] Đã gửi tín hiệu cancel_requested=True; chờ worker dừng an toàn (FR-5.7).</div>';
+      }
       pollTestRunStatus(currentRunId);
     }).catch(() => { });
   }

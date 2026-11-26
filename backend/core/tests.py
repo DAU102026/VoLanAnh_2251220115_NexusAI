@@ -369,7 +369,9 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(r_scan.status_code, 400)
 
     def test_cancel_completed_run_returns_409_conflict(self):
-        """Hủy phiên chạy đã COMPLETED, FAILED hoặc CANCELLED trả về mã lỗi HTTP 409 Conflict; RUNNING trả 200."""
+        """Hủy phiên đã kết thúc trả 409; QUEUED hủy ngay sang CANCELLED; RUNNING chỉ đặt cancel_requested để worker hoàn tất."""
+        import core.tasks as tasks_mod
+
         c = Client()
         c.force_login(self.qa_eng)
 
@@ -382,16 +384,62 @@ class RBACAndSecurityTests(TestCase):
             self.assertEqual(r_cancel.status_code, 409)
             self.assertIn('Không thể hủy phiên chạy đã kết thúc', r_cancel.json().get('error', ''))
 
-        # Phiên RUNNING hủy thành công trả 200 và chuyển CANCELLED
+        # 1) Phiên còn QUEUED: API hủy ngay sang CANCELLED + ghi TestResult ERROR + cập nhật error_tests
+        queued_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-TEST-QUEUED',
+            status='QUEUED', total_tests=1
+        )
+        r_q = c.post(f'/api/test-runs/{queued_run.id}/cancel/', content_type='application/json')
+        self.assertEqual(r_q.status_code, 200)
+        queued_run.refresh_from_db()
+        self.assertEqual(queued_run.status, 'CANCELLED')
+        self.assertTrue(queued_run.cancel_requested)
+        self.assertEqual(queued_run.error_tests, 1)
+        self.assertEqual(TestResult.objects.filter(test_run=queued_run, status='ERROR').count(), 1)
+
+        # 2) Phiên đang RUNNING: API chỉ đặt cancel_requested=True (không tự tạo TestResult, không chuyển CANCELLED trước worker)
         running_run = TestRun.objects.create(
             project=self.project, run_code='#RUN-TEST-RUNNING',
-            status='RUNNING', total_tests=5, passed_tests=2
+            status='RUNNING', total_tests=2
         )
         r_ok = c.post(f'/api/test-runs/{running_run.id}/cancel/', content_type='application/json')
         self.assertEqual(r_ok.status_code, 200)
         running_run.refresh_from_db()
-        self.assertEqual(running_run.status, 'CANCELLED')
+        self.assertEqual(running_run.status, 'RUNNING')
         self.assertTrue(running_run.cancel_requested)
+        self.assertEqual(TestResult.objects.filter(test_run=running_run).count(), 0)
+        self.assertEqual(running_run.error_tests, 0)
+
+        # 3) Worker hoàn tất: ca đang chạy dở xong -> không bị đúp TestResult, ca còn lại ERROR, error_tests khớp DB
+        tc2 = CoreTestCase.objects.create(project=self.project, name='TC Active 2', status='ACTIVE', is_ai_generated=False)
+        active_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-TEST-WORKER-CANCEL',
+            status='QUEUED', total_tests=2
+        )
+        cases_payload = [
+            {'id': self.tc_active.id, 'tc_code': 'TC-001', 'name': self.tc_active.name, 'steps': []},
+            {'id': tc2.id, 'tc_code': 'TC-002', 'name': tc2.name, 'steps': []},
+        ]
+
+        def fake_execute(url, items, **kwargs):
+            # Giả lập người dùng bấm Cancel qua API trong lúc TC-001 đang chạy dở
+            resp = c.post(f'/api/test-runs/{active_run.id}/cancel/', content_type='application/json')
+            self.assertEqual(resp.status_code, 200)
+            active_run.refresh_from_db()
+            self.assertEqual(active_run.status, 'RUNNING')
+            self.assertEqual(TestResult.objects.filter(test_run=active_run).count(), 0)
+            return [{'id': items[0]['id'], 'status': 'PASSED', 'duration': 0.2, 'step_logs': []}]
+
+        with patch('core.tasks.execute_test_cases', side_effect=fake_execute):
+            tasks_mod.execute_test_run_task(active_run.id, self.project.url, cases_payload, {}, self.project.id, parallel=False)
+
+        active_run.refresh_from_db()
+        self.assertEqual(active_run.status, 'CANCELLED')
+        self.assertEqual(TestResult.objects.filter(test_run=active_run).count(), 2)
+        self.assertEqual(TestResult.objects.filter(test_run=active_run, test_case=self.tc_active).count(), 1)
+        self.assertEqual(TestResult.objects.filter(test_run=active_run, test_case=tc2, status='ERROR').count(), 1)
+        self.assertEqual(active_run.passed_tests, 1)
+        self.assertEqual(active_run.error_tests, 1)
 
     def test_destructive_views_require_post(self):
         """Các endpoint xóa mềm/khôi phục/xóa cứng từ chối GET và yêu cầu POST."""
