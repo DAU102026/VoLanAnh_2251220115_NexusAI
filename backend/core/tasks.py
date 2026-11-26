@@ -3,7 +3,7 @@ import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from django.conf import settings
-from django.db import close_old_connections
+from django.db import connections
 from django.utils import timezone
 from .models import TestRun, TestResult, TestCase, AIGenerationJob, AIEvaluationLog, Project, TestStep
 from .services import (
@@ -29,6 +29,13 @@ _AI_JOB_EXECUTOR = ThreadPoolExecutor(
 )
 _DISPATCH_LOCK = threading.Lock()
 _RECONCILED_ON_BOOT = False
+
+
+def _safe_close_old_connections():
+    """Đóng kết nối cũ ngoài atomic block để tránh ngắt transaction test trên MySQL/TiDB."""
+    for conn in connections.all():
+        if not conn.in_atomic_block:
+            conn.close_if_unusable_or_obsolete()
 
 
 def _append_run_log(run_id, text, level='info'):
@@ -87,7 +94,7 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
     - Giới hạn thời gian (TEST_RUN_TIMEOUT_SECONDS) để tránh treo luồng vô hạn.
     - Tự động điều phối phiên QUEUED tiếp theo cùng dự án theo thứ tự FIFO (FR-5.8).
     """
-    close_old_connections()
+    _safe_close_old_connections()
     test_run = TestRun.objects.filter(id=run_id).first()
     if not test_run:
         return {'error': 'TestRun not found'}
@@ -286,7 +293,7 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
                 submit_test_run(next_queued.id, next_queued.project.url, next_cases, next_creds, project_id)
         except Exception:
             pass
-        close_old_connections()
+        _safe_close_old_connections()
 
     return {'run_id': run_id, 'status': final_status}
 
@@ -298,7 +305,7 @@ def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
     - Ghi nhận chính xác mô hình thực tế đã sinh kết quả (kể cả khi chuyển sang mô hình dự phòng).
     - Giới hạn thời gian tổng thể AI_JOB_TIMEOUT_SECONDS.
     """
-    close_old_connections()
+    _safe_close_old_connections()
     job = AIGenerationJob.objects.filter(id=job_id).first()
     if not job:
         return {'error': 'Job not found'}
@@ -427,7 +434,7 @@ def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
         )
         return {'job_id': job_id, 'status': 'FAILED'}
     finally:
-        close_old_connections()
+        _safe_close_old_connections()
 
 
 def reconcile_interrupted_jobs():
