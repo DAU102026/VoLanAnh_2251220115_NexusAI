@@ -630,7 +630,7 @@ def build_srs_document():
     r_prompt_1.font.color.rgb = RGBColor(15, 23, 42)
 
     r_prompt_rule6 = p_prompt_box.add_run(
-        "6. Quy tắc Cấp độ 2 (DOM Grounding) & Nhận diện bối cảnh trang sau: Mọi target_selector trên trang ban đầu phải khớp tập selector trong scanned_elements_json. Khi gặp bước navigate sang URL khác hoặc bước click/press_key vào nút submit (login-button, submit, btn_action) hoặc assertion kiểm tra chuyển URL sang trang mới, hệ thống chuyển on_scanned_page = False để không ép dò DOM trang đầu cho các bước ở trang sau.\n\n"
+        "6. Quy tắc Cấp độ 2 (DOM Grounding) & Nhận diện bối cảnh trang sau: Mọi target_selector trên trang ban đầu phải khớp tập selector trong scanned_elements_json. Khi gặp bước navigate sang URL khác hoặc bước click/press_key kèm assertion thay đổi URL sang trang mới khác với URL đã quét, hệ thống chuyển on_scanned_page = False để không ép dò DOM trang đầu cho các bước ở trang sau.\n\n"
     )
     r_prompt_rule6.font.name = 'Consolas'
     r_prompt_rule6.font.size = Pt(10)

@@ -11,6 +11,10 @@ from core.services import (
     encrypt_project_credentials,
     decrypt_project_credentials,
     evaluate_generated_testcase,
+    TestStepSchema,
+    _VALID_ASSERTIONS,
+    scrape_and_analyze,
+    _run_case_on_browser,
 )
 from core.rbac import get_user_accessible_projects
 
@@ -990,3 +994,239 @@ class RBACAndSecurityTests(TestCase):
                 from django.db import connection
                 with patch.object(connection, 'close_if_unusable_or_obsolete'):
                     r_mem.close()
+
+    def test_qa_lead_cannot_assign_update_or_remove_owner_role(self):
+        """FR-2.3: QA Lead bị chặn 403 khi gán/đổi/xóa vai trò OWNER; chỉ Project Owner mới được thao tác OWNER."""
+        c_lead = Client()
+        c_lead.force_login(self.qa_lead)
+
+        # QA Lead không thể thêm người mới với vai trò OWNER
+        r_add = c_lead.post(
+            f'/projects/{self.project.id}/members/add/',
+            data=json.dumps({'user_id': self.outsider.id, 'role': 'OWNER'}),
+            content_type='application/json',
+        )
+        self.assertEqual(r_add.status_code, 403)
+        self.assertFalse(ProjectMember.objects.filter(project=self.project, user=self.outsider).exists())
+
+        # QA Lead không thể nâng qa_eng thành OWNER
+        r_prom = c_lead.post(
+            f'/projects/{self.project.id}/members/{self.qa_eng.id}/',
+            data=json.dumps({'role': 'OWNER'}),
+            content_type='application/json',
+        )
+        self.assertEqual(r_prom.status_code, 403)
+        self.assertEqual(ProjectMember.objects.get(project=self.project, user=self.qa_eng).role, 'QA_ENGINEER')
+
+        # QA Lead không thể hạ quyền chủ sở hữu
+        r_owner_edit = c_lead.post(
+            f'/projects/{self.project.id}/members/{self.owner.id}/',
+            data=json.dumps({'role': 'QA_LEAD'}),
+            content_type='application/json',
+        )
+        self.assertEqual(r_owner_edit.status_code, 403)
+
+        # Owner thực thụ nâng qa_eng lên đồng sở hữu OWNER thành công
+        c_owner = Client()
+        c_owner.force_login(self.owner)
+        r_ok = c_owner.post(
+            f'/projects/{self.project.id}/members/{self.qa_eng.id}/',
+            data=json.dumps({'role': 'OWNER'}),
+            content_type='application/json',
+        )
+        self.assertEqual(r_ok.status_code, 200)
+        self.assertEqual(ProjectMember.objects.get(project=self.project, user=self.qa_eng).role, 'OWNER')
+
+        # QA Lead không thể gỡ thành viên đang giữ vai trò OWNER
+        r_rm = c_lead.post(
+            f'/projects/{self.project.id}/members/{self.qa_eng.id}/remove/',
+            data='{}',
+            content_type='application/json',
+        )
+        self.assertEqual(r_rm.status_code, 403)
+        self.assertTrue(ProjectMember.objects.filter(project=self.project, user=self.qa_eng).exists())
+
+    def test_project_detail_hides_system_user_list_and_emails_from_non_managers(self):
+        """RBAC: project_detail_view không gửi User.objects.all() hay email toàn hệ thống cho thành viên thường."""
+        c_eng = Client()
+        c_eng.force_login(self.qa_eng)
+        resp_eng = c_eng.get(f'/projects/{self.project.id}/')
+        self.assertEqual(resp_eng.status_code, 200)
+        self.assertNotIn('members', resp_eng.context)
+        self.assertEqual(resp_eng.context['available_users'], [])
+        self.assertFalse(resp_eng.context['can_manage_members'])
+        self.assertNotIn(self.outsider.email.encode(), resp_eng.content)
+
+        c_lead = Client()
+        c_lead.force_login(self.qa_lead)
+        resp_lead = c_lead.get(f'/projects/{self.project.id}/')
+        self.assertEqual(resp_lead.status_code, 200)
+        self.assertTrue(resp_lead.context['can_manage_members'])
+        self.assertFalse(resp_lead.context['is_project_owner'])
+        self.assertNotIn(self.outsider.email.encode(), resp_lead.content)
+
+
+class AISchemaAndExecutionPolicyTests(TestCase):
+    """Kiểm thử Pydantic 8+8 Literal, số lần retry AI, Cấp 2 tổng quát và timeout 45s NFR-4."""
+
+    def test_pydantic_schema_and_valid_assertions_strict_8_plus_8(self):
+        from pydantic import ValidationError
+
+        self.assertEqual(len(_VALID_ASSERTIONS), 8)
+        self.assertNotIn('assert_element_visible', _VALID_ASSERTIONS)
+
+        # Hợp lệ với 8 action + 8 assertion và chuỗi rỗng
+        step_ok = TestStepSchema(
+            step_order=1,
+            action_type='click',
+            target_selector='#submit-btn',
+            assertion_type='assert_visible',
+        )
+        self.assertEqual(step_ok.action_type, 'click')
+        self.assertEqual(step_ok.assertion_type, 'assert_visible')
+
+        step_none_assert = TestStepSchema(
+            step_order=2,
+            action_type='scroll',
+            assertion_type=None,
+        )
+        self.assertEqual(step_none_assert.assertion_type, '')
+
+        # Phải từ chối assertion ngoài 8 chuẩn SRS hoặc action không hợp lệ
+        with self.assertRaises(ValidationError):
+            TestStepSchema(step_order=3, action_type='click', assertion_type='assert_element_visible')
+        with self.assertRaises(ValidationError):
+            TestStepSchema(step_order=4, action_type='double_click', assertion_type='')
+
+    @override_settings(
+        GEMINI_API_KEY='fake-test-key',
+        GEMINI_MODEL='gemini-3.5-flash-lite',
+        GEMINI_FALLBACK_MODELS=['gemini-3.5-flash-lite'],
+        SSRF_ALLOWED_HOSTS=['portal.acme.example'],
+    )
+    def test_scrape_and_analyze_retries_twice_on_invalid_output(self):
+        """Mỗi model được thử 1 lần chính + tối đa 2 lần retry (tổng 3 lần gọi generate_content)."""
+        from unittest.mock import MagicMock
+
+        fake_dom = [{'selector': '#email', 'tag': 'input', 'type': 'text'}]
+        fake_page = MagicMock()
+        fake_page.url = 'http://portal.acme.example/login'
+        fake_page.evaluate.return_value = fake_dom
+        fake_browser = MagicMock()
+        fake_browser.new_context.return_value.new_page.return_value = fake_page
+        fake_pw_cm = MagicMock()
+        fake_pw_cm.__enter__.return_value.chromium.launch.return_value = fake_browser
+
+        valid_payload = json.dumps([{
+            'name': 'TC-001: Đăng nhập chuẩn',
+            'severity': 'CRITICAL',
+            'priority': 'P1',
+            'description': 'Luồng đăng nhập',
+            'steps': [{
+                'step_order': 1,
+                'action_type': 'fill',
+                'target_selector': '#email',
+                'input_value': '{{username}}',
+                'assertion_type': 'assert_visible',
+                'expected_value': '',
+            }],
+        }])
+
+        r_bad1 = MagicMock(text='not-json')
+        r_bad2 = MagicMock(text='{"wrong": true}')
+        r_ok = MagicMock(text=valid_payload)
+        fake_model = MagicMock()
+        fake_model.generate_content.side_effect = [r_bad1, r_bad2, r_ok]
+
+        with patch('core.services.validate_url_security', return_value=True), \
+             patch('core.services.sync_playwright', return_value=fake_pw_cm), \
+             patch('core.services.genai.configure'), \
+             patch('core.services.genai.GenerativeModel', return_value=fake_model), \
+             patch('core.services.time.sleep'):
+            cases, elements, usage = scrape_and_analyze('http://portal.acme.example/login')
+
+        self.assertEqual(fake_model.generate_content.call_count, 3)
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(len(elements), 1)
+        self.assertEqual(usage['model'], 'gemini-3.5-flash-lite')
+
+    def test_level2_detects_next_page_from_generic_url_change_not_saucedemo(self):
+        """Cấp 2 nhận diện chuyển trang tổng quát qua assertion thay đổi URL sau bước click."""
+        scanned = [
+            {'selector': '#user-email', 'tag': 'input', 'id': 'user-email'},
+            {'selector': '#continue-btn', 'tag': 'button', 'id': 'continue-btn'},
+        ]
+        # Domain bất kỳ, KHÔNG dùng tên SauceDemo nào
+        steps_nav = [
+            {'step_order': 1, 'action_type': 'fill', 'target_selector': '#user-email', 'input_value': '{{username}}'},
+            {
+                'step_order': 2,
+                'action_type': 'click',
+                'target_selector': '#continue-btn',
+                'assertion_type': 'assert_url_contains',
+                'expected_value': '/workspace',
+            },
+            # Selector của trang đích /workspace không có trong DOM trang đầu
+            {'step_order': 3, 'action_type': 'click', 'target_selector': '.workspace-menu'},
+        ]
+        ev_pass = evaluate_generated_testcase(
+            {'name': 'TC-GENERIC-01', 'severity': 'CRITICAL'},
+            steps_nav,
+            scanned_elements=scanned,
+            url='https://portal.acme.example/signin',
+        )
+        self.assertTrue(ev_pass['dom_grounded'])
+        self.assertGreaterEqual(ev_pass['validation_details']['next_page_steps'], 1)
+
+        # Nếu assertion URL vẫn khớp URL cũ -> chưa chuyển trang -> selector trang sau phải trượt Cấp 2
+        steps_same_page = [
+            {'step_order': 1, 'action_type': 'fill', 'target_selector': '#user-email', 'input_value': '{{username}}'},
+            {
+                'step_order': 2,
+                'action_type': 'click',
+                'target_selector': '#continue-btn',
+                'assertion_type': 'assert_url_contains',
+                'expected_value': '/signin',
+            },
+            {'step_order': 3, 'action_type': 'click', 'target_selector': '.workspace-menu'},
+        ]
+        ev_fail = evaluate_generated_testcase(
+            {'name': 'TC-GENERIC-02', 'severity': 'CRITICAL'},
+            steps_same_page,
+            scanned_elements=scanned,
+            url='https://portal.acme.example/signin',
+        )
+        self.assertFalse(ev_fail['dom_grounded'])
+        self.assertIn('.workspace-menu', ev_fail['validation_details']['failed_selectors'])
+
+    @override_settings(TEST_CASE_TIMEOUT_SECONDS=1)
+    def test_run_case_on_browser_enforces_case_timeout_nfr4(self):
+        """NFR-4: Mỗi kịch bản kiểm thử tự dừng với trạng thái ERROR khi vượt TEST_CASE_TIMEOUT_SECONDS."""
+        from unittest.mock import MagicMock
+
+        fake_page = MagicMock()
+        fake_context = MagicMock()
+        fake_context.new_page.return_value = fake_page
+        fake_browser = MagicMock()
+        fake_browser.new_context.return_value = fake_context
+
+        tc_payload = {
+            'id': 99,
+            'name': 'TC-TIMEOUT-01',
+            'steps': [
+                {'step_order': 1, 'action_type': 'click', 'target_selector': '#btn', 'description': 'Nhấn nút'},
+            ],
+        }
+        ticks = iter([1000.0, 1005.0, 1005.1, 1005.2, 1005.3])
+        with patch('core.services.time.time', side_effect=lambda: next(ticks, 1006.0)):
+            res = _run_case_on_browser(
+                fake_browser,
+                'https://portal.acme.example/',
+                tc_payload,
+                creds={},
+            )
+
+        self.assertEqual(res['status'], 'ERROR')
+        self.assertIn('NFR-4', res['error'])
+        self.assertIn('1s', res['error'])
+        fake_page.click.assert_not_called()

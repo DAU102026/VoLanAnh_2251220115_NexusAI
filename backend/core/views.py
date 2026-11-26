@@ -329,7 +329,12 @@ def project_detail_view(request, project_id):
     runs = project.runs.all().order_by('-created_at')
     project_members = list(project.members.select_related('user').order_by('id'))
     member_user_ids = {pm.user_id for pm in project_members}
-    available_users = list(User.objects.exclude(id__in=member_user_ids).order_by('id'))
+    can_manage_members = has_project_permission(request.user, project, PROJECT_MANAGE_ROLES)
+    is_project_owner = has_project_permission(request.user, project, {'OWNER'})
+    available_users = (
+        list(User.objects.exclude(id__in=member_user_ids).only('id', 'username', 'first_name', 'last_name').order_by('id'))
+        if can_manage_members else []
+    )
     total_cases = test_cases.count()
     latest_run = runs.first()
     pass_rate = round((latest_run.passed_tests / latest_run.total_tests) * 100, 1) if (latest_run and latest_run.total_tests > 0) else 0.0
@@ -341,9 +346,10 @@ def project_detail_view(request, project_id):
         'project': project,
         'test_cases': test_cases,
         'executions': runs,
-        'members': User.objects.all(),
         'project_members': project_members,
         'available_users': available_users,
+        'can_manage_members': can_manage_members,
+        'is_project_owner': is_project_owner,
         'total_cases': total_cases,
         'pass_rate': pass_rate,
         'cred_username': cred_username,
@@ -353,7 +359,7 @@ def project_detail_view(request, project_id):
 
 @require_api_auth
 def add_project_member_view(request, project_id):
-    """Thêm thành viên vào dự án và gán vai trò tầng 2 (FR-2.4)."""
+    """Thêm thành viên vào dự án và gán vai trò tầng 2 (FR-2.3, FR-2.4)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     project = get_object_or_404(Project, id=project_id, is_deleted=False)
@@ -368,11 +374,19 @@ def add_project_member_view(request, project_id):
     if role not in valid_roles:
         return JsonResponse({'error': 'Vai trò dự án không hợp lệ.'}, status=400)
 
+    is_owner = has_project_permission(request.user, project, {'OWNER'})
+    if role == 'OWNER' and not is_owner:
+        return _deny_403(request, 'Chỉ Project Owner mới được gán vai trò OWNER (FR-2.3).')
+
     target_user = User.objects.filter(id=user_id).first() if user_id else (
         User.objects.filter(email__iexact=identifier).first() or User.objects.filter(username__iexact=identifier).first()
     )
     if not target_user:
         return JsonResponse({'error': 'Không tìm thấy người dùng.'}, status=404)
+
+    existing_pm = ProjectMember.objects.filter(project=project, user=target_user).first()
+    if (project.owner_id == target_user.id or (existing_pm and existing_pm.role == 'OWNER')) and not is_owner:
+        return _deny_403(request, 'Chỉ Project Owner mới được thay đổi quyền của chủ sở hữu dự án (FR-2.3).')
 
     pm, created = ProjectMember.objects.update_or_create(
         project=project, user=target_user, defaults={'role': role}
@@ -392,7 +406,7 @@ def add_project_member_view(request, project_id):
 
 @require_api_auth
 def update_project_member_role_view(request, project_id, user_id):
-    """Cập nhật vai trò thành viên trong dự án (FR-2.4)."""
+    """Cập nhật vai trò thành viên trong dự án (FR-2.3, FR-2.4)."""
     if request.method not in ('POST', 'PUT'):
         return JsonResponse({'error': 'POST/PUT required'}, status=405)
     project = get_object_or_404(Project, id=project_id, is_deleted=False)
@@ -407,6 +421,13 @@ def update_project_member_role_view(request, project_id, user_id):
     pm = ProjectMember.objects.filter(project=project, user_id=user_id).first()
     if not pm:
         return JsonResponse({'error': 'Thành viên không thuộc dự án này.'}, status=404)
+
+    is_owner = has_project_permission(request.user, project, {'OWNER'})
+    if (role == 'OWNER' or pm.role == 'OWNER' or project.owner_id == pm.user_id) and not is_owner:
+        return _deny_403(request, 'Chỉ Project Owner mới được gán hoặc chỉnh sửa vai trò OWNER (FR-2.3).')
+    if project.owner_id == pm.user_id and role != 'OWNER':
+        return JsonResponse({'error': 'Không thể hạ quyền chủ sở hữu gốc của dự án.'}, status=400)
+
     pm.role = role
     pm.save(update_fields=['role'])
     if _is_json_req(request):
@@ -416,7 +437,7 @@ def update_project_member_role_view(request, project_id, user_id):
 
 @require_api_auth
 def remove_project_member_view(request, project_id, user_id):
-    """Gỡ thành viên khỏi dự án (FR-2.4)."""
+    """Gỡ thành viên khỏi dự án (FR-2.3, FR-2.4)."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     project = get_object_or_404(Project, id=project_id, is_deleted=False)
@@ -424,6 +445,9 @@ def remove_project_member_view(request, project_id, user_id):
         return _deny_403(request, 'Chỉ Project Owner hoặc QA Lead mới được xóa thành viên.')
     if project.owner_id == user_id:
         return JsonResponse({'error': 'Không thể gỡ chủ sở hữu gốc của dự án.'}, status=400)
+    target_pm = ProjectMember.objects.filter(project=project, user_id=user_id).first()
+    if target_pm and target_pm.role == 'OWNER' and not has_project_permission(request.user, project, {'OWNER'}):
+        return _deny_403(request, 'Chỉ Project Owner mới được gỡ thành viên có vai trò OWNER (FR-2.3).')
 
     deleted_cnt, _ = ProjectMember.objects.filter(project=project, user_id=user_id).delete()
     if deleted_cnt == 0:

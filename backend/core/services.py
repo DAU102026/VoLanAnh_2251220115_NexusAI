@@ -9,8 +9,8 @@ import base64
 import hashlib
 from pathlib import Path
 from urllib.parse import urlparse, urljoin
-from typing import List, Optional
-from pydantic import BaseModel, Field
+from typing import List, Optional, Literal
+from pydantic import BaseModel, Field, field_validator
 
 from playwright.sync_api import sync_playwright
 import google.generativeai as genai
@@ -166,15 +166,31 @@ def validate_url_security(url, allowed_whitelist=None):
 # ==============================================================================
 # 3. SCHEMAS PYDANTIC XÁC THỰC DỮ LIỆU ĐẦU RA TỪ GEMINI AI (NFR-9)
 # ==============================================================================
+ActionTypeLiteral = Literal[
+    'navigate', 'click', 'fill', 'hover',
+    'select_option', 'press_key', 'wait_for_selector', 'scroll'
+]
+AssertionTypeLiteral = Literal[
+    'assert_visible', 'assert_not_visible', 'assert_text_equals', 'assert_text_contains',
+    'assert_url_contains', 'assert_url_equals', 'assert_value_equals', 'assert_element_count',
+    ''
+]
+
+
 class TestStepSchema(BaseModel):
     step_order: int
-    action_type: str
+    action_type: ActionTypeLiteral
     target_selector: Optional[str] = ""
     input_value: Optional[str] = ""
-    assertion_type: Optional[str] = ""
+    assertion_type: Optional[AssertionTypeLiteral] = ""
     expected_value: Optional[str] = ""
     expected_error_message: Optional[str] = ""
     description: Optional[str] = ""
+
+    @field_validator('assertion_type', mode='before')
+    @classmethod
+    def _normalize_nullable_assertion(cls, v):
+        return '' if v is None else v
 
 
 class TestCaseSchema(BaseModel):
@@ -418,7 +434,7 @@ CHỈ TRẢ VỀ DUY NHẤT CHUỖI JSON ARRAY HỢP LỆ, KHÔNG BỌC TRONG MA
         tried_models.append(candidate_model)
         model = genai.GenerativeModel(candidate_model)
 
-        for attempt in range(2):
+        for attempt in range(3):
             _check_abort()
             try:
                 current_prompt = prompt
@@ -480,8 +496,24 @@ _VALID_ACTIONS = {'navigate', 'fill', 'click', 'hover', 'select_option', 'press_
 _VALID_ASSERTIONS = {
     'assert_visible', 'assert_not_visible', 'assert_text_equals', 'assert_text_contains',
     'assert_url_contains', 'assert_url_equals', 'assert_value_equals', 'assert_element_count',
-    'assert_element_visible',
 }
+
+
+def _url_assertion_implies_navigation(base_url, assertion, expected_value):
+    """Kiểm tra assertion URL có hàm ý điều hướng sang URL mới khác trang đã quét hay không."""
+    if assertion not in ('assert_url_contains', 'assert_url_equals') or not expected_value:
+        return False
+    exp = str(expected_value).strip()
+    if not exp:
+        return False
+    if not base_url:
+        return True
+    if assertion == 'assert_url_equals':
+        abs_exp = urljoin(base_url, exp)
+        p_exp, p_base = urlparse(abs_exp), urlparse(base_url)
+        return (p_exp.netloc.lower() != p_base.netloc.lower()) or (p_exp.path.rstrip('/') != p_base.path.rstrip('/'))
+    # assert_url_contains: chuyển trang khi chuỗi kỳ vọng chưa tồn tại trong URL trang đã quét
+    return exp.lower() not in base_url.lower()
 
 
 def _normalize_selector_token(sel):
@@ -574,11 +606,12 @@ def evaluate_generated_testcase(tc_data, steps_data, scanned_elements=None, url=
     failed_selectors = []
     next_page_steps = 0
 
+    prev_action = ''
     for s in steps:
         action = (s.get('action_type') or s.get('action') or 'click').strip()
         target = (s.get('target_selector') or s.get('selector') or '').strip()
-        desc_lower = (s.get('description') or '').lower()
         assertion = (s.get('assertion_type') or '').strip()
+        expected_val = s.get('expected_value')
 
         # Nhận diện chính xác bước điều hướng sang URL khác:
         if action == 'navigate':
@@ -589,10 +622,20 @@ def evaluate_generated_testcase(tc_data, steps_data, scanned_elements=None, url=
                 if (p_target.netloc and p_target.netloc != p_root.netloc) or \
                    (p_target.path.rstrip('/') != p_root.path.rstrip('/')):
                     on_scanned_page = False
+            prev_action = action
             continue
+
+        # Nếu bước trước vừa click/press_key và bước hiện tại kiểm chứng URL đã chuyển sang trang mới -> tính là trang sau
+        url_changed_after_click = (
+            (action in ('click', 'press_key') or prev_action in ('click', 'press_key'))
+            and _url_assertion_implies_navigation(url, assertion, expected_val)
+        )
+        if prev_action in ('click', 'press_key') and _url_assertion_implies_navigation(url, assertion, expected_val) and action not in ('click', 'press_key'):
+            on_scanned_page = False
 
         if not on_scanned_page:
             next_page_steps += 1
+            prev_action = action
             continue
 
         if target:
@@ -609,20 +652,10 @@ def evaluate_generated_testcase(tc_data, steps_data, scanned_elements=None, url=
             else:
                 failed_selectors.append(target)
 
-        # Chuyển bối cảnh sang trang sau khi có thao tác submit/click điều hướng:
-        # - Click vào nút login / submit
-        # - Assertion xác nhận URL đã chuyển sang trang mới
-        is_url_nav = (
-            assertion in ('assert_url_contains', 'assert_url_equals')
-            and s.get('expected_value')
-            and any(k in str(s.get('expected_value')).lower() for k in ('inventory', 'cart', 'checkout', 'dashboard', 'home'))
-        )
-        is_submit_click = (
-            action in ('click', 'press_key')
-            and any(k in target.lower() for k in ('login-button', 'submit', 'btn_action', 'login_button'))
-        )
-        if is_submit_click or is_url_nav:
+        # Dựa vào thay đổi URL sau bước click / press_key (không phụ thuộc từ khóa riêng của SauceDemo)
+        if url_changed_after_click:
             on_scanned_page = False
+        prev_action = action
 
     checked_total = len(checked_selectors)
     # Quy tắc: Nếu không có phần tử quét hoặc có bất kỳ selector nào thất bại -> dom_grounded = False
@@ -706,6 +739,8 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
     tc_name = tc.get('name', 'Kịch bản kiểm thử')
     steps = tc.get('steps', [])
     start_time = time.time()
+    case_timeout_seconds = int(getattr(settings, 'TEST_CASE_TIMEOUT_SECONDS', 45))
+    case_deadline_ts = start_time + case_timeout_seconds
 
     context = browser.new_context(viewport={'width': 1280, 'height': 800})
     page = context.new_page()
@@ -726,6 +761,10 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
                 if (cancel_event and cancel_event.is_set()) or (is_cancelled and is_cancelled()):
                     tc_status = 'ERROR'
                     error_message = 'Phiên chạy đã bị hủy bỏ theo yêu cầu của người dùng (FR-5.7).'
+                    break
+                if time.time() > case_deadline_ts:
+                    tc_status = 'ERROR'
+                    error_message = f'Vượt quá thời gian tối đa {case_timeout_seconds}s cho 1 kịch bản (NFR-4).'
                     break
                 if deadline_ts and time.time() > deadline_ts:
                     tc_status = 'ERROR'
@@ -808,7 +847,7 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
                             actual_val = page.input_value(target)
                             if actual_val != expected:
                                 raise AssertionError(f"Giá trị ô nhập không khớp: kỳ vọng '{expected}', thực tế '{actual_val}'")
-                        elif assertion in ('assert_visible', 'assert_element_visible'):
+                        elif assertion == 'assert_visible':
                             check_sel = 'body' if (action == 'navigate' or not target or str(target).startswith('http')) else target
                             if not page.is_visible(check_sel):
                                 raise AssertionError(f"Phần tử {check_sel} không hiển thị trên giao diện")
