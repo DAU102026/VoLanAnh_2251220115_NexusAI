@@ -80,14 +80,56 @@ WSGI_APPLICATION = 'nexus_ai.wsgi.application'
 
 
 # Database
-# Yêu cầu CSDL bền vững (MySQL 8.0 hoặc PostgreSQL qua DATABASE_URL).
+# Yêu cầu CSDL bền vững (MySQL 8.0 / Aiven Cloud / TiDB Cloud Starter hoặc PostgreSQL qua DATABASE_URL).
 # KHÔNG tự động chuyển sang SQLite khi MySQL/PostgreSQL lỗi kết nối.
+
+def _resolve_ca_bundle(explicit_ca=''):
+    """Tìm đường dẫn CA bundle hợp lệ (tường minh -> Linux/macOS -> certifi) cho TLS cloud MySQL/TiDB."""
+    ca = (explicit_ca or os.getenv('DB_SSL_CA', '')).strip()
+    if ca:
+        return ca
+    for candidate in (
+        '/etc/ssl/certs/ca-certificates.crt',
+        '/etc/pki/tls/certs/ca-bundle.crt',
+        '/etc/ssl/cert.pem',
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    try:
+        import certifi
+        return certifi.where()
+    except ImportError:
+        return ''
+
+
+def _build_mysql_options(host, ssl_mode='', ssl_ca=''):
+    """Tạo OPTIONS chuẩn MySQL 8.0 / Aiven / TiDB Cloud Starter (TLS + CA bundle)."""
+    opts = {'charset': 'utf8mb4'}
+    clean_host = (host or '').strip().lower()
+    is_tidb = 'tidbcloud.com' in clean_host
+    mode = (ssl_mode or os.getenv('DB_SSL_MODE', '')).strip().upper()
+    if mode == 'DISABLED':
+        return opts
+    if mode:
+        opts['ssl_mode'] = mode
+    elif is_tidb:
+        opts['ssl_mode'] = 'VERIFY_IDENTITY'
+    elif clean_host not in ('localhost', '127.0.0.1', 'db', '') and os.getenv('DB_SSL', 'true').lower() in ('true', '1', 'yes'):
+        opts['ssl_mode'] = 'REQUIRED'
+
+    explicit_ca = (ssl_ca or os.getenv('DB_SSL_CA', '')).strip()
+    if explicit_ca or is_tidb or opts.get('ssl_mode') in ('VERIFY_CA', 'VERIFY_IDENTITY'):
+        resolved_ca = _resolve_ca_bundle(explicit_ca)
+        if resolved_ca:
+            opts['ssl'] = {'ca': resolved_ca}
+    return opts
+
 
 _database_url = os.getenv('DATABASE_URL', '').strip()
 if _database_url:
     _parsed_db = urlparse(_database_url)
     _scheme = (_parsed_db.scheme or '').lower()
-    _db_name = _parsed_db.path.lstrip('/')
+    _db_name = _parsed_db.path.lstrip('/') or ('test' if 'tidbcloud.com' in (_parsed_db.hostname or '').lower() else 'nexus_ai')
     _db_user = unquote(_parsed_db.username or '')
     _db_pass = unquote(_parsed_db.password or '')
     _db_host = _parsed_db.hostname or 'localhost'
@@ -109,14 +151,11 @@ if _database_url:
                 'OPTIONS': _pg_options,
             }
         }
-    elif _scheme in ('mysql', 'mysql2'):
+    elif _scheme in ('mysql', 'mysql2', 'tidb'):
         _qs = parse_qs(_parsed_db.query or '')
-        _mysql_options = {'charset': 'utf8mb4'}
-        _ssl_mode = (_qs.get('ssl-mode') or _qs.get('ssl_mode') or [os.getenv('DB_SSL_MODE', '')])[0].strip().upper()
-        if _ssl_mode and _ssl_mode != 'DISABLED':
-            _mysql_options['ssl_mode'] = _ssl_mode
-        elif _db_host not in ('localhost', '127.0.0.1', 'db') and os.getenv('DB_SSL', 'true').lower() in ('true', '1', 'yes'):
-            _mysql_options['ssl_mode'] = 'REQUIRED'
+        _ssl_mode = (_qs.get('ssl-mode') or _qs.get('ssl_mode') or [''])[0]
+        _ssl_ca = (_qs.get('ssl-ca') or _qs.get('ssl_ca') or _qs.get('ca') or [''])[0]
+        _default_port = '4000' if (_scheme == 'tidb' or 'tidbcloud.com' in _db_host.lower()) else '3306'
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.mysql',
@@ -124,9 +163,9 @@ if _database_url:
                 'USER': _db_user,
                 'PASSWORD': _db_pass,
                 'HOST': _db_host,
-                'PORT': _db_port or '3306',
+                'PORT': _db_port or _default_port,
                 'CONN_MAX_AGE': 600,
-                'OPTIONS': _mysql_options,
+                'OPTIONS': _build_mysql_options(_db_host, ssl_mode=_ssl_mode, ssl_ca=_ssl_ca),
             }
         }
     else:
@@ -154,14 +193,9 @@ else:
             }
         }
     else:
-        # Mặc định dùng MySQL 8.0 - báo lỗi trực tiếp nếu MySQL không khả dụng
+        # Mặc định dùng MySQL 8.0 / TiDB Cloud Starter - báo lỗi trực tiếp nếu CSDL không khả dụng
         _host = os.getenv('DB_HOST', '127.0.0.1')
-        _mysql_opts = {'charset': 'utf8mb4'}
-        _ssl_mode = os.getenv('DB_SSL_MODE', '').strip().upper()
-        if _ssl_mode and _ssl_mode != 'DISABLED':
-            _mysql_opts['ssl_mode'] = _ssl_mode
-        elif _host not in ('localhost', '127.0.0.1', 'db') and os.getenv('DB_SSL', 'true').lower() in ('true', '1', 'yes'):
-            _mysql_opts['ssl_mode'] = 'REQUIRED'
+        _default_port = '4000' if 'tidbcloud.com' in _host.lower() else '3306'
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.mysql',
@@ -169,8 +203,8 @@ else:
                 'USER': os.getenv('DB_USER', 'root'),
                 'PASSWORD': os.getenv('DB_PASSWORD', ''),
                 'HOST': _host,
-                'PORT': os.getenv('DB_PORT', '3306'),
-                'OPTIONS': _mysql_opts,
+                'PORT': os.getenv('DB_PORT', _default_port),
+                'OPTIONS': _build_mysql_options(_host),
             }
         }
 

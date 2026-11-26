@@ -488,7 +488,7 @@ def build_srs_document():
     p.add_run("• Trí tuệ Nhân tạo (Mô hình chính + Chuỗi dự phòng theo thứ tự): ")
     p.add_run("Google Gemini 3.5 Flash-Lite (mô hình chính: gemini-3.5-flash-lite), tự động chuyển theo thứ tự dự phòng khi gặp lỗi (404/429/503/504/Timeout): [1] gemini-3.5-flash-lite -> [2] gemini-2.5-flash-lite -> [3] gemini-2.5-flash -> [4] gemini-2.0-flash, đồng thời lưu chính xác tên mô hình thực tế đã sinh kết quả vào AIGenerationJob.model_name (ước tính 2.100–2.700 tokens/request; Free Tier 15 RPM và 1.500 RPD; giữ tốc độ an toàn với delay khi retry và xác thực đầu ra bằng Pydantic Schema).\n").bold = True
     p.add_run("• Hệ quản trị CSDL bền vững: ")
-    p.add_run("MySQL 8.0 RDBMS cho cả môi trường Local/Docker và Cloud (Aiven Cloud MySQL 8.0 qua biến DATABASE_URL với SSL trên Render Cloud, bảo đảm toàn vẹn ACID và không mất dữ liệu khi máy chủ khởi động lại; loại bỏ hoàn toàn cơ chế tự động chuyển sang SQLite khi MySQL lỗi và không dùng SQLite Ephemeral trên Render).\n").bold = True
+    p.add_run("MySQL 8.0 RDBMS cho cả môi trường Local/Docker và Cloud (TiDB Cloud Starter — tương thích MySQL 8.0 qua biến DATABASE_URL với TLS trên Render Cloud, bảo đảm toàn vẹn ACID và không mất dữ liệu khi máy chủ khởi động lại; loại bỏ hoàn toàn cơ chế tự động chuyển sang SQLite khi MySQL lỗi và không dùng SQLite Ephemeral trên Render).\n").bold = True
     p.add_run("• Giao diện người dùng: Django Templates, HTML5, Vanilla JavaScript, Tailwind CSS, Chart.js (Dark Glassmorphism hiện đại).")
 
     # Section 3: Yêu cầu chức năng chi tiết
@@ -790,7 +790,7 @@ def build_srs_document():
         ["**NFR-7**", "**Thời gian AI sinh kịch bản**", "**Luồng chuẩn (1 lượt gọi Gemini 3.5 Flash-Lite thành công, không retry): thời gian trích xuất DOM, gọi API và lưu CSDL đạt trung bình 12–18 giây, tối đa <= 25 giây. Trường hợp lỗi JSON Schema kích hoạt tự sửa Retry tối đa 2 lần hoặc tự động chuyển sang mô hình dự phòng theo thứ tự (gemini-3.5-flash-lite -> gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash, timeout 35s/lần gọi); tổng timeout tối đa của AI Job <= 180 giây.**"],
         ["NFR-8", "Phòng chống SSRF & Whitelist", "Chặn các request trỏ tới IP loopback (127.0.0.1, ::1), IP private subnet RFC 1918 (10.x, 172.16-31.x, 192.168.x) và cloud metadata (169.254.169.254). **Cấu hình SSRF Whitelist tập trung tại settings.py / .env, chỉ khai báo hostname nội bộ nghiệp vụ (web-demo-app.internal), TUYỆT ĐỐI KHÔNG chứa localhost/127.0.0.1; kiểm tra an toàn trước khi lưu dự án, trước mỗi lần chạy, trước mỗi bước navigate và sau chuyển hướng (page.route + page.url).**"],
         ["NFR-9", "Kiểm soát Schema AI nghiêm ngặt", "Dữ liệu từ Gemini API phải vượt qua bộ kiểm tra Pydantic JSON Schema Validator; cơ chế Retry tối đa 2 lần kèm feedback lỗi trước khi chuyển mô hình dự phòng hoặc ghi thất bại vào CSDL."],
-        ["**NFR-10**", "**CSDL Bền vững (Không Ephemeral SQLite)**", "**Sử dụng MySQL 8.0 bền vững cho cả Local/Docker và Render Cloud (kết nối Aiven Cloud MySQL 8.0 qua DATABASE_URL với SSL), bảo đảm toàn vẹn tham chiếu khóa ngoại ACID và không mất dữ liệu khi máy chủ khởi động lại; ĐÃ LOẠI BỎ hoàn toàn cơ chế tự động chuyển sang SQLite khi MySQL lỗi và không dùng SQLite Ephemeral trên Render.**"]
+        ["**NFR-10**", "**CSDL Bền vững (Không Ephemeral SQLite)**", "**Sử dụng MySQL 8.0 bền vững cho cả Local/Docker và Render Cloud (kết nối TiDB Cloud Starter tương thích MySQL 8.0 qua DATABASE_URL với TLS VERIFY_IDENTITY), bảo đảm toàn vẹn tham chiếu khóa ngoại ACID và không mất dữ liệu khi máy chủ khởi động lại; ĐÃ LOẠI BỎ hoàn toàn cơ chế tự động chuyển sang SQLite khi MySQL lỗi và không dùng SQLite Ephemeral trên Render.**"]
     ]
     create_styled_table(doc, nfr_headers, nfr_data, [Inches(1.1), Inches(1.8), Inches(3.8)])
 
@@ -867,7 +867,7 @@ def build_srs_document():
     p.add_run("\n• Cấu trúc 2 Dịch vụ chính (Tối giản, chỉ dùng Web ThreadPoolExecutor + CSDL bền vững):\n")
     p.add_run("  1. Web + ThreadPoolExecutor Service (`nexusai_web`): Chạy máy chủ Django 5.1 qua Gunicorn (`--workers 1 --threads 8 --timeout 120`), tích hợp sẵn Playwright Headless Chromium và ThreadPoolExecutor thực thi nền.\n")
     p.add_run("  2. Database Service Bền vững (`nexusai_db`): ")
-    p.add_run("Chạy MySQL 8.0 (Local/Docker) hoặc Aiven Cloud MySQL 8.0 qua `DATABASE_URL` với SSL trên Render Cloud (tuyệt đối không dùng SQLite Ephemeral trên Render và không tự chuyển sang SQLite khi MySQL lỗi).\n").bold = True
+    p.add_run("Chạy MySQL 8.0 (Local/Docker) hoặc TiDB Cloud Starter (MySQL 8.0 compatible) qua `DATABASE_URL` với TLS trên Render Cloud (tuyệt đối không dùng SQLite Ephemeral trên Render và không tự chuyển sang SQLite khi MySQL lỗi).\n").bold = True
     p.add_run("• Lưu ý quan trọng khi cài đặt Playwright Chromium trên máy chủ Linux/Docker: ").bold = True
     p.add_run("Cần bổ sung các thư viện hệ thống cần thiết cho trình duyệt headless bằng lệnh bắt buộc trong Dockerfile: ")
     p.add_run("playwright install --with-deps chromium").bold = True

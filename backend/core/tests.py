@@ -801,3 +801,15 @@ class RBACAndSecurityTests(TestCase):
         self.assertNotIn('Celery', data['worker']['engine'])
         self.assertNotIn('Redis', data['worker']['engine'])
         self.assertIn('gemini-2.5-flash-lite', data['gemini']['fallback_models'])
+
+    def test_tidb_cloud_ssl_options_auto_configured(self):
+        """Kiểm tra cấu hình TLS VERIFY_IDENTITY + CA bundle tự động cho TiDB Cloud Starter."""
+        from nexus_ai.settings import _build_mysql_options
+
+        tidb_opts = _build_mysql_options('gateway01.ap-southeast-1.prod.aws.tidbcloud.com')
+        self.assertEqual(tidb_opts.get('ssl_mode'), 'VERIFY_IDENTITY')
+        self.assertTrue(tidb_opts.get('ssl', {}).get('ca'))
+
+        local_opts = _build_mysql_options('127.0.0.1')
+        self.assertNotIn('ssl_mode', local_opts)
+        self.assertNotIn('ssl', local_opts)

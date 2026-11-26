@@ -16,6 +16,23 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
+            name='Project',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=255, verbose_name='Tên dự án')),
+                ('url', models.URLField(max_length=500, verbose_name='Địa chỉ Website kiểm thử')),
+                ('description', models.TextField(blank=True, default='', verbose_name='Mô tả dự án')),
+                ('test_credentials', models.TextField(blank=True, default='', verbose_name='Tài khoản test (mã hóa AES-256)')),
+                ('is_deleted', models.BooleanField(default=False, verbose_name='Đánh dấu xóa mềm (Soft Delete)')),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('owner', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='projects', to=settings.AUTH_USER_MODEL)),
+            ],
+            options={
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
             name='AIGenerationJob',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
@@ -34,27 +51,11 @@ class Migration(migrations.Migration):
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),
                 ('created_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                ('project', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ai_generation_jobs', to='core.project')),
             ],
             options={
                 'verbose_name': 'Phiên sinh test AI',
                 'verbose_name_plural': 'Các phiên sinh test AI',
-                'ordering': ['-created_at'],
-            },
-        ),
-        migrations.CreateModel(
-            name='Project',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=255, verbose_name='Tên dự án')),
-                ('url', models.URLField(max_length=500, verbose_name='Địa chỉ Website kiểm thử')),
-                ('description', models.TextField(blank=True, default='', verbose_name='Mô tả dự án')),
-                ('test_credentials', models.TextField(blank=True, default='', verbose_name='Tài khoản test (mã hóa AES-256)')),
-                ('is_deleted', models.BooleanField(default=False, verbose_name='Đánh dấu xóa mềm (Soft Delete)')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('owner', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='projects', to=settings.AUTH_USER_MODEL)),
-            ],
-            options={
                 'ordering': ['-created_at'],
             },
         ),
@@ -170,11 +171,6 @@ class Migration(migrations.Migration):
             options={
                 'ordering': ['-executed_at'],
             },
-        ),
-        migrations.AddField(
-            model_name='aigenerationjob',
-            name='project',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ai_generation_jobs', to='core.project'),
         ),
         migrations.CreateModel(
             name='AIEvaluationLog',
