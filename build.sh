@@ -9,7 +9,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 echo "==> [2/5] Installing Playwright Chromium engine & system dependencies..."
-playwright install --with-deps chromium
+playwright install --with-deps chromium || playwright install chromium
 
 echo "==> [3/5] Collecting static assets via WhiteNoise..."
 python backend/manage.py collectstatic --no-input
