@@ -987,4 +987,6 @@ class RBACAndSecurityTests(TestCase):
                 c_mem.force_login(self.qa_eng)
                 r_mem = c_mem.get(f'/media/{rel_path}')
                 self.assertEqual(r_mem.status_code, 200)
-                r_mem.close()
+                from django.db import connection
+                with patch.object(connection, 'close_if_unusable_or_obsolete'):
+                    r_mem.close()
