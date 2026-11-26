@@ -770,8 +770,18 @@
 
     async function runSingleDryRun(tcId) {
         const dryBadge = document.getElementById('dryrun-badge-' + tcId);
+        const renderResult = (stData) => {
+            if (!dryBadge) return;
+            if (stData.dry_run_status === 'PASSED') {
+                dryBadge.innerHTML = `<span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED (${stData.duration || 0}s)</span>`;
+            } else {
+                dryBadge.innerHTML = `<span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> FAILED (${stData.duration || 0}s)</span>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
         if (dryBadge) {
-            dryBadge.innerHTML = '<span class="text-amber-600 font-semibold animate-pulse">Đang chạy Playwright...</span>';
+            dryBadge.innerHTML = '<span class="text-amber-600 font-semibold animate-pulse">Đang chạy Playwright (ThreadPool)...</span>';
         }
         try {
             const resp = await fetch(`/api/testcases/${tcId}/dry-run/`, {
@@ -784,14 +794,22 @@
                 alert('❌ Không thể chạy thử: ' + (data.error || `HTTP ${resp.status}`));
                 return;
             }
-            if (dryBadge) {
-                if (data.dry_run_status === 'PASSED') {
-                    dryBadge.innerHTML = `<span class="text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> PASSED (${data.duration}s)</span>`;
-                } else {
-                    dryBadge.innerHTML = `<span class="text-rose-600 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-600"></i> FAILED (${data.duration}s)</span>`;
-                }
-                if (window.lucide) lucide.createIcons();
+            if (resp.status !== 202 && data.dry_run_status && data.dry_run_status !== 'NOT_RUN') {
+                renderResult(data);
+                return;
             }
+            // Polling trạng thái từ DB tới khi worker ThreadPoolExecutor hoàn tất
+            for (let attempt = 0; attempt < 60; attempt++) {
+                await new Promise(r => setTimeout(r, 1500));
+                const stResp = await fetch(`/api/testcases/${tcId}/dry-run/status/`);
+                if (!stResp.ok) continue;
+                const stData = await stResp.json();
+                if (stData.dry_run_state !== 'QUEUED' && stData.dry_run_state !== 'RUNNING') {
+                    renderResult(stData);
+                    return;
+                }
+            }
+            if (dryBadge) dryBadge.innerHTML = '<span class="text-amber-600 font-semibold">Đang xử lý nền... tải lại sau</span>';
         } catch (err) {
             if (dryBadge) dryBadge.innerHTML = '<span class="text-rose-600 font-bold">Lỗi kết nối</span>';
             alert('❌ Lỗi kết nối API Dry-Run: ' + err.message);

@@ -46,6 +46,7 @@ from .tasks import (
     AI_JOB_TIMEOUT_SECONDS,
     submit_test_run,
     submit_ai_generation_job,
+    submit_dry_run_case,
     execute_test_run_task,
 )
 
@@ -1329,127 +1330,15 @@ def api_ai_generate(request):
             created_by=request.user if request.user.is_authenticated else None,
         )
 
-        async_mode = (
-            request.GET.get('async') in ('1', 'true', 'True')
-            or (isinstance(data, dict) and data.get('async') in (True, 'true', '1'))
-        )
-        if async_mode:
-            submit_ai_generation_job(job.id, url, proj.id, run_dry_run)
-            return JsonResponse({
-                'success': True,
-                'job_id': job.id,
-                'status': 'QUEUED',
-                'message': 'AI Generation job queued successfully in ThreadPoolExecutor (FR-5.1, AC-07)',
-            }, status=202)
-
-        creds = decrypt_project_credentials(proj.test_credentials)
-        start_ts = time.time()
-
-        # Thực hiện quét DOM và gọi Gemini AI (ưu tiên gemini-3.5-flash-lite, tự động fallback theo thứ tự khi lỗi)
-        generated_cases, extracted_elements, token_usage = scrape_and_analyze(url)
-        duration = round(time.time() - start_ts, 2)
-        used_model = token_usage.get('model') or model_name
-
-        saved_cases = []
-        cap2_failed_count = 0
-        for item in generated_cases:
-            steps_data = item.get('steps', [])
-            tc = TestCase.objects.create(
-                project=proj,
-                generation_job=job,
-                name=item.get('name', 'Tự động kiểm thử E2E'),
-                description=item.get('description', ''),
-                severity=item.get('severity', 'MEDIUM'),
-                priority=item.get('priority', 'P2'),
-                is_ai_generated=True,
-                status='DRAFT'
-            )
-
-            norm_steps_for_eval = []
-            for s_idx, s in enumerate(steps_data, 1):
-                s_order = s.get('step_order', s_idx)
-                a_type = s.get('action_type', 'click')
-                t_sel = s.get('target_selector', '')
-                in_val = s.get('input_value', '')
-                ass_type = s.get('assertion_type', '')
-                exp_val = s.get('expected_value', '')
-                err_msg = s.get('expected_error_message', '')
-                desc_s = s.get('description', '')
-                TestStep.objects.create(
-                    test_case=tc,
-                    step_order=s_order,
-                    action_type=a_type,
-                    target_selector=t_sel,
-                    input_value=in_val,
-                    assertion_type=ass_type,
-                    expected_value=exp_val,
-                    expected_error_message=err_msg,
-                    description=desc_s,
-                )
-                norm_steps_for_eval.append({
-                    'step_order': s_order,
-                    'action_type': a_type,
-                    'target_selector': t_sel,
-                    'input_value': in_val,
-                    'assertion_type': ass_type,
-                    'expected_value': exp_val,
-                    'description': desc_s,
-                })
-
-            eval_res = evaluate_generated_testcase(
-                {'id': tc.id, 'name': tc.name, 'severity': tc.severity},
-                norm_steps_for_eval,
-                scanned_elements=extracted_elements,
-                url=url,
-                run_dry_run=run_dry_run,
-                credentials=creds,
-            )
-            if not eval_res['dom_grounded']:
-                cap2_failed_count += 1
-
-            AIEvaluationLog.objects.create(
-                test_case=tc,
-                schema_valid=eval_res['schema_valid'],
-                dom_grounded=eval_res['dom_grounded'],
-                assertion_valid=eval_res['assertion_valid'],
-                dry_run_status=eval_res['dry_run_status'],
-                quality_score=eval_res['quality_score'],
-                validation_details=eval_res['validation_details'],
-                review_status='PENDING'
-            )
-            saved_cases.append({
-                'id': tc.id,
-                'name': tc.name,
-                'severity': tc.severity,
-                'status': tc.status,
-                'step_count': len(norm_steps_for_eval),
-                'dom_grounded': eval_res['dom_grounded'],
-                'quality_score': eval_res['quality_score'],
-                'cap2_desc': eval_res['validation_details']['cap2_desc'],
-            })
-
-        job.status = 'COMPLETED'
-        job.model_name = used_model
-        job.duration = duration
-        job.prompt_tokens = token_usage.get('prompt_tokens', 0)
-        job.completion_tokens = token_usage.get('completion_tokens', 0)
-        job.total_tokens = token_usage.get('total_tokens', 0)
-        job.generated_count = len(saved_cases)
-        job.scanned_elements_json = extracted_elements
-        job.save()
-
+        # Luôn chạy bất đồng bộ qua ThreadPoolExecutor (FR-5.1), không chạy quét + Gemini trong HTTP request
+        submit_ai_generation_job(job.id, url, proj.id, run_dry_run)
         return JsonResponse({
             'success': True,
             'job_id': job.id,
-            'model_name': used_model,
-            'duration': duration,
-            'token_usage': token_usage,
-            'scanned_count': len(extracted_elements),
-            'generated_count': len(saved_cases),
-            'cap2_failed_count': cap2_failed_count,
-            'cases': saved_cases,
-            'test_cases': saved_cases,
-        })
+            'status': 'QUEUED',
+            'model_name': model_name,
+            'message': 'AI Generation job queued successfully in ThreadPoolExecutor (FR-5.1, AC-07)',
+        }, status=202)
     except ValueError as ve:
         if 'job' in locals() and job and job.id:
             job.status = 'FAILED'
@@ -1807,49 +1696,61 @@ def api_cancel_test_run(request, run_id):
 
 @require_api_auth
 def api_dry_run_case(request, testcase_id):
-    """Chạy thử Cấp 4 (Dry-run) thật bằng Playwright cho 1 kịch bản và lưu AIEvaluationLog."""
+    """Đẩy tác vụ chạy thử Cấp 4 (Dry-run) Playwright vào ThreadPoolExecutor và trả HTTP 202."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
-        tc = TestCase.objects.filter(id=testcase_id).select_related('project').prefetch_related('steps').first()
+        tc = TestCase.objects.filter(id=testcase_id).select_related('project').first()
         if not tc:
             return JsonResponse({'error': 'Không tìm thấy kịch bản kiểm thử.'}, status=404)
         if tc.project and not has_project_permission(request.user, tc.project, EXECUTE_ROLES):
             return _deny_403(request, 'Vai trò hiện tại không có quyền chạy thử kịch bản.')
 
         url = (tc.project.url if tc.project else '') or 'https://www.saucedemo.com'
-        creds = decrypt_project_credentials(tc.project.test_credentials) if tc.project else None
-        steps_list = list(tc.steps.all().order_by('step_order').values(
-            'step_order', 'action_type', 'target_selector', 'input_value',
-            'assertion_type', 'expected_value', 'expected_error_message', 'description'
-        ))
-        res_list = execute_test_cases(url, [{
-            'id': tc.id,
-            'name': tc.name,
-            'steps': steps_list,
-        }], credentials=creds)
-        r0 = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Không có kết quả Playwright'}
-        dry_status = 'PASSED' if r0.get('status') == 'PASSED' else 'FAILED'
-        dry_dur = round(float(r0.get('duration', 0.0)), 2)
-        dry_err = r0.get('error') or ''
+        validate_url_security(url)
 
         ev, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)
-        ev.dry_run_status = dry_status
         details = dict(ev.validation_details) if isinstance(ev.validation_details, dict) else {}
-        details['dry_run_duration'] = dry_dur
-        details['dry_run_error'] = dry_err
+        details['dry_run_state'] = 'QUEUED'
+        details['dry_run_error'] = ''
+        ev.dry_run_status = 'NOT_RUN'
         ev.validation_details = details
         ev.save(update_fields=['dry_run_status', 'validation_details'])
+
+        submit_dry_run_case(tc.id)
 
         return JsonResponse({
             'success': True,
             'id': tc.id,
-            'dry_run_status': dry_status,
-            'duration': dry_dur,
-            'error': dry_err,
-        })
+            'dry_run_state': 'QUEUED',
+            'dry_run_status': 'NOT_RUN',
+            'message': 'Đã đưa tác vụ chạy thử Dry-run vào ThreadPoolExecutor.',
+        }, status=202)
+    except ValueError as ve:
+        return JsonResponse({'error': f'SSRF Guard: {ve}'}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+
+@require_api_auth
+def api_dry_run_case_status(request, testcase_id):
+    """GET /api/testcases/<id>/dry-run/status/ kiểm tra trạng thái chạy thử Dry-run Cấp 4 từ CSDL."""
+    tc = TestCase.objects.filter(id=testcase_id).select_related('project').first()
+    if not tc:
+        return JsonResponse({'error': 'Không tìm thấy kịch bản kiểm thử.'}, status=404)
+    if tc.project and not has_project_permission(request.user, tc.project, PROJECT_READ_ROLES):
+        return _deny_403(request, 'Bạn không có quyền xem trạng thái dry-run của dự án này.')
+
+    ev = AIEvaluationLog.objects.filter(test_case=tc).first()
+    details = (ev.validation_details if (ev and isinstance(ev.validation_details, dict)) else {})
+    return JsonResponse({
+        'success': True,
+        'id': tc.id,
+        'dry_run_state': details.get('dry_run_state', 'IDLE'),
+        'dry_run_status': ev.dry_run_status if ev else 'NOT_RUN',
+        'duration': details.get('dry_run_duration', 0.0),
+        'error': details.get('dry_run_error', ''),
+    })
 
 
 @require_api_auth

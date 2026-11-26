@@ -86,6 +86,59 @@ def submit_ai_generation_job(job_id, url, project_id, run_dry_run=False):
     )
 
 
+def submit_dry_run_case(testcase_id):
+    """Đẩy tác vụ chạy thử Cấp 4 Dry-run bằng Playwright vào ThreadPoolExecutor (không block HTTP request)."""
+    return _TEST_RUN_EXECUTOR.submit(execute_dry_run_case_task, testcase_id)
+
+
+def execute_dry_run_case_task(testcase_id):
+    """Worker ThreadPoolExecutor thực thi Dry-run Cấp 4 cho 1 kịch bản và cập nhật AIEvaluationLog."""
+    _safe_close_old_connections()
+    tc = TestCase.objects.filter(id=testcase_id).select_related('project').prefetch_related('steps').first()
+    if not tc:
+        return {'error': 'TestCase not found'}
+
+    ev, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)
+    details = dict(ev.validation_details) if isinstance(ev.validation_details, dict) else {}
+    details['dry_run_state'] = 'RUNNING'
+    ev.validation_details = details
+    ev.save(update_fields=['validation_details'])
+
+    try:
+        url = (tc.project.url if tc.project else '') or 'https://www.saucedemo.com'
+        creds = decrypt_project_credentials(tc.project.test_credentials) if tc.project else None
+        steps_list = list(tc.steps.all().order_by('step_order').values(
+            'step_order', 'action_type', 'target_selector', 'input_value',
+            'assertion_type', 'expected_value', 'expected_error_message', 'description'
+        ))
+        res_list = execute_test_cases(url, [{
+            'id': tc.id,
+            'name': tc.name,
+            'steps': steps_list,
+        }], credentials=creds)
+        r0 = res_list[0] if res_list else {'status': 'FAILED', 'duration': 0.0, 'error': 'Không có kết quả Playwright'}
+        dry_status = 'PASSED' if r0.get('status') == 'PASSED' else 'FAILED'
+        dry_dur = round(float(r0.get('duration', 0.0)), 2)
+        dry_err = r0.get('error') or ''
+
+        details['dry_run_state'] = 'COMPLETED'
+        details['dry_run_duration'] = dry_dur
+        details['dry_run_error'] = dry_err
+        ev.dry_run_status = dry_status
+        ev.validation_details = details
+        ev.save(update_fields=['dry_run_status', 'validation_details'])
+        return {'id': tc.id, 'dry_run_status': dry_status, 'duration': dry_dur, 'error': dry_err}
+    except Exception as ex:
+        details['dry_run_state'] = 'FAILED'
+        details['dry_run_error'] = str(ex)
+        ev.dry_run_status = 'FAILED'
+        ev.validation_details = details
+        ev.save(update_fields=['dry_run_status', 'validation_details'])
+        return {'id': tc.id, 'dry_run_status': 'FAILED', 'error': str(ex)}
+    finally:
+        _safe_close_old_connections()
+
+
 def execute_test_run_task(run_id, url, cases_payload, creds, project_id, parallel=False):
     """
     Hàm worker ThreadPoolExecutor thực thi TestRun bất đồng bộ (FR-5.1 - FR-5.8):
@@ -428,7 +481,7 @@ def reconcile_interrupted_jobs():
     Khôi phục an toàn các phiên chạy bị gián đoạn khi máy chủ khởi động lại:
     - Các TestRun ở trạng thái RUNNING -> FAILED (tránh treo RUNNING vĩnh viễn).
     - Các AIGenerationJob ở trạng thái CRAWLING/GENERATING -> FAILED.
-    - Các TestRun đang QUEUED (chưa bị hủy) -> tự động xếp lại vào ThreadPoolExecutor.
+    - Các TestRun và AIGenerationJob đang QUEUED (chưa bị hủy) -> tự động xếp lại vào ThreadPoolExecutor.
     """
     global _RECONCILED_ON_BOOT
     if _RECONCILED_ON_BOOT:
@@ -474,3 +527,12 @@ def reconcile_interrupted_jobs():
         cases = _build_cases_payload_for_project(q_run.project)
         creds = decrypt_project_credentials(q_run.project.test_credentials)
         submit_test_run(q_run.id, q_run.project.url, cases, creds, q_run.project_id)
+
+    queued_ai_jobs = list(
+        AIGenerationJob.objects.filter(status='QUEUED', cancel_requested=False)
+        .select_related('project')
+        .order_by('id')
+    )
+    for q_job in queued_ai_jobs:
+        if q_job.project_id:
+            submit_ai_generation_job(q_job.id, q_job.target_url, q_job.project_id)

@@ -31,6 +31,7 @@ urlpatterns = [
     path('teststep-designer/', views.teststep_designer_view, name='teststep_designer'),
     path('api/testcases/<int:testcase_id>/save/', views.api_save_testcase_steps, name='api_save_testcase_steps'),
     path('api/testcases/<int:testcase_id>/dry-run/', views.api_dry_run_case, name='api_dry_run_case'),
+    path('api/testcases/<int:testcase_id>/dry-run/status/', views.api_dry_run_case_status, name='api_dry_run_case_status'),
     path('api/reports/export/', views.export_test_report, name='export_test_report'),
     path('api/health/', views.api_health_check, name='api_health_check'),
     path('testcases/', views.testcases_view, name='testcases'),

@@ -512,7 +512,9 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(self.job.rejected_count, 1)
 
     def test_mock_gemini_ai_generate_and_job_status(self):
-        """Kiểm thử Mock Gemini AI sinh test và API xem tiến độ job."""
+        """Kiểm thử /api/ai-generate/ luôn chạy bất đồng bộ qua ThreadPoolExecutor (202) và worker lưu kết quả."""
+        import core.tasks as tasks_mod
+
         c = Client()
         c.force_login(self.qa_eng)
 
@@ -535,7 +537,8 @@ class RBACAndSecurityTests(TestCase):
         ]
         mock_usage = {'prompt_tokens': 120, 'completion_tokens': 80, 'total_tokens': 200, 'model': 'gemini-3.5-flash-lite'}
 
-        with patch('core.views.scrape_and_analyze', return_value=(mock_cases, mock_dom, mock_usage)):
+        # Không gửi async cũng luôn đẩy vào ThreadPoolExecutor và trả HTTP 202
+        with patch('core.views.submit_ai_generation_job') as mock_submit:
             with patch('core.views.validate_url_security', return_value=True):
                 r_gen = c.post(
                     '/api/ai-generate/',
@@ -543,14 +546,20 @@ class RBACAndSecurityTests(TestCase):
                     content_type='application/json'
                 )
 
-        self.assertEqual(r_gen.status_code, 200)
+        self.assertEqual(r_gen.status_code, 202)
         job_id = r_gen.json()['job_id']
-        self.assertEqual(r_gen.json()['generated_count'], 1)
+        self.assertEqual(r_gen.json()['status'], 'QUEUED')
+        mock_submit.assert_called_once()
+
+        with patch('core.tasks.scrape_and_analyze', return_value=(mock_cases, mock_dom, mock_usage)):
+            res = tasks_mod.execute_ai_generation_task(job_id, 'https://www.saucedemo.com', self.project.id, False)
+        self.assertEqual(res['status'], 'COMPLETED')
 
         # Kiểm tra endpoint GET /api/generation-jobs/<id>/status/
         r_status = c.get(f'/api/generation-jobs/{job_id}/status/')
         self.assertEqual(r_status.status_code, 200)
         self.assertEqual(r_status.json()['status'], 'COMPLETED')
+        self.assertEqual(r_status.json()['generated_count'], 1)
         self.assertEqual(r_status.json()['model_name'], 'gemini-3.5-flash-lite')
 
     def test_auth_view_open_redirect_protection(self):
@@ -686,11 +695,13 @@ class RBACAndSecurityTests(TestCase):
                         self.assertEqual(cases[0]['name'], 'TC-Auto Recovered')
 
     def test_gemini_rate_limit_429_fails_gracefully(self):
-        """Kiểm tra khi Gemini API trả về lỗi 429 Quota Exceeded, job được đánh dấu FAILED."""
+        """Kiểm tra khi Gemini API trả về lỗi 429 Quota Exceeded trong worker, job được đánh dấu FAILED."""
+        import core.tasks as tasks_mod
+
         c = Client()
         c.force_login(self.qa_eng)
 
-        with patch('core.views.scrape_and_analyze', side_effect=ValueError("Không thể sinh kịch bản kiểm thử AI sau các lần thử: 429 ResourceExhausted: Quota exceeded")):
+        with patch('core.views.submit_ai_generation_job'):
             with patch('core.views.validate_url_security', return_value=True):
                 r_gen = c.post(
                     '/api/ai-generate/',
@@ -698,11 +709,15 @@ class RBACAndSecurityTests(TestCase):
                     content_type='application/json'
                 )
 
-        self.assertEqual(r_gen.status_code, 400)
-        self.assertIn('429', r_gen.json().get('error', ''))
-        failed_job = AIGenerationJob.objects.filter(project=self.project).order_by('-id').first()
-        self.assertIsNotNone(failed_job)
+        self.assertEqual(r_gen.status_code, 202)
+        job_id = r_gen.json()['job_id']
+
+        with patch('core.tasks.scrape_and_analyze', side_effect=ValueError("Không thể sinh kịch bản kiểm thử AI sau các lần thử: 429 ResourceExhausted: Quota exceeded")):
+            tasks_mod.execute_ai_generation_task(job_id, 'https://www.saucedemo.com', self.project.id, False)
+
+        failed_job = AIGenerationJob.objects.get(id=job_id)
         self.assertEqual(failed_job.status, 'FAILED')
+        self.assertIn('429', failed_job.error_message)
 
     @override_settings(GEMINI_API_KEY='mock-test-key-12345')
     def test_gemini_ordered_fallback_models_and_records_used_model(self):
@@ -798,7 +813,7 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(r_cancel2.status_code, 409)
 
     def test_reconcile_interrupted_jobs_on_restart(self):
-        """Kiểm tra máy chủ khởi động lại đối soát các job RUNNING/GENERATING bị gián đoạn sang FAILED trong CSDL."""
+        """Kiểm tra khởi động lại: RUNNING/GENERATING -> FAILED; QUEUED TestRun & AI Job -> tái xếp hàng."""
         import core.tasks as tasks_mod
 
         stale_run = TestRun.objects.create(
@@ -809,14 +824,44 @@ class RBACAndSecurityTests(TestCase):
             project=self.project, target_url='https://www.saucedemo.com',
             status='GENERATING', model_name='gemini-3.5-flash-lite'
         )
+        queued_ai = AIGenerationJob.objects.create(
+            project=self.project, target_url='https://www.saucedemo.com',
+            status='QUEUED', cancel_requested=False, model_name='gemini-3.5-flash-lite'
+        )
         tasks_mod._RECONCILED_ON_BOOT = False
-        tasks_mod.reconcile_interrupted_jobs()
+        with patch('core.tasks.submit_ai_generation_job') as mock_sub_ai:
+            tasks_mod.reconcile_interrupted_jobs()
 
         stale_run.refresh_from_db()
         stale_ai.refresh_from_db()
         self.assertEqual(stale_run.status, 'FAILED')
         self.assertEqual(stale_run.running_tests, 0)
         self.assertEqual(stale_ai.status, 'FAILED')
+        mock_sub_ai.assert_called_once_with(queued_ai.id, 'https://www.saucedemo.com', self.project.id)
+
+    def test_dry_run_dispatched_to_threadpool_and_status_endpoint(self):
+        """Kiểm tra POST /api/testcases/<id>/dry-run/ đẩy vào ThreadPoolExecutor (202) và GET /dry-run/status/."""
+        import core.tasks as tasks_mod
+
+        c = Client()
+        c.force_login(self.qa_eng)
+
+        with patch('core.views.submit_dry_run_case') as mock_dry_sub:
+            with patch('core.views.validate_url_security', return_value=True):
+                r_post = c.post(f'/api/testcases/{self.tc_draft.id}/dry-run/', content_type='application/json')
+
+        self.assertEqual(r_post.status_code, 202)
+        self.assertEqual(r_post.json()['dry_run_state'], 'QUEUED')
+        mock_dry_sub.assert_called_once_with(self.tc_draft.id)
+
+        with patch('core.tasks.execute_test_cases', return_value=[{'status': 'PASSED', 'duration': 0.7}]):
+            res = tasks_mod.execute_dry_run_case_task(self.tc_draft.id)
+        self.assertEqual(res['dry_run_status'], 'PASSED')
+
+        r_st = c.get(f'/api/testcases/{self.tc_draft.id}/dry-run/status/')
+        self.assertEqual(r_st.status_code, 200)
+        self.assertEqual(r_st.json()['dry_run_state'], 'COMPLETED')
+        self.assertEqual(r_st.json()['dry_run_status'], 'PASSED')
 
     def test_test_run_timeout_marks_failed(self):
         """Kiểm tra TestRun vượt timeout tự động đánh dấu FAILED và đánh ERROR cho ca chưa chạy."""
