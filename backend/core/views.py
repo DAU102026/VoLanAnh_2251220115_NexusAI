@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponseForbidden, HttpResponse
+from django.http import JsonResponse, HttpResponseForbidden, HttpResponse, FileResponse, Http404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -1152,6 +1152,29 @@ def api_health_check(request):
         },
         'ssrf_whitelist_count': len(ssrf_hosts),
     })
+
+
+@login_required
+def serve_protected_media(request, path):
+    """Phục vụ ảnh chụp lỗi trong /media/ có kiểm tra đăng nhập và quyền thành viên dự án."""
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    rel_clean = (path or '').lstrip('/\\').replace('\\', '/')
+    target_path = (media_root / rel_clean).resolve()
+    try:
+        target_path.relative_to(media_root)
+    except ValueError:
+        return HttpResponseForbidden('Đường dẫn tệp không hợp lệ.')
+
+    matched_res = TestResult.objects.filter(screenshot_path=rel_clean).select_related('test_run__project').first()
+    if matched_res and matched_res.test_run and matched_res.test_run.project:
+        if not has_project_permission(request.user, matched_res.test_run.project, PROJECT_READ_ROLES):
+            return _deny_403(request, 'Bạn không có quyền xem ảnh chụp màn hình của dự án này.')
+    elif not is_system_admin(request.user):
+        return _deny_403(request, 'Bạn không có quyền truy cập tệp media này.')
+
+    if not target_path.is_file():
+        raise Http404('Không tìm thấy tệp media.')
+    return FileResponse(open(target_path, 'rb'))
 
 
 def auth_view(request):

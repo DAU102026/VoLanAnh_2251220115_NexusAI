@@ -827,7 +827,7 @@ def build_srs_document():
         ["**POST**", "**/api/test-runs/<id>/cancel/**", "**api_cancel_test_run**", "**Owner, QA Lead, QA Eng**", "**Hủy phiên chạy TestRun qua DB cancel_requested=True, trả 409 nếu đã kết thúc (FR-5.7)**"],
         ["**GET**", "**/api/test-runs/<id>/status/**", "**api_test_run_status**", "**Project Member**", "**AJAX Polling tra cứu tiến độ thực thi thời gian thực đọc từ CSDL (0-100%)**"],
         ["GET", "/realtime-runner/ & /history/ & /reports/", "realtime_runner / history / reports", "Project Member", "Thực thi real-time, tra cứu lịch sử TestRun và báo cáo chi tiết TestResult"],
-        ["GET", "/media/<path>", "serve_media", "Public / Member", "Phục vụ ảnh chụp màn hình bằng chứng lỗi (Failure Screenshots)"],
+        ["**GET**", "**/media/<path>**", "**serve_protected_media**", "**Authenticated (Member / Admin)**", "**Phục vụ ảnh chụp màn hình lỗi (yêu cầu đăng nhập + kiểm tra quyền dự án; tên file gắn UUID ngẫu nhiên)**"],
         ["**GET**", "**/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)**", "**export_test_report**", "**Project Member**", "**Xuất báo cáo kết quả kiểm thử sang định dạng CSV UTF-8 BOM thay thế Excel/PDF (FR-6.5)**"],
         ["**GET**", "**/api/health/**", "**api_health_check**", "**Public / Admin**", "**Giám sát trạng thái hoạt động thực tế của hạ tầng (DB, ThreadPoolExecutor, Gemini Fallback, Playwright)**"],
         ["GET", "/analytics/", "analytics_view", "Project Member", "Biểu đồ phân tích Pass/Fail, Severity và xu hướng chất lượng"],

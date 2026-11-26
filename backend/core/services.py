@@ -2,6 +2,7 @@ import os
 import json
 import re
 import time
+import uuid
 import socket
 import ipaddress
 import base64
@@ -847,7 +848,7 @@ def _run_case_on_browser(browser, url, tc, creds, run_id=None, cancel_event=None
                     try:
                         media_dir = Path(settings.MEDIA_ROOT) / 'screenshots'
                         media_dir.mkdir(parents=True, exist_ok=True)
-                        fname = f"defect_run{run_id or 0}_tc{tc_id or 0}_step{s_order}.png"
+                        fname = f"defect_run{run_id or 0}_tc{tc_id or 0}_step{s_order}_{uuid.uuid4().hex[:12]}.png"
                         page.screenshot(path=str(media_dir / fname))
                         screenshot_rel_path = f"screenshots/{fname}"
                     except Exception:

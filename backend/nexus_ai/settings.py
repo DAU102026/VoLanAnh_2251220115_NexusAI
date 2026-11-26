@@ -6,7 +6,9 @@ Cấu hình tuân thủ chuẩn SRS & HLD NexusAI v2.4 (ThreadPoolExecutor DB-Ba
 from pathlib import Path
 from urllib.parse import urlparse, unquote, parse_qs
 import os
+import sys
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv(Path(__file__).resolve().parents[2] / '.env')
 load_dotenv(Path(__file__).resolve().parents[1] / '.env')
@@ -15,11 +17,25 @@ load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-nexusai-development-key-2026')
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-nexusai-development-key-2026').strip()
 FERNET_KEY = os.getenv('FERNET_KEY', '').strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
+
+
+def validate_production_secrets(debug_flag, secret_key_val):
+    """Bắt buộc cấu hình SECRET_KEY riêng khi DEBUG=False để bảo vệ session và khóa dẫn xuất."""
+    if not debug_flag and (not secret_key_val or secret_key_val.startswith('django-insecure-')):
+        raise ImproperlyConfigured(
+            "SECRET_KEY bắt buộc phải được cấu hình qua biến môi trường khi DEBUG=False (không được dùng khóa mặc định)."
+        )
+
+
+_cli_cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+_skip_secret_check = (_cli_cmd in ('collectstatic', 'makemigrations') or 'test' in sys.argv)
+if not _skip_secret_check:
+    validate_production_secrets(DEBUG, SECRET_KEY)
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv(
     'ALLOWED_HOSTS',

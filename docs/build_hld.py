@@ -728,7 +728,7 @@ def build_hld_document():
         ["**GET**", "**/api/test-runs/<id>/status/**", "**api_test_run_status**", "**Project Member**", "id (URL)", "**AJAX Polling tiến độ thực thi TestRun đọc từ CSDL (0-100%)**"],
         ["**POST**", "**/api/test-runs/<id>/cancel/**", "**api_cancel_test_run**", "**Owner, QA Lead, QA Eng**", "id (URL)", "**Hủy phiên chạy (FR-5.7): QUEUED hủy ngay CANCELLED; RUNNING chỉ đặt cancel_requested=True để worker hoàn tất & chuyển CANCELLED (409 nếu đã xong)**"],
         ["GET", "/realtime-runner/ & /history/ & /reports/", "realtime_runner / history / reports", "Project Member", "run_id (query)", "Thực thi real-time, lịch sử TestRun và báo cáo chi tiết TestResult"],
-        ["GET", "/media/<path>", "serve_media", "Public / Member", "path (URL)", "Phục vụ ảnh chụp màn hình bằng chứng lỗi"],
+        ["**GET**", "**/media/<path>**", "**serve_protected_media**", "**Authenticated (Member / Admin)**", "path (URL)", "**Phục vụ ảnh chụp màn hình lỗi có xác thực đăng nhập + quyền dự án (tên file gắn token UUID ngẫu nhiên)**"],
         ["**GET**", "**/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)**", "**export_test_report**", "**Project Member**", "{ run_id }", "**Xuất báo cáo kết quả kiểm thử sang CSV UTF-8 BOM thay thế Excel/PDF (FR-6.5)**"],
         ["**GET**", "**/api/health/**", "**api_health_check**", "**Public / Admin**", "None", "**Kiểm tra trạng thái thực tế của DB MySQL 8.0, ThreadPoolExecutor, Gemini Fallback và Playwright**"],
         ["GET", "/analytics/", "analytics_view", "Project Member", "None", "Bảng thống kê Pass/Fail và biểu đồ xu hướng"],

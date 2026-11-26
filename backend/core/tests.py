@@ -938,3 +938,53 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(order_seen, [self.tc_active.id, tc2.id])
         seq_run.refresh_from_db()
         self.assertEqual(seq_run.passed_tests, 2)
+
+    def test_missing_secret_key_raises_when_debug_false_and_separate_fernet_key(self):
+        """Kiểm tra báo lỗi khi thiếu/mặc định SECRET_KEY lúc DEBUG=False và hỗ trợ FERNET_KEY riêng."""
+        from django.core.exceptions import ImproperlyConfigured
+        from cryptography.fernet import Fernet
+        from nexus_ai.settings import validate_production_secrets
+
+        with self.assertRaises(ImproperlyConfigured):
+            validate_production_secrets(False, '')
+        with self.assertRaises(ImproperlyConfigured):
+            validate_production_secrets(False, 'django-insecure-nexusai-development-key-2026')
+        validate_production_secrets(False, 'strong-production-secret-key-xyz-2026')
+
+        custom_fkey = Fernet.generate_key().decode('utf-8')
+        with override_settings(FERNET_KEY=custom_fkey, SECRET_KEY='completely-different-secret'):
+            tok = encrypt_project_credentials('qa_u', 'qa_p')
+            self.assertEqual(decrypt_project_credentials(tok), {'username': 'qa_u', 'password': 'qa_p'})
+
+    def test_protected_media_requires_auth_and_project_permission(self):
+        """Kiểm tra /media/ chặn người chưa đăng nhập (302), chặn outsider (403) và cho phép thành viên dự án (200)."""
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            shots_dir = Path(tmpdir) / 'screenshots'
+            shots_dir.mkdir(parents=True, exist_ok=True)
+            rel_path = 'screenshots/defect_run1_tc1_step1_abc123def456.png'
+            (Path(tmpdir) / rel_path).write_bytes(b'\x89PNG\r\n\x1a\n')
+
+            run = TestRun.objects.create(project=self.project, run_code='#RUN-MEDIA-01', status='COMPLETED')
+            TestResult.objects.create(
+                test_run=run, test_case=self.tc_active, status='FAILED', screenshot_path=rel_path
+            )
+
+            with override_settings(MEDIA_ROOT=tmpdir):
+                c_anon = Client()
+                r_anon = c_anon.get(f'/media/{rel_path}')
+                self.assertEqual(r_anon.status_code, 302)
+                self.assertIn('/auth/', r_anon['Location'])
+
+                c_out = Client()
+                c_out.force_login(self.outsider)
+                r_out = c_out.get(f'/media/{rel_path}')
+                self.assertEqual(r_out.status_code, 403)
+
+                c_mem = Client()
+                c_mem.force_login(self.qa_eng)
+                r_mem = c_mem.get(f'/media/{rel_path}')
+                self.assertEqual(r_mem.status_code, 200)
+                r_mem.close()

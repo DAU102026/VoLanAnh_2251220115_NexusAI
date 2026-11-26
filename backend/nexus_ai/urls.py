@@ -1,6 +1,5 @@
 from django.contrib import admin
 from django.urls import path, re_path
-from django.views.static import serve
 from core import views
 
 urlpatterns = [
@@ -80,6 +79,6 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
 
 urlpatterns += [
-    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^media/(?P<path>.*)$', views.serve_protected_media, name='serve_media'),
 ]
 
