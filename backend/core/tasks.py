@@ -73,9 +73,9 @@ def _build_cases_payload_for_project(project):
 
 
 def submit_test_run(run_id, url, cases_payload, creds, project_id):
-    """Đẩy phiên chạy TestRun vào ThreadPoolExecutor giới hạn luồng (trạng thái lưu hoàn toàn trong CSDL)."""
+    """Đẩy phiên chạy TestRun vào ThreadPoolExecutor (tối đa 4 phiên khác dự án; bên trong chạy tuần tự theo FR-5.4)."""
     return _TEST_RUN_EXECUTOR.submit(
-        execute_test_run_task, run_id, url, cases_payload, creds, project_id, parallel=True
+        execute_test_run_task, run_id, url, cases_payload, creds, project_id, parallel=False
     )
 
 
@@ -86,7 +86,7 @@ def submit_ai_generation_job(job_id, url, project_id, run_dry_run=False):
     )
 
 
-def execute_test_run_task(run_id, url, cases_payload, creds, project_id, parallel=True):
+def execute_test_run_task(run_id, url, cases_payload, creds, project_id, parallel=False):
     """
     Hàm worker ThreadPoolExecutor thực thi TestRun bất đồng bộ (FR-5.1 - FR-5.8):
     - Trạng thái, số lượng đang chạy (running_tests), logs_json và tín hiệu hủy (cancel_requested)
@@ -197,34 +197,15 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
     final_status = 'COMPLETED'
     timed_out = False
     try:
-        if parallel and len(cases_payload) > 1:
-            max_w = min(4, len(cases_payload))
-            with ThreadPoolExecutor(max_workers=max_w, thread_name_prefix=f'nexusai-case-{run_id}') as pool:
-                futures = []
-                for i, item in enumerate(cases_payload):
-                    if _is_cancelled() or time.time() > deadline_ts:
-                        break
-                    futures.append((item, pool.submit(_run_one, item, (i % max_w) + 1)))
-
-                for item, fut in futures:
-                    try:
-                        fut.result()
-                    except TimeoutError as tex:
-                        timed_out = True
-                        _append_run_log(run_id, f"> [TIMEOUT] {item['tc_code']}: {tex}", 'failed')
-                    except Exception as ex:
-                        with state_lock:
-                            error_cnt += 1
-                        _append_run_log(run_id, f"> [Lỗi Thread] {item['tc_code']}: {ex}", 'failed')
-        else:
-            for i, item in enumerate(cases_payload):
-                if _is_cancelled():
-                    break
-                if time.time() > deadline_ts:
-                    timed_out = True
-                    _append_run_log(run_id, f"> [TIMEOUT] Quá thời gian tối đa {TEST_RUN_TIMEOUT_SECONDS}s.", 'failed')
-                    break
-                _run_one(item, 1)
+        # FR-5.4: Chạy tuần tự từng kịch bản trong một phiên TestRun (1 Chromium / phiên, không mở pool lồng nhau)
+        for item in cases_payload:
+            if _is_cancelled():
+                break
+            if time.time() > deadline_ts:
+                timed_out = True
+                _append_run_log(run_id, f"> [TIMEOUT] Quá thời gian tối đa {TEST_RUN_TIMEOUT_SECONDS}s.", 'failed')
+                break
+            _run_one(item, 1)
 
         was_cancelled = _is_cancelled()
         if was_cancelled:

@@ -102,8 +102,7 @@
           <i data-lucide="cpu" class="w-4 h-4 text-emerald-500 shrink-0"></i>
           <span>Worker:</span>
         </div>
-        <strong class="font-mono text-slate-800 font-bold" id="workerCountLabel">{{ running_count|default:0 }}/4 Đang
-          chạy</strong>
+        <strong class="font-mono text-slate-800 font-bold" id="workerCountLabel">{{ running_count|default:0 }}/1 Đang chạy (Tuần tự)</strong>
       </div>
     </div>
 
@@ -505,7 +504,7 @@
       document.getElementById('executionProgressBar').style.width = `${d.progress_percent}%`;
       document.getElementById('progressCountLabel').textContent = `${d.passed_tests + d.failed_tests + d.error_tests} / ${d.total_tests} Tests`;
       document.getElementById('runTimer').textContent = `${d.duration}s`;
-      document.getElementById('workerCountLabel').textContent = `${d.running_count}/4 Đang chạy`;
+      document.getElementById('workerCountLabel').textContent = `${d.running_count}/1 Đang chạy (Tuần tự)`;
       document.getElementById('counterPassed').textContent = d.passed_tests;
       document.getElementById('counterFailed').textContent = d.failed_tests;
       document.getElementById('counterRunning').textContent = d.running_count;

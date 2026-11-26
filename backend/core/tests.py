@@ -864,3 +864,32 @@ class RBACAndSecurityTests(TestCase):
         local_opts = _build_mysql_options('127.0.0.1')
         self.assertNotIn('ssl_mode', local_opts)
         self.assertNotIn('ssl', local_opts)
+
+    def test_single_test_run_executes_cases_sequentially_fr54(self):
+        """FR-5.4: Trong 1 phiên TestRun, các TestCase chạy tuần tự (không mở pool Chromium lồng nhau)."""
+        import core.tasks as tasks_mod
+
+        tc2 = CoreTestCase.objects.create(project=self.project, name='TC Seq 2', status='ACTIVE', is_ai_generated=False)
+        seq_run = TestRun.objects.create(
+            project=self.project, run_code='#RUN-SEQ-001',
+            status='QUEUED', total_tests=2
+        )
+        cases_payload = [
+            {'id': self.tc_active.id, 'tc_code': 'TC-001', 'name': self.tc_active.name, 'steps': []},
+            {'id': tc2.id, 'tc_code': 'TC-002', 'name': tc2.name, 'steps': []},
+        ]
+        order_seen = []
+
+        def fake_exec(url, items, **kwargs):
+            self.assertEqual(len(items), 1)
+            order_seen.append(items[0]['id'])
+            return [{'id': items[0]['id'], 'status': 'PASSED', 'duration': 0.1, 'step_logs': []}]
+
+        with patch('core.tasks.ThreadPoolExecutor', side_effect=AssertionError("Không được mở ThreadPool lồng nhau trong 1 TestRun")):
+            with patch('core.tasks.execute_test_cases', side_effect=fake_exec):
+                res = tasks_mod.execute_test_run_task(seq_run.id, self.project.url, cases_payload, {}, self.project.id)
+
+        self.assertEqual(res['status'], 'COMPLETED')
+        self.assertEqual(order_seen, [self.tc_active.id, tc2.id])
+        seq_run.refresh_from_db()
+        self.assertEqual(seq_run.passed_tests, 2)

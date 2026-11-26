@@ -686,7 +686,7 @@ def build_hld_document():
     p.add_run("Nếu cùng dự án đang có phiên QUEUED/RUNNING thì xếp hàng FIFO trong CSDL và tự động chạy kế tiếp khi phiên trước kết thúc; nếu khác dự án và còn slot luồng rảnh thì chạy song song độc lập (FR-5.8).\n").bold = True
     p.add_run("3. Django trả về ngay HTTP 202 Accepted kèm run_id và run_code cho Frontend (<200ms).\n")
     p.add_run("4. Luồng ThreadPoolExecutor cập nhật TestRun sang RUNNING trong CSDL (cùng `running_tests` và `logs_json`).\n")
-    p.add_run("5. Worker mở phiên Playwright Chromium cô lập, đọc TestCase và TestStep từ CSDL và tuần tự chạy từng bước.\n")
+    p.add_run("5. Mỗi luồng TestRun mở duy nhất 1 phiên Playwright Chromium cô lập, duyệt tuần tự từng TestCase theo FR-5.4 (không mở pool luồng con lồng nhau bên trong 1 TestRun để tránh quá tải RAM Render) và lần lượt chạy từng TestStep.\n").bold = True
     p.add_run("6. Với mỗi TestStep, Playwright thực hiện kiểm tra SSRF trước navigate, chạy action (")
     p.add_run("navigate").bold = True
     p.add_run(", click, fill, hover, select_option, press_key, wait_for_selector, scroll) và kiểm tra điều kiện assertion.\n")
