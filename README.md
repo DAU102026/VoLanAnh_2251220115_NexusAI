@@ -5,8 +5,9 @@
 > 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT1 - Trường Đại học Kiến Trúc Đà Nẵng)
 
 > [!IMPORTANT]
-> **Lưu ý triển khai trên Render Free Tier:**
-> Gói miễn phí của Render sử dụng hệ thống tệp tạm thời (Ephemeral Filesystem). Container sẽ bị reset khi không có request trong 15 phút hoặc khi restart dịch vụ, khiến tệp SQLite cục bộ (`db.sqlite3`) và các ảnh chụp màn hình bằng chứng lỗi (`frontend/media/`) bị hoàn tác về trạng thái deploy ban đầu. Đối với môi trường Production bền vững lâu dài, khuyến nghị cấu hình biến môi trường kết nối tới dịch vụ Cơ sở dữ liệu bên ngoài (như TiDB Serverless, Supabase, Neon hoặc AWS RDS) và lưu trữ media trên Cloud Object Storage (Cloudinary / Amazon S3).
+> **Kiến trúc Dữ liệu Bền vững & Thực thi Nền trên Render Cloud:**
+> - **Cơ sở dữ liệu bền vững:** Hệ thống KHÔNG sử dụng SQLite Ephemeral trên Render và đã **loại bỏ cơ chế tự chuyển sang SQLite khi MySQL lỗi**. Khi triển khai trên Render Cloud, hệ thống kết nối trực tiếp tới **Aiven Cloud MySQL 8.0** (với SSL) thông qua biến môi trường `DATABASE_URL` nhằm bảo toàn 100% dữ liệu sau mỗi lần máy chủ khởi động lại.
+> - **Thực thi nền bằng Thread (`ThreadPoolExecutor`):** Các tác vụ quét DOM/sinh AI và chạy Playwright được điều phối qua `ThreadPoolExecutor` (giới hạn luồng đồng thời, có timeout và nút hủy), với toàn bộ trạng thái job, log và tín hiệu hủy lưu trực tiếp trong CSDL.
 
 NexusAI là nền tảng tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo.
 
@@ -103,11 +104,17 @@ Google Gemini phân tích danh sách phần tử DOM và sinh Test Case gồm:
 - Độ ưu tiên.
 - Các bước thực hiện.
 
-Mô hình AI sử dụng:
+Mô hình AI sử dụng (Ưu tiên chính + Chuỗi dự phòng theo thứ tự):
 
-- Google Gemini 3.5 Flash-Lite (chuẩn hóa tên định danh: gemini-3.5-flash-lite).
+- **Mô hình chính:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`).
+- **Thứ tự tự động chuyển mô hình dự phòng khi gặp lỗi (404/429/503/504/Timeout):**
+  1. `gemini-3.5-flash-lite` (Ưu tiên 1 — Tối ưu tốc độ và chi phí)
+  2. `gemini-2.5-flash-lite` (Dự phòng 1 — Cân bằng hiệu năng)
+  3. `gemini-2.5-flash` (Dự phòng 2 — Suy luận tác vụ phức tạp)
+  4. `gemini-2.0-flash` (Dự phòng 3 — Dự phòng cuối cùng)
+- Mô hình thực tế sinh kết quả được lưu chính xác vào cột `AIGenerationJob.model_name` để đảm bảo tính trung thực khi đo đạc thực nghiệm.
 - Ước tính token: Mỗi request tiêu thụ khoảng 1.300–1.500 tokens input (Prompt + 30 DOM elements) và 800–1.200 tokens output (JSON test cases) -> Tổng khoảng 2.100–2.700 tokens/request.
-- Quota & Giới hạn: Hạn mức Free Tier 15 RPM (Requests Per Minute) và 1.500 RPD (Requests Per Day). Hệ thống thiết lập độ trễ (delay) từ 4–5 giây giữa các request, đảm bảo hoàn toàn không vượt quá giới hạn.
+- Quota & Giới hạn: Hạn mức Free Tier 15 RPM (Requests Per Minute) và 1.500 RPD (Requests Per Day). Hệ thống thiết lập độ trễ (delay) hợp lý khi retry và xác thực đầu ra qua Pydantic Schema.
 
 Các kịch bản có dữ liệu đăng nhập sử dụng biến giữ chỗ:
 
@@ -210,7 +217,7 @@ Hệ thống cung cấp:
 - Phân định rõ ràng kiến trúc phân quyền 2 tầng: Tầng Hệ thống (System RBAC) và Tầng Dự án (Project RBAC).
 - Quản lý thành viên theo từng dự án độc lập qua bảng liên kết `ProjectMember`, đảm bảo cô lập dữ liệu và bảo mật thông tin giữa các nhóm phát triển.
 - Quản lý biến xác thực kiểm thử an toàn (`{{username}}`, `{{password}}`) mã hóa AES-256.
-- Giám sát trạng thái hoạt động của các dịch vụ hạ tầng (Redis Broker, Celery Workers, Playwright Engine, Gemini API, CSDL).
+- Giám sát trạng thái hoạt động của các dịch vụ hạ tầng (`ThreadPoolExecutor` Workers, Hàng đợi CSDL, Playwright Engine, Gemini API, MySQL 8.0).
 
 ---
 
@@ -302,7 +309,7 @@ Hệ thống cung cấp:
 - **Administrator (Admin):**
   - Quản trị toàn bộ tài khoản người dùng trong hệ thống (kích hoạt, vô hiệu hóa, gán vai trò).
   - Cấu hình an ninh toàn cục, thiết lập danh sách bảo vệ `SSRF_ALLOWED_HOSTS`.
-  - Giám sát trạng thái hạ tầng hệ thống thời gian thực (Redis Broker, Celery Workers, CSDL, Playwright, Gemini API).
+  - Giám sát trạng thái hạ tầng hệ thống thời gian thực (`ThreadPoolExecutor` Workers, Hàng đợi & Trạng thái CSDL, MySQL 8.0, Playwright, Gemini API).
   - Có toàn quyền truy cập quản trị trên mọi dự án kiểm thử trong hệ thống.
   - Sử dụng giao diện quản trị IAM (`/iam/`), Cài đặt (`/settings/`) và Django Admin (`/admin/`).
 
@@ -321,7 +328,7 @@ Hệ thống cung cấp:
    - Là người khởi tạo dự án hoặc được chuyển nhượng quyền sở hữu.
    - Toàn quyền cấu hình URL website mục tiêu, thiết lập thông tin đăng nhập kiểm thử `{{username}}`, `{{password}}` (mã hóa AES-256).
    - Quản lý danh sách thành viên dự án: mời thành viên mới, phân bổ hoặc điều chỉnh vai trò, xóa thành viên khỏi dự án.
-   - Thực hiện xóa mềm dự án (lưu trữ thùng rác 30 ngày) hoặc khôi phục dự án.
+   - Thực hiện xóa mềm dự án (`is_deleted=True`, chuyển vào Thùng rác) hoặc khôi phục dự án.
 
 2. **QA Lead (Trưởng nhóm kiểm thử):**
    - Chịu trách nhiệm chính về chất lượng và độ tin cậy của bộ kịch bản kiểm thử.
@@ -356,7 +363,7 @@ Bảng đối chiếu quyền hạn chi tiết giữa các vai trò trên toàn 
 | **Tạo dự án kiểm thử mới** | ✅ | ✅ | — | — | — | — | — |
 | **Cấu hình URL & Biến mật khẩu test (`{{password}}`)** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Mời, xóa & đổi vai trò thành viên dự án** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Xóa mềm (30 ngày) & Khôi phục dự án** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Xóa mềm & Khôi phục dự án** | ✅ | — | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Quét DOM & Sinh Test Case AI (`/ai-generator/`)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
 | **Kiểm duyệt kịch bản AI (`/ai-review/`)** | ✅ | — | ✅ | ✅ (Chính) | ❌ | ❌ | ❌ |
 | **Thiết kế TestStep & Assertion (`/teststep-designer/`)** | ✅ | — | ✅ | ✅ | ✅ | ❌ | ❌ |
@@ -419,7 +426,6 @@ Django ORM kết nối MySQL để lưu:
 - AIEvaluationLog.
 - TestRun.
 - TestResult.
-- ExecutionHistory.
 
 ### 6.5. Sơ đồ tổng quát
 
@@ -495,7 +501,7 @@ Django ORM kết nối MySQL để lưu:
     │   └── media/                 # Screenshot và file kiểm thử
     ├── docs/                      # Tài liệu SRS và HLD
     ├── API_DOCS.md                # Tài liệu API
-    ├── .env                       # Cấu hình môi trường
+    ├── .env.example               # Mẫu biến môi trường (không commit .env)
     └── README.md
 
 ---
@@ -566,16 +572,17 @@ Hệ thống cung cấp danh mục API RESTful hoàn chỉnh hỗ trợ tương 
 | Phương thức | Đường dẫn Endpoint | Tên View / Xử lý | Phân quyền | Chức năng nghiệp vụ |
 |:---:|---|---|:---:|---|
 | `POST` | `/api/quick-scan/` | `api_quick_scan` | User | Quét nhanh URL và khởi tạo dự án kiểm thử |
-| `POST` | `/api/ai-generate/`<br>`/api/ai/scan-and-generate/` | `api_ai_generate` | QA Lead, QA Eng | Quét DOM và gửi yêu cầu sinh Test Case E2E tới Gemini AI |
-| `GET` | `/api/generation-jobs/<id>/status/` | `api_generation_job_status` | Project Member | AJAX Polling theo dõi trạng thái tiến độ job sinh test |
+| `POST` | `/api/ai-generate/`<br>`/api/ai/scan-and-generate/` | `api_ai_generate` | QA Lead, QA Eng | Quét DOM và gửi yêu cầu sinh Test Case E2E tới Gemini AI (qua `ThreadPoolExecutor`) |
+| `GET` | `/api/generation-jobs/<id>/status/` | `api_generation_job_status` | Project Member | AJAX Polling theo dõi trạng thái tiến độ job sinh test từ CSDL |
+| `POST` | `/api/generation-jobs/<id>/cancel/` | `api_cancel_ai_job` | QA Lead, QA Eng | Hủy tác vụ quét DOM & sinh kịch bản AI đang chạy (lưu CSDL) |
 | `POST` | `/api/approve-case/`<br>`/api/ai/cases/<id>/approve/` | `api_approve_case` | QA Lead, Owner | Kiểm duyệt phê duyệt (Approve: DRAFT -> ACTIVE) hoặc từ chối |
 | `POST` | `/api/testcases/<id>/dry-run/` | `api_dry_run_case` | QA Lead, QA Eng | Chạy thử nghiệm Cấp 4 (Dry-run Sandbox) bằng Playwright |
 | `POST` | `/api/testcases/<id>/save/` | `api_save_testcase_steps` | QA Lead, QA Eng | Lưu cấu hình chi tiết các bước TestStep và Assertion |
-| `POST` | `/api/run-tests/`<br>`/api/test-runs/create/` | `api_run_tests` | QA Lead, QA Eng | Khởi tạo phiên chạy TestRun, điều phối xếp hàng (FR-5.8) |
-| `GET` | `/api/test-runs/<id>/status/` | `api_test_run_status` | Project Member | AJAX Polling tiến độ thực thi thời gian thực (0-100%) |
-| `POST` | `/api/test-runs/<id>/cancel/` | `api_cancel_test_run` | QA Lead, QA Eng | Hủy phiên chạy đang thực thi (FR-5.7 CANCELLED) |
+| `POST` | `/api/run-tests/`<br>`/api/test-runs/create/` | `api_run_tests` | QA Lead, QA Eng | Khởi tạo phiên chạy TestRun qua `ThreadPoolExecutor`, điều phối xếp hàng (FR-5.8) |
+| `GET` | `/api/test-runs/<id>/status/` | `api_test_run_status` | Project Member | AJAX Polling tiến độ thực thi thời gian thực từ CSDL (0-100%) |
+| `POST` | `/api/test-runs/<id>/cancel/` | `api_cancel_test_run` | QA Lead, QA Eng | Hủy phiên chạy đang thực thi (FR-5.7 CANCELLED, trả 409 nếu đã kết thúc) |
 | `GET` | `/api/reports/<id>/export-csv/`<br>`/api/reports/export/?run_id=<id>` | `export_test_report` | Project Member | Xuất biên bản báo cáo kết quả kiểm thử sang định dạng CSV (UTF-8 BOM) |
-| `GET` | `/api/health/` | `api_health_check` | Public / Admin | Giám sát trạng thái hạ tầng thực tế (DB, Redis, Celery, Playwright) |
+| `GET` | `/api/health/` | `api_health_check` | Public / Admin | Giám sát trạng thái hạ tầng thực tế (DB, ThreadPoolExecutor, Playwright, Gemini) |
 
 Chi tiết tham số Request/Response xem tại [API_DOCS.md](API_DOCS.md).
 
@@ -623,18 +630,21 @@ Tạo tài khoản quản trị:
 
     python backend\manage.py createsuperuser
 
-**Khởi tạo dữ liệu mẫu (4 dự án, 25 kịch bản, 148 phiên chạy mẫu):**
+**Khởi tạo dữ liệu minh họa (4 dự án hoạt động, 1 dự án lưu trữ thùng rác, 25 kịch bản, 148 phiên chạy mẫu):**
 
-- **Đối với MySQL 8.0 (CSDL chính thức của đồ án):**
+- **Đối với MySQL 8.0 (CSDL Local / Docker):**
   ```bash
   mysql -u nexusai_user -p nexus_ai < nexus_ai_seed_mysql.sql
   ```
-- **Đối với SQLite (CSDL chạy thử nghiệm):**
+- **Đối với CSDL Cloud (Aiven Cloud MySQL 8.0 / `DATABASE_URL` trên Render):**
   ```bash
-  # Tùy chọn 1: Dùng script quản trị
   python backend\manage.py migrate
-  # Tùy chọn 2: Nạp trực tiếp từ file seed SQLite
-  sqlite3 db.sqlite3 < nexus_ai_seed.sql
+  python backend\manage.py seed_demo_data
+  ```
+- **Chạy kiểm thử tự động offline (chỉ khi tường minh `DB_ENGINE=sqlite`):**
+  ```powershell
+  $env:DB_ENGINE="sqlite"
+  python backend\manage.py test core --verbosity=2
   ```
 
 ### 12.6. Chạy hệ thống

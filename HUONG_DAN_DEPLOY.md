@@ -5,7 +5,7 @@
 - **Mã số sinh viên (MSSV):** 2251220115  
 - **Lớp chuyên ngành:** 22CT1  
 - **Khoa:** Công Nghệ Thông Tin – Trường Đại học Kiến Trúc Đà Nẵng  
-- **Ngày cập nhật:** 24/11/2026  
+- **Ngày cập nhật:** 26/11/2026  
 
 ---
 
@@ -17,16 +17,16 @@
   👉 **[https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git](https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git)** (Nhánh nộp bài: `dev`)
 - **Hạ tầng triển khai (Cloud Infrastructure):** Render Cloud Web Service (Linux Container Ubuntu, Singapore Region).
 - **Ngăn xếp công nghệ (Technology Stack):**
-  - **Backend:** Python 3.12, Django 5.1, Gunicorn WSGI Server, WhiteNoise Static Asset Engine.
+  - **Backend:** Python 3.12, Django 5.1, Gunicorn WSGI Server (`--workers 1 --threads 8`), WhiteNoise Static Asset Engine, `ThreadPoolExecutor` đa luồng lưu trạng thái & tín hiệu hủy trực tiếp trong CSDL (giới hạn 4 TestRun / 2 AI Job song song, timeout 300s / 180s).
   - **Frontend:** HTML5, Tailwind CSS Modern Glassmorphism, Chart.js, Lucide Icons.
-  - **AI Engine:** Tích hợp Google Gemini AI sinh kịch bản kiểm thử tự động E2E.
+  - **AI Engine:** Tích hợp Google Gemini AI (`gemini-3.5-flash-lite` kèm chuỗi dự phòng `gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash`) sinh kịch bản kiểm thử tự động E2E.
   - **Automation Core:** Playwright Engine điều phối Chromium Headless Runner.
-  - **Cơ sở dữ liệu (Database Engine):** **MySQL 8.0 / MariaDB 10.4+** (Hệ quản trị CSDL quan hệ chính thức của đồ án chuẩn ACID 3NF), tích hợp cơ chế Dual-Engine tự động **Safe Fallback sang SQLite3** khi triển khai độc lập trên Render Cloud nhằm đảm bảo hệ thống luôn sẵn sàng 100%. Nạp sẵn 4 dự án thực tế, 25 kịch bản kiểm thử, 148 phiên chạy mẫu.
+  - **Cơ sở dữ liệu (Database Engine):** **CSDL Bền vững MySQL 8.0 (Aiven Cloud MySQL 8.0 qua `DATABASE_URL` SSL trên Render Cloud và MySQL 8.0 cục bộ/Docker)**. Hệ thống đã **loại bỏ hoàn toàn cơ chế tự chuyển sang SQLite khi MySQL lỗi** và không sử dụng SQLite Ephemeral trên Render, bảo đảm dữ liệu kiểm thử và lịch sử phiên chạy không bao giờ bị mất khi máy chủ khởi động lại. Nạp sẵn dữ liệu minh họa (Seed): 4 dự án hoạt động (1 dự án trong thùng rác), 25 kịch bản kiểm thử, 148 phiên chạy mẫu từ `demo_seed.json` (`seed_demo_data`).
 
 > [!NOTE]  
-> **Lưu ý về cơ chế Render Free Tier (Spin Down / Ephemeral Filesystem):**  
-> 1. Máy chủ Render gói Free sẽ tự động chuyển sang chế độ "ngủ đông" (Spin Down) sau 15 phút không nhận yêu cầu nhằm tiết kiệm tài nguyên. Khi truy cập lần đầu tiên, hệ thống cần khoảng **30 - 50 giây** để khởi động lại máy chủ (Cold Start).  
-> 2. Gói Free sử dụng Ephemeral Filesystem, tệp SQLite cục bộ và ảnh chụp lỗi có thể hoàn tác khi container khởi động lại. Hệ thống trên Render đã được cấu hình nạp sẵn đầy đủ dữ liệu mẫu chuẩn hóa để Thầy/Cô nghiệm thu bất cứ lúc nào. Đối với môi trường thực tế, hệ thống hỗ trợ kết nối trực tiếp MySQL 8.0 / PostgreSQL bền vững.
+> **Lưu ý về cơ chế Render Free Tier (Spin Down & CSDL Bền Vững):**  
+> 1. Máy chủ Render Web Service gói Free sẽ tự động chuyển sang chế độ "ngủ đông" (Spin Down) sau 15 phút không nhận yêu cầu. Khi truy cập lần đầu tiên, hệ thống cần khoảng **30 - 50 giây** để khởi động lại tiến trình web (Cold Start).  
+> 2. Dữ liệu nghiệp vụ (Dự án, Kịch bản, Lịch sử TestRun, Trạng thái & Tín hiệu hủy Job) được lưu bền vững hoàn toàn trong **Aiven Cloud MySQL 8.0 (`DATABASE_URL` SSL)**, KHÔNG dùng SQLite tạm thời nên toàn bộ dữ liệu CSDL luôn được bảo toàn sau khi máy chủ khởi động lại. Riêng các file **ảnh chụp màn hình lỗi (`frontend/media/`)** mới phát sinh khi chạy Playwright trên Render Free (không gắn Persistent Disk) sẽ bị reset theo container khi máy chủ khởi động lại. Khi web service khởi động lại, hook phục hồi tự động đối soát CSDL để xử lý sạch các phiên `RUNNING` bị gián đoạn giữa chừng.
 
 ---
 
@@ -48,15 +48,15 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 > [!WARNING]  
 > **Lưu ý Bảo mật & Kế hoạch Đổi Mật khẩu Sau Buổi Nghiệm thu:**  
-> Nhằm tạo điều kiện thuận tiện nhất cho Hội đồng Chấm thi và Quý Thầy/Cô đăng nhập kiểm thử trực tiếp trên link công khai, cả 5 tài khoản mẫu hiện dùng chung mật khẩu đơn giản là `password123`.  
-> Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (có thể tạo tài khoản và xóa dự án), **ngay sau buổi chấm thi / nghiệm thu đồ án, sinh viên sẽ tiến hành đổi mật khẩu mới bảo mật cao cho tài khoản quản trị và nạp lại toàn bộ cơ sở dữ liệu seed mẫu từ file `nexus_ai_seed_mysql.sql` / `nexus_ai_seed.sql`** để bảo đảm an ninh mạng tuyệt đối.
+> Nhằm tạo điều kiện thuận tiện nhất cho Quý Thầy/Cô đăng nhập kiểm thử trực tiếp trên link công khai, cả 5 tài khoản mẫu hiện dùng chung mật khẩu đơn giản là `password123`.  
+> Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (có thể tạo tài khoản và xóa dự án), **ngay sau buổi chấm thi / nghiệm thu đồ án, sinh viên sẽ tiến hành đổi mật khẩu mới bảo mật cao cho tài khoản quản trị và nạp lại toàn bộ cơ sở dữ liệu seed minh họa từ `demo_seed.json` (`python backend/manage.py seed_demo_data`) / `nexus_ai_seed_mysql.sql`** để bảo đảm an ninh mạng tuyệt đối.
 
 ---
 
 ## 3. QUY TRÌNH 7 BƯỚC TRẢI NGHIỆM VÀ NGHIỆM THU HỆ THỐNG (TỪ A - Z)
 
 ### Bước 1: Đăng nhập hệ thống & Kiểm chứng bảo mật phân quyền (RBAC)
-1. Mở trình duyệt và truy cập: **`https://nexusai-ecof.onrender.com/login/`** (hoặc truy cập trang chủ, hệ thống sẽ tự động chuyển hướng đến màn hình Đăng Nhập).
+1. Mở trình duyệt và truy cập: **`https://nexusai-ecof.onrender.com/auth/`** (hoặc truy cập trang chủ, hệ thống sẽ tự động chuyển hướng đến màn hình Đăng Nhập).
 2. Nhập thông tin tài khoản mẫu:
    - **Tài khoản:** `admin`
    - **Mật khẩu:** `password123`
@@ -65,12 +65,12 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 ---
 
-### Bước 2: Khảo sát Bảng Điều Khiển Tổng Quan (Dashboard v2.4)
-1. Quan sát **5 thẻ chỉ số KPI tổng hợp**:
+### Bước 2: Khảo sát Bảng Điều Khiển Tổng Quan (Dashboard — Dữ liệu khởi tạo minh họa / Seed)
+1. Quan sát **5 thẻ chỉ số KPI tổng hợp** đọc trực tiếp từ CSDL (hệ thống gắn nhãn **"Dữ liệu minh họa"** cho bộ dữ liệu seed khởi tạo):
    - **Tổng số dự án:** `4` dự án mẫu đang hoạt động.
    - **Tổng kịch bản:** `25` kịch bản kiểm thử (18 đã duyệt / 6 bản nháp / 1 từ chối).
    - **Tổng phiên chạy:** `148` phiên thực thi (142 Đạt / 6 Lỗi).
-   - **Tỷ lệ đạt TB:** `95.3%` (Phiên gần nhất đạt `94.4%`).
+   - **Tỷ lệ đạt TB:** `95.0%` (Phiên gần nhất đạt `88.9%`).
    - **Tỷ lệ duyệt AI:** `72.0%` (18/25 kịch bản đã được QA Lead phê duyệt).
 2. **Biểu đồ trực quan:**
    - **Đường xu hướng tỷ lệ Đạt (10 phiên gần nhất):** Biểu đồ đường (Line Chart) thể hiện sự ổn định chất lượng qua các đợt phát hành.
@@ -89,7 +89,7 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
    - `SauceDemo E-Commerce Core` (`https://www.saucedemo.com`)
    - `The Internet Herokuapp` (`https://the-internet.herokuapp.com`)
    - `DemoQA Automation Practice` (`https://demoqa.com`)
-3. Chuyển sang tab **Thùng Rác (1 - Xóa mềm 30 ngày)**:
+3. Chuyển sang tab **Thùng Rác (1 - Đã xóa mềm)**:
    - Thấy dự án `SauceDemo Mobile Staging (Lưu Trữ Cũ)`.
    - Có thể bấm **Khôi phục** để đưa về trạng thái hoạt động hoặc **Xóa vĩnh viễn** (chỉ cấp quyền cho Super Admin).
 4. Thử nghiệm tính năng an toàn **SSRF Guard**:
@@ -124,7 +124,7 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 ---
 
 ### Bước 6: Thực Thi Kiểm Thử Tự Động Theo Thời Gian Thực (Test Runner)
-1. Nhấn vào menu **Thực Thi Kiểm Thử** (hoặc nút **Chạy Test** nổi bật trên thanh Header, URL `/test-runner/`).
+1. Nhấn vào menu **Thực Thi Kiểm Thử** (hoặc nút **Chạy Test** nổi bật trên thanh Header, URL `/realtime-runner/`).
 2. Chọn dự án: `SauceDemo E-Commerce Core`.
 3. Chọn các kịch bản kiểm thử cần thực thi hồi quy.
 4. Bấm **Khởi Chạy Test**:
@@ -134,7 +134,7 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 ---
 
 ### Bước 7: Tra Cứu Lịch Sử, Báo Cáo Chi Tiết & Phân Tích Chuyên Sâu
-1. **Lịch Sử Phiên Chạy (`/test-runs/`):**
+1. **Lịch Sử Phiên Chạy (`/history/`):**
    - Tra cứu danh sách 148 phiên chạy có sẵn trong cơ sở dữ liệu mẫu.
    - Lọc phiên chạy theo Dự án, Trạng thái (Thành công, Thất bại, Đang chạy), Người thực thi và Ngày tháng.
 2. **Báo Cáo Chi Tiết (`/reports/`):**

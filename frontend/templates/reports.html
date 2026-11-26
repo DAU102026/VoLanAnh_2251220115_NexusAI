@@ -14,7 +14,7 @@
           Báo Cáo Chi Tiết Phiên Chạy
         </h1>
         <span id="reportHeaderBadge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs">
-          {{ test_run.run_code|default:"#RUN-20261104-001" }}
+          {{ test_run.run_code|default:"—" }}
         </span>
       </div>
       <p class="text-xs text-slate-500" id="reportHeaderSub">Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.</p>
@@ -63,8 +63,8 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Thời gian bắt đầu</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.started_at|date:"H:i:s"|default:"14:20:10" }}</div>
-            <span class="text-[11px] font-mono text-slate-500">{{ test_run.started_at|date:"d/m/Y"|default:"04/11/2026" }}</span>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.started_at|date:"H:i:s"|default:"—" }}</div>
+            <span class="text-[11px] font-mono text-slate-500">{{ test_run.started_at|date:"d/m/Y"|default:"—" }}</span>
           </div>
         </div>
 
@@ -74,9 +74,9 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Thời gian hoàn thành</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.completed_at|date:"H:i:s"|default:"14:20:52" }}</div>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.completed_at|date:"H:i:s"|default:"—" }}</div>
             <span class="text-[11px] font-mono text-emerald-600 font-semibold flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Trạng thái: {{ test_run.status|default:"COMPLETED" }}
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Trạng thái: {{ test_run.status|default:"—" }}
             </span>
           </div>
         </div>
@@ -87,7 +87,7 @@
           </div>
           <div class="space-y-0.5">
             <span class="text-xs font-medium text-slate-400">Tổng thời lượng thực thi</span>
-            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.duration|default:"42.0" }} giây</div>
+            <div class="text-xl font-bold text-slate-900 font-mono">{{ test_run.duration|default:"0.0" }} giây</div>
             <span class="text-[11px] font-semibold text-emerald-600">Playwright Chromium (Python Worker)</span>
           </div>
         </div>
@@ -278,7 +278,7 @@
       </div>
 
       <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
-        <span>URL mục tiêu: {{ test_run.project.url|default:"https://www.saucedemo.com" }}</span>
+        <span>URL mục tiêu: {{ test_run.project.url|default:"—" }}</span>
         <button type="button" onclick="closeScreenshotModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white font-semibold text-xs hover:bg-slate-900 transition">
           Đóng
         </button>
@@ -320,7 +320,7 @@
       }
       dataContainer.classList.remove('hidden');
       emptyContainer.classList.add('hidden');
-      headerBadge.textContent = '{{ test_run.run_code|default:"#RUN-20261104-001" }}';
+      headerBadge.textContent = '{{ test_run.run_code|default:"—" }}';
       headerBadge.className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs';
       headerSub.textContent = 'Kết quả thực thi tự động qua Playwright Python Worker từ dữ liệu bảng TestStep trong CSDL.';
     }

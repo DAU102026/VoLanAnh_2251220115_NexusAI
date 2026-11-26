@@ -36,7 +36,7 @@
             <a href="{% url 'ai_review' %}"
                 class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/90 text-xs font-bold transition flex items-center gap-2 shadow-2xs">
                 <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
-                <span>Màn Duyệt Kịch Bản ({{ draft_count|default:6 }} Chờ Duyệt)</span>
+                <span>Màn Duyệt Kịch Bản ({{ draft_count|default:0 }} Chờ Duyệt)</span>
             </a>
         </div>
     </div>
@@ -155,7 +155,7 @@
                     <div class="relative">
                         <i data-lucide="globe" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
                         <input type="url" id="targetUrlInput" name="target_url" required
-                            value="{{ active_project.url|default:'https://www.saucedemo.com' }}"
+                            value="{{ active_project.url|default:'' }}"
                             placeholder="https://example.com"
                             class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-2xs transition">
                     </div>
@@ -294,7 +294,7 @@
                     </div>
                     <div class="p-2 rounded bg-white/5 border border-white/10">
                         <span class="text-slate-400 text-[10px] block">CẤP 2 CẢNH BÁO</span>
-                        <span class="font-bold text-amber-300" id="cap2FailedSummary">{{ cap2_failed_count|default:1 }} lỗi selector</span>
+                        <span class="font-bold text-amber-300" id="cap2FailedSummary">{{ cap2_failed_count|default:0 }} lỗi selector</span>
                     </div>
                     <div class="p-2 rounded bg-white/5 border border-white/10">
                         <span class="text-slate-400 text-[10px] block">LƯU VÀO DRAFT</span>

@@ -56,11 +56,11 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỶ LỆ DUYỆT AI</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-emerald-600" id="meter-approval-rate">
-                    {{ approval_rate|default:'72.0' }}%
+                    {{ approval_rate|default:'0.0' }}%
                 </h2>
                 <span
                     class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    {{ approved_count|default:'18' }}/{{ total_count|default:'25' }} Kịch bản
+                    {{ approved_count|default:'0' }}/{{ total_count|default:'0' }} Kịch bản
                 </span>
             </div>
             <p class="text-[11px] text-slate-500 mt-2 font-medium whitespace-nowrap truncate"
@@ -73,7 +73,7 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">CHỜ DUYỆT (DRAFT)</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-amber-600" id="meter-draft-count">
-                    {{ draft_count|default:'6' }}
+                    {{ draft_count|default:'0' }}
                 </h2>
                 <span
                     class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">Hàng
@@ -89,7 +89,7 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ĐÃ PHÊ DUYỆT (ACTIVE)</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-indigo-600" id="meter-active-count">
-                    {{ approved_count|default:'18' }}
+                    {{ approved_count|default:'0' }}
                 </h2>
                 <span
                     class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">Sẵn
@@ -105,7 +105,7 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ĐÃ TỪ CHỐI (ARCHIVED)</span>
             <div class="flex items-baseline justify-between mt-2">
                 <h2 class="text-3xl font-display font-extrabold text-slate-700" id="meter-archived-count">
-                    {{ archived_count|default:'1' }}
+                    {{ archived_count|default:'0' }}
                 </h2>
                 <span
                     class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">Được
@@ -141,22 +141,22 @@
             class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold select-none flex-wrap">
             <button onclick="filterReviewStatus('ALL')" id="filter-status-ALL"
                 class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition">
-                Tất cả ({{ total_count|default:'25' }})
+                Tất cả ({{ total_count|default:'0' }})
             </button>
             <button onclick="filterReviewStatus('DRAFT')" id="filter-status-DRAFT"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                <span>Chờ duyệt ({{ draft_count|default:'6' }})</span>
+                <span>Chờ duyệt ({{ draft_count|default:'0' }})</span>
             </button>
             <button onclick="filterReviewStatus('ACTIVE')" id="filter-status-ACTIVE"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                <span>Đã phê duyệt ({{ approved_count|default:'18' }})</span>
+                <span>Đã phê duyệt ({{ approved_count|default:'0' }})</span>
             </button>
             <button onclick="filterReviewStatus('ARCHIVED')" id="filter-status-ARCHIVED"
                 class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
                 <i data-lucide="archive" class="w-3.5 h-3.5 text-slate-500"></i>
-                <span>Đã từ chối ({{ archived_count|default:'1' }})</span>
+                <span>Đã từ chối ({{ archived_count|default:'0' }})</span>
             </button>
         </div>
 

@@ -53,7 +53,7 @@ def generate_architecture_diagram():
             fontsize=8.3, color='#0f172a', va='center', linespacing=1.35)
 
     # Dispatch arrows from Layer 2
-    # Left arrow down to Redis
+    # Left arrow down to DB-Backed Queue
     ax.annotate('', xy=(26, 52), xytext=(26, 60),
                 arrowprops=dict(arrowstyle="->", color="#ea580c", lw=2.2))
     ax.text(26, 56.0, "Đẩy Job bất đồng bộ (<100ms)", 
@@ -68,22 +68,22 @@ def generate_architecture_diagram():
             bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#059669", lw=1))
 
     # -------------------------------------------------------------
-    # LAYER 3: TASK BROKER & QUEUE (y = 39 to 52, x = 4 to 48)
+    # LAYER 3: DB-BACKED TASK QUEUE & STATE (y = 39 to 52, x = 4 to 48)
     # -------------------------------------------------------------
     p3 = patches.FancyBboxPatch((4, 39), 44, 13, boxstyle="round,pad=0.4", ec="#ea580c", fc="#fff7ed", lw=2)
     ax.add_patch(p3)
-    ax.text(6.5, 48.5, "3. HÀNG ĐỢI TÁC VỤ (TASK BROKER - REDIS)", fontsize=9.5, fontweight='bold', color='#c2410c')
+    ax.text(6.5, 48.5, "3. HÀNG ĐỢI & TRẠNG THÁI CSDL (DB-BACKED QUEUE)", fontsize=9.5, fontweight='bold', color='#c2410c')
     ax.text(6.5, 43.5,
-            "• Redis 7.x In-Memory Message Broker / Celery Task Queue\n"
-            "• Quản lý 2 hàng đợi độc lập:\n"
-            "  - scan_and_generate_queue: Tác vụ cào DOM & sinh test case bằng AI\n"
-            "  - test_execution_queue: Tác vụ thực thi kịch bản kiểm thử",
-            fontsize=7.8, color='#0f172a', va='center', linespacing=1.25)
+            "• Lưu trạng thái, logs_json & tín hiệu hủy (cancel_requested) vào CSDL\n"
+            "• Tự động đối soát phục hồi phiên gián đoạn khi máy chủ khởi động lại\n"
+            "• Điều phối 2 luồng nghiệp vụ chính:\n"
+            "  - AIGenerationJob (QUEUED/CRAWLING/GENERATING) | TestRun FIFO (FR-5.8)",
+            fontsize=7.6, color='#0f172a', va='center', linespacing=1.25)
 
     # Arrow 3 -> 4 (Worker Consume)
     ax.annotate('', xy=(26, 32), xytext=(26, 39),
                 arrowprops=dict(arrowstyle="->", color="#c2410c", lw=2.2))
-    ax.text(26, 35.5, "Worker nhận Job chạy ngầm", 
+    ax.text(26, 35.5, "ThreadPoolExecutor nhận Job", 
             ha='center', va='center', fontsize=8.0, color='#c2410c', fontweight='bold',
             bbox=dict(boxstyle="round,pad=0.25", fc="#ffffff", ec="#c2410c", lw=1))
 
@@ -92,35 +92,34 @@ def generate_architecture_diagram():
     # -------------------------------------------------------------
     p4 = patches.FancyBboxPatch((4, 15), 44, 17, boxstyle="round,pad=0.4", ec="#7c3aed", fc="#faf5ff", lw=2)
     ax.add_patch(p4)
-    ax.text(6.5, 29.0, "4. WORKER NỀN TỰ ĐỘNG (BACKGROUND WORKER ENGINE)", fontsize=9.2, fontweight='bold', color='#6d28d9')
+    ax.text(6.5, 29.0, "4. WORKER NỀN ĐA LUỒNG (THREADPOOLEXECUTOR ENGINE)", fontsize=9.0, fontweight='bold', color='#6d28d9')
     ax.text(6.5, 21.5,
-            "• Celery Multi-threaded Background Workers độc lập\n"
-            "• Playwright Headless Chromium Engine (Context cô lập)\n"
+            "• Bounded ThreadPoolExecutor (Max 4 TestRun / 2 AI Job, Timeout 300s/180s)\n"
+            "• Playwright Headless Chromium Engine (Context cô lập + Polling hủy DB)\n"
             "• Thực thi tuần tự TestStep, kiểm tra Assertion, chụp Screenshot lỗi\n"
-            "• AI Pipeline: Rút gọn DOM, gọi Gemini 3.5 Flash-Lite, xử lý Retry 2 lần\n"
+            "• AI Pipeline: gemini-3.5-flash-lite + Fallback Chain & Retry 2 lần Pydantic\n"
             "• Thẩm định 5 cấp độ (Schema, DOM Grounding, Assertion, Dry-run)",
-            fontsize=7.4, color='#0f172a', va='center', linespacing=1.25)
+            fontsize=7.3, color='#0f172a', va='center', linespacing=1.25)
 
     # -------------------------------------------------------------
     # LAYER 5: PERSISTENCE & STORAGE (y = 15 to 52, x = 58 to 96)
     # -------------------------------------------------------------
     p5 = patches.FancyBboxPatch((58, 15), 38, 37, boxstyle="round,pad=0.4", ec="#059669", fc="#ecfdf5", lw=2)
     ax.add_patch(p5)
-    ax.text(60.5, 49.0, "5. TẦNG DỮ LIỆU & LƯU TRỮ (PERSISTENCE LAYER)", fontsize=9.5, fontweight='bold', color='#047857')
+    ax.text(60.5, 49.0, "5. TẦNG DỮ LIỆU BỀN VỮNG (PERSISTENT STORAGE)", fontsize=9.3, fontweight='bold', color='#047857')
     ax.text(60.5, 32.5,
-            "• MySQL 8.0 Relational Database (Toàn vẹn ACID, Foreign Keys):\n"
+            "• MySQL 8.0 (Local/Docker & Cloud SSL - Không fallback SQLite):\n"
             "  - User, UserProfile (Tài khoản & System RBAC: Admin, User)\n"
-            "  - Project (kèm test_credentials mã hóa AES-256, is_deleted)\n"
+            "  - Project (kèm test_credentials mã hóa Fernet AES-256, is_deleted)\n"
             "  - ProjectMember (Phân quyền dự án: Owner, QA Lead, Dev...)\n"
             "  - TestCase, TestStep (Kịch bản đa bước & 8 loại Assertion)\n"
-            "  - AIGenerationJob (Quản lý phiên sinh test, token, thời gian)\n"
-            "  - TestRun (Phiên chạy kiểm thử ngầm, error_tests)\n"
+            "  - AIGenerationJob (Trạng thái, cancel_requested, model_name, token)\n"
+            "  - TestRun (running_tests, cancel_requested, logs_json, duration)\n"
             "  - TestResult (Chi tiết ca test, snapshot các bước thực thi)\n"
             "  - AIEvaluationLog (Nhật ký thẩm định AI, reviewer_id)\n\n"
-            "• Media & Artifact Storage (Hệ thống tệp lưu trữ):\n"
-            "  - Failure Screenshots (Bằng chứng ảnh chụp màn hình lỗi)\n"
-            "  - Playwright Trace Logs & Execution JSON History",
-            fontsize=7.5, color='#0f172a', va='center', linespacing=1.25)
+            "• Media & Export Storage:\n"
+            "  - Failure Screenshots & Báo cáo CSV chuẩn UTF-8 BOM",
+            fontsize=7.4, color='#0f172a', va='center', linespacing=1.25)
 
     # Bidirectional Connecting Arrows between Layer 4 (Worker) and Layer 5 (Storage)
     # Arrow 1: Worker reads TestCase / TestStep from MySQL (Requested by GVHD!)
@@ -143,9 +142,9 @@ def generate_architecture_diagram():
     # Box 6A: Google Gemini 3.5 Flash-Lite API (x = 4 to 48)
     p6a = patches.FancyBboxPatch((4, 1), 44, 9.5, boxstyle="round,pad=0.35", ec="#dc2626", fc="#fef2f2", lw=1.8, ls="--")
     ax.add_patch(p6a)
-    ax.text(6.5, 7.8, "HỆ THỐNG BÊN NGOÀI: GOOGLE GEMINI 3.5 FLASH-LITE API", fontsize=8.8, fontweight='bold', color='#b91c1c')
+    ax.text(6.5, 7.8, "HỆ THỐNG BÊN NGOÀI: GOOGLE GEMINI 3.5 FLASH-LITE + FALLBACK", fontsize=8.4, fontweight='bold', color='#b91c1c')
     ax.text(6.5, 4.2, 
-            "• Google Generative AI Cloud Service (Context Window 1M tokens)\n"
+            "• Chuỗi tự chuyển lỗi: 3.5-flash-lite -> 2.5-flash-lite -> 2.5-flash -> 2.0-flash\n"
             "• Tiếp nhận prompt DOM rút gọn, suy luận và phản hồi mảng JSON Test Case",
             fontsize=7.4, color='#0f172a', va='center', linespacing=1.2)
 
@@ -228,21 +227,22 @@ def generate_erd_diagram():
                 "• date_joined (DATETIME)",
                 "#0284c7", "#1e40af", "#eff6ff", font_size=7.4)
 
-    # 3. AIGenerationJob (Col 3, top, y = 68 to 94)
-    draw_entity(71, 68, 26, 26, "AIGenerationJob",
+    # 3. AIGenerationJob (Col 3, top, y = 68 to 95)
+    draw_entity(71, 68, 26, 27, "AIGenerationJob",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• project_id (FK -> Project.id)\n"
                 "• target_url (VARCHAR 500, URL cào)\n"
-                "• status (PENDING | CRAWLING |\n"
-                "          GENERATING | COMPLETED | FAILED)\n"
+                "• status (QUEUED | CRAWLING | GENERATING\n"
+                "          | COMPLETED | FAILED | CANCELLED)\n"
+                "• cancel_requested (BOOL) | model_name\n"
                 "• prompt_tokens, completion_tokens (INT)\n"
                 "• duration (FLOAT, thời gian sinh)\n"
                 "• generated_count, approved_count (INT)\n"
                 "• rejected_count (INT, từ chối)\n"
-                "• scanned_elements_json (JSON, 30 DOM)\n"
+                "• scanned_elements_json (JSON, <=30 DOM)\n"
                 "• created_by_id (FK -> User.id)\n"
                 "• created_at, updated_at (DATETIME)",
-                "#b91c1c", "#991b1b", "#fef2f2", font_size=6.8)
+                "#b91c1c", "#991b1b", "#fef2f2", font_size=6.5)
 
     # Arrow: User -> UserProfile (1:1) - Pure Horizontal Left in Row 1!
     ax.annotate('', xy=(29, 85), xytext=(37, 85),
@@ -276,7 +276,7 @@ def generate_erd_diagram():
                 "• description (TEXT, Mô tả dự án)\n"
                 "• owner_id (FK -> User.id)\n"
                 "• test_credentials (TEXT, mã hóa AES)\n"
-                "• is_deleted (BOOL, Soft Delete 30d)\n"
+                "• is_deleted (BOOL, Soft Delete)\n"
                 "• created_at, updated_at (DATETIME)",
                 "#0d9488", "#0f766e", "#f0fdfa", font_size=7.2)
 
@@ -284,15 +284,15 @@ def generate_erd_diagram():
     draw_entity(71, 40, 26, 25, "TestRun",
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• project_id (FK -> Project.id)\n"
-                "• run_code (VARCHAR 50, UNIQUE)\n"
+                "• run_code (VARCHAR 64, UNIQUE)\n"
                 "• trigger_type (MANUAL | API)\n"
                 "• status (QUEUED | RUNNING |\n"
                 "          COMPLETED | FAILED | CANCELLED)\n"
-                "• total_tests, passed_tests, failed_tests\n"
-                "• error_tests (INT) | duration (FLOAT)\n"
-                "• triggered_by_id (FK -> User.id)\n"
+                "• total_tests, passed, failed, error_tests\n"
+                "• running_tests (INT) | cancel_requested (BOOL)\n"
+                "• duration (FLOAT) | triggered_by_id (FK)\n"
                 "• started_at, completed_at (DATETIME)",
-                "#ea580c", "#c2410c", "#fff7ed", font_size=7.0)
+                "#ea580c", "#c2410c", "#fff7ed", font_size=6.7)
 
     # Arrow: User -> Project (1:N owns) - Pure Vertical Down in Col 2!
     ax.annotate('', xy=(50, 65), xytext=(50, 74),
@@ -372,7 +372,7 @@ def generate_erd_diagram():
                 "• id (PK, INT, AUTO_INCREMENT)\n"
                 "• test_run_id (FK -> TestRun.id)\n"
                 "• test_case_id (FK -> TestCase.id)\n"
-                "• status (PASSED | FAILED | ERROR | SKIPPED)\n"
+                "• status (PASSED | FAILED | ERROR)\n"
                 "• duration (FLOAT, thời gian chạy)\n"
                 "• error_message (TEXT, chi tiết lỗi)\n"
                 "• failed_step_number (INT)\n"
@@ -555,43 +555,43 @@ def generate_sequence_diagrams():
     l1 = [
         ("QA / Browser", "#eff6ff", "#1d4ed8"),
         ("Django API", "#f0fdf4", "#15803d"),
-        ("Redis / Celery", "#fff7ed", "#c2410c"),
+        ("ThreadPool (2)", "#fff7ed", "#c2410c"),
         ("Playwright", "#faf5ff", "#7c3aed"),
-        ("Gemini 2.5", "#fef2f2", "#b91c1c"),
+        ("Gemini 3.5+FB", "#fef2f2", "#b91c1c"),
         ("MySQL 8.0", "#f8fafc", "#334155"),
     ]
-    xs1 = setup_seq_ax(ax1, "LUỒNG 1: QUÉT DOM & SINH TEST AI (KÈM NHÁNH LỖI & RETRY)", l1)
+    xs1 = setup_seq_ax(ax1, "LUỒNG 1: QUÉT DOM & SINH TEST AI (THREADPOOL + FALLBACK MODEL + HỦY)", l1)
     u, dj, cel, pw, ai, db = xs1
 
-    draw_msg(ax1, u, dj, 86, "1. POST /api/ai/scan-and-generate/ (url, project_id)")
+    draw_msg(ax1, u, dj, 86, "1. POST /api/ai-generate/ (url, project_id, async=true)")
     draw_msg(ax1, dj, dj, 82, "2. Kiểm tra SSRF Whitelist (settings.py/.env)", color='#0f766e')
 
     # Alt 1: SSRF Error
     draw_alt_box(ax1, 4, 73.0, 42, 6.8, "ALT 1: LỖI SSRF / IP NỘI BỘ NGOÀI WHITELIST", "#dc2626", "#fef2f2")
     draw_msg(ax1, dj, u, 74.6, "HTTP 400 Bad Request (Chặn truy cập, dừng luồng)", color='#b91c1c', ls='--', bold=True)
 
-    draw_msg(ax1, dj, db, 69.0, "3. Tạo AIGenerationJob (PENDING)", color='#334155')
-    draw_msg(ax1, dj, cel, 65.0, "4. Đẩy scan_and_generate_task -> Redis Queue", color='#c2410c')
-    draw_msg(ax1, dj, u, 61.0, "HTTP 202 Accepted (task_id)", color='#15803d', ls='--')
-    draw_msg(ax1, cel, db, 57.0, "5. Cập nhật status = CRAWLING", color='#334155')
+    draw_msg(ax1, dj, db, 69.0, "3. Tạo AIGenerationJob (QUEUED, cancel_requested=False)", color='#334155')
+    draw_msg(ax1, dj, cel, 65.0, "4. Submit execute_ai_generation_task -> ThreadPool (timeout 180s)", color='#c2410c')
+    draw_msg(ax1, dj, u, 61.0, "HTTP 202 Accepted (job_id)", color='#15803d', ls='--')
+    draw_msg(ax1, cel, db, 57.0, "5. Kiểm tra cancel_requested DB -> status = CRAWLING", color='#334155')
     draw_msg(ax1, cel, pw, 53.0, "6. Cào DOM (<=30 phần tử) + kiểm tra Redirect", color='#7c3aed')
     draw_msg(ax1, pw, cel, 49.0, "Trả mảng DOM (scanned_elements_json)", color='#7c3aed', ls='--')
     draw_msg(ax1, cel, db, 45.0, "7. Lưu scanned_elements_json | status = GENERATING", color='#334155')
-    draw_msg(ax1, cel, ai, 41.0, "8. Prompt ({{username}}/{{password}}), timeout 30s, delay 4-5s", color='#b91c1c', bold=True)
+    draw_msg(ax1, cel, ai, 41.0, "8. Gọi gemini-3.5-flash-lite ({{username}}/{{password}}), timeout 35s", color='#b91c1c', bold=True)
 
-    # Alt 2: Schema Retry
-    draw_alt_box(ax1, 29, 28.5, 67, 10.5, "ALT 2: SAI JSON SCHEMA (RETRY TỐI ĐA 2 LẦN, DELAY 4-5s)", "#d97706", "#fffbeb")
-    draw_msg(ax1, ai, cel, 33.8, "JSON thiếu trường / sai Pydantic Schema", color='#b45309', ls='--')
-    draw_msg(ax1, cel, ai, 29.8, "Retry (<=2 lần, delay 4-5s) kèm lỗi Pydantic (tối đa <=95s)", color='#b45309', bold=True)
+    # Alt 2: Schema Retry & Model Fallback
+    draw_alt_box(ax1, 29, 28.5, 67, 10.5, "ALT 2: RETRY PYDANTIC (2 LẦN) & FALLBACK MÔ HÌNH THEO THỨ TỰ", "#d97706", "#fffbeb")
+    draw_msg(ax1, ai, cel, 33.8, "JSON sai Schema hoặc 429/404/503 -> Retry hoặc chuyển model dự phòng", color='#b45309', ls='--')
+    draw_msg(ax1, cel, ai, 29.8, "Thứ tự: 3.5-flash-lite -> 2.5-flash-lite -> 2.5-flash -> 2.0-flash", color='#b45309', bold=True)
 
-    # Alt 3: 429 Quota / Timeout / Fail after retries
-    draw_alt_box(ax1, 29, 17.5, 67, 9.8, "ALT 3: LỖI HTTP 429 QUOTA / TIMEOUT >30s / HẾT 2 LẦN RETRY", "#dc2626", "#fef2f2")
-    draw_msg(ax1, ai, cel, 22.3, "HTTP 429 / TimeoutException / Vẫn sai Schema", color='#b91c1c', ls='--')
-    draw_msg(ax1, cel, db, 18.6, "Cập nhật AIGenerationJob -> FAILED + error_message", color='#b91c1c', bold=True)
+    # Alt 3: Cancel / Timeout / Fail
+    draw_alt_box(ax1, 29, 17.5, 67, 9.8, "ALT 3: HỦY (POST /cancel/) / TIMEOUT >180s / HẾT MÔ HÌNH DỰ PHÒNG", "#dc2626", "#fef2f2")
+    draw_msg(ax1, ai, cel, 22.3, "cancel_requested=True trong DB / TimeoutError / 429 toàn chuỗi", color='#b91c1c', ls='--')
+    draw_msg(ax1, cel, db, 18.6, "Cập nhật AIGenerationJob -> CANCELLED hoặc FAILED + error_message", color='#b91c1c', bold=True)
 
-    draw_msg(ax1, cel, cel, 14.0, "9. Thẩm định Cấp 2 (DOM + quy định trang sau) & Cấp 3", color='#0f766e', bold=True)
-    draw_msg(ax1, cel, db, 10.0, "10. Lưu TestCase (DRAFT, generation_job_id) & Job COMPLETED", color='#15803d', bold=True)
-    draw_msg(ax1, u, dj, 6.0, "11. Polling /tasks/<id>/status/ -> Hiện danh sách DRAFT duyệt HITL", color='#1e40af', ls='--')
+    draw_msg(ax1, cel, cel, 14.0, "9. Thẩm định 5 cấp (Cấp 1 Schema, Cấp 2 DOM, Cấp 3 Assertion)", color='#0f766e', bold=True)
+    draw_msg(ax1, cel, db, 10.0, "10. Lưu TestCase (DRAFT), model_name thực tế & Job COMPLETED", color='#15803d', bold=True)
+    draw_msg(ax1, u, dj, 6.0, "11. Polling /api/generation-jobs/<id>/status/ -> Hiện DRAFT duyệt HITL", color='#1e40af', ls='--')
 
     # ------------------------------------------------------------------
     # PHẢI: LUỒNG 2 — CHẠY TEST BẤT ĐỒNG BỘ, ĐỒNG THỜI & HỦY PHIÊN
@@ -599,43 +599,43 @@ def generate_sequence_diagrams():
     l2 = [
         ("QA / Browser", "#eff6ff", "#1d4ed8"),
         ("Django API", "#f0fdf4", "#15803d"),
-        ("Redis / 4 Workers", "#fff7ed", "#c2410c"),
+        ("ThreadPool (<=4)", "#fff7ed", "#c2410c"),
         ("Playwright", "#faf5ff", "#7c3aed"),
         ("MySQL 8.0", "#f8fafc", "#334155"),
     ]
-    xs2 = setup_seq_ax(ax2, "LUỒNG 2: THỰC THI TESTRUN BẤT ĐỒNG BỘ, ĐỒNG THỜI & HỦY PHIÊN", l2)
+    xs2 = setup_seq_ax(ax2, "LUỒNG 2: THỰC THI TESTRUN BẰNG THREADPOOL, ĐỒNG THỜI & HỦY TRONG CSDL", l2)
     u2, dj2, cel2, pw2, db2 = xs2
 
     draw_msg(ax2, u2, dj2, 86, "1. POST /api/test-runs/create/ (project_id)")
     draw_msg(ax2, dj2, db2, 81.5, "2. Kiểm tra TestCase ACTIVE (>0) & phiên đang chạy cùng dự án", color='#0f766e', bold=True)
-    draw_msg(ax2, dj2, db2, 77.0, "3. Tạo TestRun (status = QUEUED, triggered_by_id)", color='#334155')
-    draw_msg(ax2, dj2, cel2, 72.5, "4. Đẩy job vào Redis Queue (tối đa 4 Workers song song)", color='#c2410c', bold=True)
-    draw_msg(ax2, dj2, u2, 68.0, "HTTP 202 Accepted (<100ms, run_id)", color='#15803d', ls='--')
+    draw_msg(ax2, dj2, db2, 77.0, "3. Tạo TestRun (status = QUEUED, cancel_requested=False)", color='#334155')
+    draw_msg(ax2, dj2, cel2, 72.5, "4. Submit execute_test_run_task -> ThreadPool (Max 4 luồng, 300s)", color='#c2410c', bold=True)
+    draw_msg(ax2, dj2, u2, 68.0, "HTTP 202 Accepted (<200ms, run_id)", color='#15803d', ls='--')
 
     # Alt Concurrent
     draw_alt_box(ax2, 26, 57.5, 70, 8.5, "NGHIỆP VỤ CHẠY ĐỒNG THỜI (FR-5.8)", "#0284c7", "#f0f9ff")
-    draw_msg(ax2, cel2, cel2, 60.0, "Cùng dự án -> Xếp hàng FIFO (QUEUED) | Khác dự án -> Chạy song song (<=4 Workers)", color='#0369a1', bold=True)
+    draw_msg(ax2, cel2, cel2, 60.0, "Cùng dự án -> Xếp hàng FIFO (QUEUED DB) | Khác dự án -> Song song (<=4 Thread)", color='#0369a1', bold=True)
 
     draw_msg(ax2, cel2, db2, 53.5, "5. Worker nhận job -> TestRun = RUNNING, đọc TestStep", color='#334155')
-    draw_msg(ax2, cel2, pw2, 49.0, "6. Mở BrowserContext cô lập, chạy bước (timeout 10s/bước)", color='#7c3aed')
+    draw_msg(ax2, cel2, pw2, 49.0, "6. Mở BrowserContext cô lập, kiểm tra SSRF & timeout 10s/bước", color='#7c3aed')
 
     # Alt Step Error
     draw_alt_box(ax2, 46, 36.5, 51, 10.5, "ALT 1: TESTSTEP LỖI / TIMEOUT 10s (NFR-3)", "#d97706", "#fffbeb")
     draw_msg(ax2, pw2, cel2, 42.5, "AssertionError / TimeoutError", color='#b45309', ls='--')
-    draw_msg(ax2, cel2, db2, 38.5, "Chụp screenshot_path + lưu trace_path -> TestResult FAILED", color='#b45309', bold=True)
+    draw_msg(ax2, cel2, db2, 38.5, "Chụp screenshot_path -> Ghi TestResult FAILED vào CSDL", color='#b45309', bold=True)
 
     # Alt Infra Error
     draw_alt_box(ax2, 46, 26.0, 51, 8.8, "ALT 2: LỖI HẠ TẦNG / TIMEOUT PHIÊN > 300s (NFR-5)", "#dc2626", "#fef2f2")
-    draw_msg(ax2, cel2, db2, 28.5, "Cập nhật TestRun -> FAILED (Phiên sự cố)", color='#b91c1c', bold=True)
+    draw_msg(ax2, cel2, db2, 28.5, "Cập nhật TestRun -> FAILED trong CSDL (kể cả khi restart)", color='#b91c1c', bold=True)
 
     # Alt Cancel FR-5.7
-    draw_alt_box(ax2, 4, 13.0, 93, 11.2, "ALT 3: NGƯỜI DÙNG HỦY PHIÊN CHẠY (FR-5.7)", "#7c3aed", "#faf5ff")
-    draw_msg(ax2, u2, dj2, 19.5, "POST /api/test-runs/<id>/cancel/", color='#6d28d9', bold=True)
-    draw_msg(ax2, dj2, cel2, 16.5, "Celery revoke(terminate=True) -> Đóng BrowserContext", color='#6d28d9', bold=True)
-    draw_msg(ax2, cel2, db2, 14.0, "TestRun = CANCELLED | Test chưa chạy -> TestResult SKIPPED", color='#6d28d9', bold=True)
+    draw_alt_box(ax2, 4, 13.0, 93, 11.2, "ALT 3: NGƯỜI DÙNG HỦY PHIÊN CHẠY (FR-5.7 - TÍN HIỆU LƯU CSDL)", "#7c3aed", "#faf5ff")
+    draw_msg(ax2, u2, dj2, 19.5, "POST /api/test-runs/<id>/cancel/ (409 nếu đã kết thúc)", color='#6d28d9', bold=True)
+    draw_msg(ax2, dj2, db2, 16.5, "Ghi cancel_requested=True & CANCELLED vào CSDL -> Worker đọc DB dừng", color='#6d28d9', bold=True)
+    draw_msg(ax2, cel2, db2, 14.0, "Đóng BrowserContext | Ca chưa chạy -> TestResult ERROR (Bị hủy)", color='#6d28d9', bold=True)
 
-    draw_msg(ax2, cel2, db2, 9.0, "7. Hoàn tất danh sách -> TestRun = COMPLETED (lưu tổng kết)", color='#15803d', bold=True)
-    draw_msg(ax2, u2, dj2, 5.0, "8. Polling GET /api/test-runs/<id>/status/ (1.5s) -> Hiển thị Báo cáo", color='#1e40af', ls='--')
+    draw_msg(ax2, cel2, db2, 9.0, "7. Hoàn tất -> TestRun = COMPLETED & tự kích hoạt phiên QUEUED kế tiếp", color='#15803d', bold=True)
+    draw_msg(ax2, u2, dj2, 5.0, "8. Polling GET /api/test-runs/<id>/status/ (1.5s) đọc từ CSDL -> Báo cáo", color='#1e40af', ls='--')
 
     plt.tight_layout()
     plt.savefig('docs/images/sequence_diagrams.png', bbox_inches='tight', pad_inches=0.25, dpi=220)

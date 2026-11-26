@@ -36,7 +36,7 @@ Hệ thống NexusAI áp dụng mô hình phân quyền **2 Tầng độc lập*
 ### 2.1. Động Cơ Sinh Kịch Bản AI & Quét DOM
 
 #### `POST /api/ai-generate/`
-Kích hoạt tiến trình quét DOM và sinh kịch bản kiểm thử E2E thông qua Google Gemini AI (`gemini-3.5-flash-lite`), sau đó tự động thẩm định chất lượng 5 Cấp (NFR-9).
+Kích hoạt tiến trình quét DOM và sinh kịch bản kiểm thử E2E thông qua Google Gemini AI (`gemini-3.5-flash-lite`, kèm chuỗi mô hình dự phòng `gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash`), sau đó tự động thẩm định chất lượng 5 Cấp (NFR-9). Thực thi nền qua `ThreadPoolExecutor` (giới hạn 2 AI Job đồng thời, timeout 180s, trạng thái & tín hiệu hủy lưu trong CSDL).
 
 - **Quyền hạn:** `OWNER`, `QA_LEAD`, `QA_ENGINEER`
 - **Request Body (JSON):**
@@ -83,12 +83,29 @@ Truy vấn tiến độ thời gian thực của tác vụ sinh kịch bản AI.
   }
   ```
 - **Các trạng thái của Job (`status`):**
-  - `QUEUED`: Đang chờ worker tiếp nhận.
+  - `QUEUED`: Đang chờ ThreadPoolExecutor tiếp nhận.
   - `CRAWLING`: Đang phân tích cấu trúc DOM trang đích bằng Playwright.
-  - `GENERATING`: Đang gọi Gemini AI Engine sinh test steps chuẩn Pydantic schema.
-  - `EVALUATING`: Đang thực hiện thẩm định 5 Cấp & Dry-run sandbox.
+  - `GENERATING`: Đang gọi Gemini AI Engine (hoặc mô hình dự phòng) sinh test steps chuẩn Pydantic schema.
   - `COMPLETED`: Đã hoàn tất và lưu các test case DRAFT vào CSDL.
-  - `FAILED`: Gặp lỗi trong quá trình xử lý (lỗi mạng, timeout, parse JSON).
+  - `FAILED`: Gặp lỗi trong quá trình xử lý (lỗi mạng, timeout 180s, parse JSON, 429).
+  - `CANCELLED`: Người dùng chủ động hủy tác vụ qua nút Hủy.
+
+---
+
+#### `POST /api/generation-jobs/<id>/cancel/`
+Hủy bỏ tác vụ quét DOM & sinh kịch bản AI đang chạy (`QUEUED`, `CRAWLING`, `GENERATING`). Tín hiệu hủy được ghi trực tiếp vào cột `cancel_requested` trong CSDL.
+
+- **Quyền hạn:** `OWNER`, `QA_LEAD`, `QA_ENGINEER`
+- **Response 200 OK:**
+  ```json
+  {
+    "success": true,
+    "job_id": 6,
+    "status": "CANCELLED",
+    "message": "Đã hủy tác vụ AI Job #6 thành công."
+  }
+  ```
+- **Response 409 Conflict:** Khi job đã ở trạng thái kết thúc (`COMPLETED`, `FAILED`, `CANCELLED`).
 
 ---
 
@@ -244,17 +261,32 @@ Xuất toàn bộ kết quả kiểm thử của dự án ra định dạng CSV 
 ---
 
 #### `GET /api/health/`
-Endpoint giám sát trạng thái sức khỏe hạ tầng (Health Check Probe) cho Render Cloud hoặc Kubernetes.
+Endpoint giám sát trạng thái sức khỏe hạ tầng (Health Check Probe) cho Render Cloud hoặc Docker.
 
 - **Response 200 OK:**
   ```json
   {
-    "status": "healthy",
-    "timestamp": "2026-11-25T14:35:00Z",
-    "database": "connected",
-    "broker": "redis://ready",
-    "worker": "celery_active",
-    "version": "v2.4"
+    "success": true,
+    "database": { "ok": true, "engine": "mysql" },
+    "playwright": { "ok": true },
+    "gemini": {
+      "configured": true,
+      "model": "gemini-3.5-flash-lite",
+      "fallback_models": [
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash"
+      ]
+    },
+    "worker": {
+      "engine": "ThreadPoolExecutor (DB-Backed State & Cancel)",
+      "max_concurrent_runs": 4,
+      "max_concurrent_ai_jobs": 2,
+      "test_run_timeout_seconds": 300,
+      "ai_job_timeout_seconds": 180
+    },
+    "ssrf_whitelist_count": 1
   }
   ```
 

@@ -14,7 +14,7 @@ playwright install --with-deps chromium
 echo "==> [3/5] Collecting static assets via WhiteNoise..."
 python backend/manage.py collectstatic --no-input
 
-echo "==> [4/5] Applying database schema migrations (Persistent PostgreSQL/MySQL)..."
+echo "==> [4/5] Applying database schema migrations (Persistent MySQL 8.0)..."
 python backend/manage.py migrate
 
 echo "==> [5/5] Seeding demo data if database is empty..."
