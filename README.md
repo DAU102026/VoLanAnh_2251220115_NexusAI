@@ -6,7 +6,7 @@
 
 > [!IMPORTANT]
 > **Kiến trúc Dữ liệu Bền vững & Thực thi Nền trên Render Cloud:**
-> - **Cơ sở dữ liệu bền vững:** Hệ thống KHÔNG sử dụng SQLite Ephemeral trên Render và đã **loại bỏ cơ chế tự chuyển sang SQLite khi MySQL lỗi**. Khi triển khai trên Render Cloud, hệ thống kết nối trực tiếp tới **TiDB Cloud Starter (tương thích MySQL 8.0, TLS `VERIFY_IDENTITY`)** thông qua biến môi trường `DATABASE_URL` nhằm bảo toàn 100% dữ liệu sau mỗi lần máy chủ khởi động lại.
+> - **Cơ sở dữ liệu bền vững duy nhất:** Hệ thống kết nối trực tiếp tới **TiDB Cloud Starter (tương thích MySQL 8.0, TLS `VERIFY_IDENTITY`, cổng `4000`)** thông qua biến môi trường `DATABASE_URL` nhằm bảo toàn 100% dữ liệu ACID sau mỗi lần máy chủ khởi động lại.
 > - **Thực thi nền bằng Thread (`ThreadPoolExecutor`):** Các tác vụ quét DOM/sinh AI và chạy Playwright được điều phối qua `ThreadPoolExecutor` (giới hạn luồng đồng thời, có timeout và nút hủy), với toàn bộ trạng thái job, log và tín hiệu hủy lưu trực tiếp trong CSDL.
 
 NexusAI là nền tảng tự động phân tích, sinh và thực thi Test Case cho ứng dụng Web sử dụng trí tuệ nhân tạo.
@@ -641,9 +641,8 @@ Tạo tài khoản quản trị:
   python backend\manage.py migrate
   python backend\manage.py seed_demo_data
   ```
-- **Chạy kiểm thử tự động offline (chỉ khi tường minh `DB_ENGINE=sqlite`):**
+- **Chạy kiểm thử tự động trên TiDB Cloud Starter (`DATABASE_URL`):**
   ```powershell
-  $env:DB_ENGINE="sqlite"
   python backend\manage.py test core --verbosity=2
   ```
 

@@ -1064,8 +1064,8 @@ def super_admin_view(request):
     runs = TestRun.objects.select_related('project').order_by('-created_at')[:15]
     users = User.objects.all()
 
-    db_vendor = connection.vendor
-    db_engine_label = 'PostgreSQL' if db_vendor == 'postgresql' else ('MySQL 8.0' if db_vendor == 'mysql' else 'SQLite3')
+    db_host = (connection.settings_dict.get('HOST') or '').lower()
+    db_engine_label = 'TiDB Cloud Starter (MySQL 8.0)' if 'tidbcloud.com' in db_host else 'TiDB / MySQL 8.0'
     context.update({
         **metrics,
         'executions': runs,
@@ -1086,8 +1086,8 @@ def super_admin_view(request):
 @require_system_admin()
 def settings_view(request):
     context = get_base_context('settings', request=request)
-    db_vendor = connection.vendor
-    db_engine_label = 'PostgreSQL' if db_vendor == 'postgresql' else ('MySQL 8.0' if db_vendor == 'mysql' else 'SQLite3')
+    db_host = (connection.settings_dict.get('HOST') or '').lower()
+    db_engine_label = 'TiDB Cloud Starter (MySQL 8.0)' if 'tidbcloud.com' in db_host else 'TiDB / MySQL 8.0'
     context.update({
         'db_engine_label': db_engine_label,
         'db_vendor': db_vendor,

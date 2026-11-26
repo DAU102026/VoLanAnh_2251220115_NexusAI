@@ -13,7 +13,6 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     default-libmysqlclient-dev \
-    libpq-dev \
     pkg-config \
     curl \
     git \

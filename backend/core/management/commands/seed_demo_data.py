@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 
 
 class Command(BaseCommand):
-    help = "Nạp dữ liệu mẫu NexusAI một lần (idempotent) cho PostgreSQL / MySQL bền vững."
+    help = "Nạp dữ liệu mẫu NexusAI một lần (idempotent) cho TiDB Cloud Starter (MySQL 8.0)."
 
     def handle(self, *args, **options):
         if User.objects.exists():

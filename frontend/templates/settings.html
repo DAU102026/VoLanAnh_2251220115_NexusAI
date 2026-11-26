@@ -127,7 +127,7 @@
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Lưu trạng thái &amp; hủy:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">CSDL ({{ db_engine_label|default:"MySQL / PostgreSQL" }})</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">CSDL ({{ db_engine_label|default:"TiDB Cloud Starter" }})</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Phiên đang chạy / chờ:</span>
@@ -182,7 +182,7 @@
             </div>
             <div>
               <h3 class="text-sm font-bold text-slate-900">Cơ Sở Dữ Liệu</h3>
-              <span class="text-[11px] text-slate-400">{{ db_engine_label|default:"MySQL 8.0 / PostgreSQL" }} (Bền vững)</span>
+              <span class="text-[11px] text-slate-400">{{ db_engine_label|default:"TiDB Cloud Starter (MySQL 8.0)" }}</span>
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -193,7 +193,7 @@
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Hệ quản trị hiện tại:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ db_engine_label|default:"MySQL 8.0" }} (ACID)</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ db_engine_label|default:"TiDB Cloud Starter" }} (ACID)</span>
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Mã hóa tài khoản kiểm thử:</span>
@@ -201,7 +201,7 @@
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span class="whitespace-nowrap">Chế độ kết nối:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Nghiêm ngặt (Không fallback SQLite)</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">TLS Bền vững (VERIFY_IDENTITY)</span>
           </div>
         </div>
       </div>

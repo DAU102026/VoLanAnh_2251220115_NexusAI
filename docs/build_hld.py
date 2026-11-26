@@ -467,8 +467,8 @@ def build_hld_document():
          "**Python ThreadPoolExecutor (Max 4 TestRun / 2 AI Job), Playwright 1.48, Google Gemini 3.5 Flash-Lite + Fallback Chain**", 
          "**Giới hạn luồng chạy đồng thời kèm Timeout (300s TestRun / 180s AI Job), đọc tín hiệu hủy từ DB, cấp phát BrowserContext cô lập, cào DOM, gọi Gemini AI (chuyển mô hình dự phòng theo thứ tự khi lỗi), xử lý Retry 2 lần Pydantic, thẩm định 5 cấp và ghi nhận TestResult.**"],
         ["**5. Persistence & Storage Layer\n(Tầng dữ liệu bền vững)**", 
-         "**MySQL 8.0 (Local/Docker & TiDB Cloud Starter tương thích MySQL 8.0 qua DATABASE_URL TLS — bỏ auto-fallback SQLite), Django ORM, Media Storage**", 
-         "**Quản lý lưu trữ quan hệ bền vững trên MySQL 8.0 (không dùng SQLite Ephemeral trên Render); mã hóa tài khoản test bằng Fernet AES-256; lưu trữ ảnh chụp lỗi (Failure Screenshots) và xuất báo cáo CSV (UTF-8 BOM).**"],
+         "**TiDB Cloud Starter (tương thích MySQL 8.0 qua DATABASE_URL TLS VERIFY_IDENTITY), Django ORM, Media Storage**", 
+         "**Quản lý lưu trữ quan hệ ACID bền vững trên TiDB Cloud Starter; mã hóa tài khoản test bằng Fernet AES-256; lưu trữ ảnh chụp lỗi (Failure Screenshots) và xuất báo cáo CSV (UTF-8 BOM).**"],
         ["6. External Services\n(Hệ thống bên ngoài)", 
          "**Google Gemini 3.5 Flash-Lite API**, Target Websites (Web Demo, SauceDemo, The-Internet, DemoQA)", 
          "Dịch vụ đám mây AI tiếp nhận prompt DOM rút gọn và suy luận JSON test case; Các website mục tiêu được Playwright truy cập để cào cấu trúc DOM và thực thi kiểm thử."]
@@ -573,7 +573,7 @@ def build_hld_document():
     doc.add_heading("5. Thiết kế Cơ sở dữ liệu Mức cao & Sơ đồ ERD", level=1)
     p = doc.add_paragraph()
     p.add_run("Mô hình cơ sở dữ liệu quan hệ của NexusAI được chuẩn hóa ở dạng chuẩn 3NF trên hệ quản trị cơ sở dữ liệu ")
-    p.add_run("MySQL 8.0 (Local/Docker và TiDB Cloud Starter tương thích MySQL 8.0 qua DATABASE_URL TLS — bỏ hoàn toàn cơ chế tự chuyển SQLite và không dùng SQLite Ephemeral)").bold = True
+    p.add_run("TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua DATABASE_URL với TLS VERIFY_IDENTITY)").bold = True
     p.add_run(", bao gồm 10 thực thể dữ liệu cốt lõi đáp ứng toàn diện các yêu cầu nghiệp vụ kiểm thử tự động: ")
     p.add_run("User, UserProfile, Project, ProjectMember, TestCase, TestStep, TestRun, TestResult, AIGenerationJob và AIEvaluationLog").bold = True
     p.add_run(":")
@@ -771,7 +771,7 @@ def build_hld_document():
         ["**Điều phối nền & Hàng đợi**", "**ThreadPoolExecutor + DB Queue**", "**Giải pháp đa luồng tích hợp gọn nhẹ trên Python, phù hợp hạ tầng Cloud Free Tier; trạng thái, giới hạn đồng thời, timeout và tín hiệu hủy lưu bền vững trong CSDL.**"],
         ["Tự động hóa trình duyệt", "Playwright for Python 1.48", "Thư viện Automation hiện đại của Microsoft; hỗ trợ chạy đa trình duyệt không đầu (Headless Chromium), cô lập Browser Context, ổn định hơn Selenium."],
         ["**Trí tuệ Nhân tạo (AI)**", "**Gemini 3.5 Flash-Lite + Fallback Chain**", "**Mô hình chính gemini-3.5-flash-lite kèm chuỗi dự phòng (2.5-flash-lite -> 2.5-flash -> 2.0-flash) khi gặp lỗi 404/429/503/Timeout; lưu model_name thực tế vào DB.**"],
-        ["**Cơ sở dữ liệu bền vững**", "**MySQL 8.0 (Local/Docker & TiDB Cloud Starter TLS)**", "**Lưu trữ ACID bền vững trên MySQL 8.0 (không dùng SQLite trên Render, bỏ hoàn toàn cơ chế tự chuyển SQLite khi MySQL lỗi).**"],
+        ["**Cơ sở dữ liệu bền vững**", "**TiDB Cloud Starter (MySQL 8.0 TLS)**", "**Lưu trữ ACID bền vững duy nhất trên TiDB Cloud Starter (tương thích MySQL 8.0, cổng 4000, TLS VERIFY_IDENTITY).**"],
         ["Giao diện người dùng", "Django Templates + Tailwind CSS", "Render nhanh chóng phía máy chủ, thiết kế Dark Glassmorphism sang trọng, không phụ thuộc build tool Node.js phức tạp."],
         ["Trực quan hóa dữ liệu", "Chart.js", "Vẽ biểu đồ tương tác mượt mà, hiển thị KPI Pass/Fail, phân bổ Severity và xu hướng chất lượng kiểm thử."]
     ]
@@ -829,7 +829,7 @@ def build_hld_document():
     p_dk.add_run("\nHệ thống được đóng gói tối giản gồm 2 dịch vụ qua docker-compose.yml và render.yaml:\n")
     p_dk.add_run("1. Web Server + ThreadPoolExecutor + Playwright Chromium (Django 5.1 + Gunicorn `--workers 1 --threads 8`, Port 8000)\n")
     p_dk.add_run("2. ")
-    p_dk.add_run("CSDL Bền vững (MySQL 8.0 Port 3306 hoặc TiDB Cloud Starter Port 4000 qua DATABASE_URL với TLS trên Render Cloud — không dùng SQLite Ephemeral)\n").bold = True
+    p_dk.add_run("CSDL Bền vững TiDB Cloud Starter (Port 4000 qua DATABASE_URL với TLS VERIFY_IDENTITY)\n").bold = True
     p_dk.add_run("Lưu ý triển khai máy chủ: ").bold = True
     p_dk.add_run("Trong Dockerfile / build.sh bắt buộc chạy lệnh: ")
     p_dk.add_run("playwright install --with-deps chromium").bold = True
@@ -844,7 +844,7 @@ def build_hld_document():
     p.add_run("• Kiến trúc xử lý bất đồng bộ (Hình 1 & Hình 4): ")
     p.add_run("Tách biệt tầng điều phối Web (Django) khỏi tầng thực thi nền (ThreadPoolExecutor + Playwright), lưu trạng thái và tín hiệu hủy trong CSDL, hỗ trợ giới hạn luồng đồng thời (Max 4 TestRun / 2 AI Job), timeout và nút hủy an toàn (FR-5.7, FR-5.8).\n").bold = True
     p.add_run("• Mô hình dữ liệu quan hệ bền vững (Hình 3 - ERD): ")
-    p.add_run("Vận hành trên MySQL 8.0 (Local/Docker & TiDB Cloud Starter tương thích MySQL 8.0 qua DATABASE_URL TLS; loại bỏ cơ chế tự chuyển SQLite và không dùng SQLite trên Render) với đầy đủ 10 bảng chuẩn hóa và cơ chế lưu vết từ chối ARCHIVED.\n").bold = True
+    p.add_run("Vận hành duy nhất trên TiDB Cloud Starter (tương thích MySQL 8.0 qua DATABASE_URL TLS VERIFY_IDENTITY) với đầy đủ 10 bảng chuẩn hóa và cơ chế lưu vết từ chối ARCHIVED.\n").bold = True
     p.add_run("• Kiểm soát AI, Xuất báo cáo & Bảo mật: ")
     p.add_run("Sử dụng Google Gemini 3.5 Flash-Lite kèm chuỗi mô hình dự phòng theo thứ tự, kiểm định 5 cấp độ (Hình 2), xuất báo cáo CSV (UTF-8 BOM)").bold = True
     p.add_run(", mã hóa tài khoản test bằng Fernet AES-256 và phòng chống SSRF đa tầng.")

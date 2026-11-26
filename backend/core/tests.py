@@ -787,11 +787,14 @@ class RBACAndSecurityTests(TestCase):
         self.assertEqual(run.error_tests, 1)
         self.assertEqual(run.running_tests, 0)
 
-    def test_health_check_and_no_auto_sqlite_fallback(self):
-        """Kiểm tra /api/health/ phản ánh ThreadPoolExecutor + Fallback models và settings bỏ auto-fallback SQLite."""
+    def test_health_check_and_tidb_only_config(self):
+        """Kiểm tra /api/health/ phản ánh ThreadPoolExecutor + Fallback models và settings chỉ dùng TiDB / MySQL."""
         from pathlib import Path
         settings_src = (Path(__file__).resolve().parents[1] / 'nexus_ai' / 'settings.py').read_text(encoding='utf-8')
         self.assertNotIn('_check_db_server_available', settings_src)
+        self.assertNotIn('sqlite', settings_src.lower())
+        self.assertNotIn('postgresql', settings_src.lower())
+        self.assertIn('django.db.backends.mysql', settings_src)
 
         c = Client()
         r = c.get('/api/health/')

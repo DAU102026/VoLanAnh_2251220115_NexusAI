@@ -108,7 +108,7 @@ def generate_architecture_diagram():
     ax.add_patch(p5)
     ax.text(60.5, 49.0, "5. TẦNG DỮ LIỆU BỀN VỮNG (PERSISTENT STORAGE)", fontsize=9.3, fontweight='bold', color='#047857')
     ax.text(60.5, 32.5,
-            "• MySQL 8.0 (Local/Docker & Cloud SSL - Không fallback SQLite):\n"
+            "• TiDB Cloud Starter (MySQL 8.0 Compatible, TLS VERIFY_IDENTITY):\n"
             "  - User, UserProfile (Tài khoản & System RBAC: Admin, User)\n"
             "  - Project (kèm test_credentials mã hóa Fernet AES-256, is_deleted)\n"
             "  - ProjectMember (Phân quyền dự án: Owner, QA Lead, Dev...)\n"

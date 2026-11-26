@@ -80,11 +80,10 @@ WSGI_APPLICATION = 'nexus_ai.wsgi.application'
 
 
 # Database
-# Yêu cầu CSDL bền vững (MySQL 8.0 / Aiven Cloud / TiDB Cloud Starter hoặc PostgreSQL qua DATABASE_URL).
-# KHÔNG tự động chuyển sang SQLite khi MySQL/PostgreSQL lỗi kết nối.
+# Yêu cầu CSDL bền vững duy nhất: TiDB Cloud Starter (tương thích MySQL 8.0, TLS VERIFY_IDENTITY).
 
 def _resolve_ca_bundle(explicit_ca=''):
-    """Tìm đường dẫn CA bundle hợp lệ (tường minh -> Linux/macOS -> certifi) cho TLS cloud MySQL/TiDB."""
+    """Tìm đường dẫn CA bundle hợp lệ (tường minh -> Linux/macOS -> certifi) cho TLS TiDB Cloud."""
     ca = (explicit_ca or os.getenv('DB_SSL_CA', '')).strip()
     if ca:
         return ca
@@ -103,7 +102,7 @@ def _resolve_ca_bundle(explicit_ca=''):
 
 
 def _build_mysql_options(host, ssl_mode='', ssl_ca=''):
-    """Tạo OPTIONS chuẩn MySQL 8.0 / Aiven / TiDB Cloud Starter (TLS + CA bundle)."""
+    """Tạo OPTIONS chuẩn TiDB Cloud Starter (tương thích MySQL 8.0, TLS + CA bundle)."""
     opts = {'charset': 'utf8mb4'}
     clean_host = (host or '').strip().lower()
     is_tidb = 'tidbcloud.com' in clean_host
@@ -129,29 +128,13 @@ _database_url = os.getenv('DATABASE_URL', '').strip()
 if _database_url:
     _parsed_db = urlparse(_database_url)
     _scheme = (_parsed_db.scheme or '').lower()
-    _db_name = _parsed_db.path.lstrip('/') or ('test' if 'tidbcloud.com' in (_parsed_db.hostname or '').lower() else 'nexus_ai')
+    _db_host = _parsed_db.hostname or 'localhost'
+    _db_name = _parsed_db.path.lstrip('/') or ('test' if 'tidbcloud.com' in _db_host.lower() else 'nexus_ai')
     _db_user = unquote(_parsed_db.username or '')
     _db_pass = unquote(_parsed_db.password or '')
-    _db_host = _parsed_db.hostname or 'localhost'
     _db_port = str(_parsed_db.port or '')
 
-    if _scheme in ('postgres', 'postgresql', 'pgsql'):
-        _pg_options = {}
-        if _db_host not in ('localhost', '127.0.0.1'):
-            _pg_options['sslmode'] = os.getenv('DB_SSLMODE', 'require')
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': _db_name,
-                'USER': _db_user,
-                'PASSWORD': _db_pass,
-                'HOST': _db_host,
-                'PORT': _db_port or '5432',
-                'CONN_MAX_AGE': 600,
-                'OPTIONS': _pg_options,
-            }
-        }
-    elif _scheme in ('mysql', 'mysql2', 'tidb'):
+    if _scheme in ('mysql', 'mysql2', 'tidb'):
         _qs = parse_qs(_parsed_db.query or '')
         _ssl_mode = (_qs.get('ssl-mode') or _qs.get('ssl_mode') or [''])[0]
         _ssl_ca = (_qs.get('ssl-ca') or _qs.get('ssl_ca') or _qs.get('ca') or [''])[0]
@@ -169,44 +152,22 @@ if _database_url:
             }
         }
     else:
-        raise ValueError(f"DATABASE_URL scheme không được hỗ trợ cho môi trường bền vững: {_scheme}")
+        raise ValueError(f"DATABASE_URL chỉ hỗ trợ chuẩn TiDB / MySQL (mysql:// hoặc tidb://), không hỗ trợ: {_scheme}")
 else:
-    _db_engine = os.getenv('DB_ENGINE', 'mysql').strip().lower()
-    if _db_engine in ('postgresql', 'postgres', 'pgsql'):
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': os.getenv('DB_NAME', 'nexus_ai'),
-                'USER': os.getenv('DB_USER', 'postgres'),
-                'PASSWORD': os.getenv('DB_PASSWORD', ''),
-                'HOST': os.getenv('DB_HOST', '127.0.0.1'),
-                'PORT': os.getenv('DB_PORT', '5432'),
-                'CONN_MAX_AGE': 600,
-            }
+    _host = os.getenv('DB_HOST', '127.0.0.1')
+    _default_port = '4000' if 'tidbcloud.com' in _host.lower() else '3306'
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.getenv('DB_NAME', 'nexus_ai'),
+            'USER': os.getenv('DB_USER', 'root'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': _host,
+            'PORT': os.getenv('DB_PORT', _default_port),
+            'CONN_MAX_AGE': 600,
+            'OPTIONS': _build_mysql_options(_host),
         }
-    elif _db_engine in ('sqlite', 'sqlite3'):
-        # Chỉ dùng khi cấu hình tường minh DB_ENGINE=sqlite (ví dụ chạy unit test offline)
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
-    else:
-        # Mặc định dùng MySQL 8.0 / TiDB Cloud Starter - báo lỗi trực tiếp nếu CSDL không khả dụng
-        _host = os.getenv('DB_HOST', '127.0.0.1')
-        _default_port = '4000' if 'tidbcloud.com' in _host.lower() else '3306'
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.mysql',
-                'NAME': os.getenv('DB_NAME', 'nexus_ai'),
-                'USER': os.getenv('DB_USER', 'root'),
-                'PASSWORD': os.getenv('DB_PASSWORD', ''),
-                'HOST': _host,
-                'PORT': os.getenv('DB_PORT', _default_port),
-                'OPTIONS': _build_mysql_options(_host),
-            }
-        }
+    }
 
 
 # Password validation
