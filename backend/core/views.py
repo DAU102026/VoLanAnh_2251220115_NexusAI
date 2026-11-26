@@ -1056,6 +1056,11 @@ def iam_view(request):
     return render(request, 'iam.html', context)
 
 
+def _get_db_engine_label():
+    db_host = (connection.settings_dict.get('HOST') or '').lower()
+    return 'TiDB Cloud Starter (MySQL 8.0)' if 'tidbcloud.com' in db_host else 'TiDB / MySQL 8.0'
+
+
 @login_required
 @require_system_admin()
 def super_admin_view(request):
@@ -1064,8 +1069,7 @@ def super_admin_view(request):
     runs = TestRun.objects.select_related('project').order_by('-created_at')[:15]
     users = User.objects.all()
 
-    db_host = (connection.settings_dict.get('HOST') or '').lower()
-    db_engine_label = 'TiDB Cloud Starter (MySQL 8.0)' if 'tidbcloud.com' in db_host else 'TiDB / MySQL 8.0'
+    db_engine_label = _get_db_engine_label()
     context.update({
         **metrics,
         'executions': runs,
@@ -1086,8 +1090,8 @@ def super_admin_view(request):
 @require_system_admin()
 def settings_view(request):
     context = get_base_context('settings', request=request)
-    db_host = (connection.settings_dict.get('HOST') or '').lower()
-    db_engine_label = 'TiDB Cloud Starter (MySQL 8.0)' if 'tidbcloud.com' in db_host else 'TiDB / MySQL 8.0'
+    db_vendor = connection.vendor
+    db_engine_label = _get_db_engine_label()
     context.update({
         'db_engine_label': db_engine_label,
         'db_vendor': db_vendor,
