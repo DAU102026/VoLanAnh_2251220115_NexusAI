@@ -52,20 +52,15 @@ def _append_run_log(run_id, text, level='info'):
 
 def _build_cases_payload_for_project(project):
     active_cases = list(TestCase.objects.filter(project=project, status='ACTIVE').prefetch_related('steps').order_by('id'))
-    tc_order_map = {
-        tc_id: idx
-        for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
-    }
     cases_payload = []
-    for idx, tc in enumerate(active_cases, 1):
-        seq = tc_order_map.get(tc.id, idx)
+    for tc in active_cases:
         tc_steps = list(tc.steps.all().order_by('step_order').values(
             'step_order', 'action_type', 'target_selector', 'input_value',
             'assertion_type', 'expected_value', 'expected_error_message', 'description'
         ))
         cases_payload.append({
             'id': tc.id,
-            'tc_code': f"TC-{seq:03d}",
+            'tc_code': tc.display_code,
             'name': tc.name,
             'steps': tc_steps,
         })

@@ -61,6 +61,11 @@ def _deny_403(request, message='Bạn không có quyền thực hiện thao tác
     return HttpResponseForbidden(f'403 Forbidden: {message}')
 
 
+def _result_tc_code(tc):
+    """Mã TC-xxx cố định theo dự án của kịch bản trong một TestResult (không tính lại theo id toàn hệ thống)."""
+    return tc.display_code if tc else 'TC-(đã xóa)'
+
+
 def get_base_context(active_page='dashboard', request=None):
     """Context dùng chung cho toàn bộ các trang, lọc theo dự án người dùng được phép truy cập (FR-2.5)."""
     try:
@@ -638,6 +643,7 @@ def ai_review_view(request):
 
             test_cases_data.append({
                 'id': tc.id,
+                'code': tc.display_code,
                 'name': tc.name,
                 'severity': tc.severity,
                 'priority': tc.priority,
@@ -733,7 +739,7 @@ def teststep_designer_view(request):
             })
         all_cases_data.append({
             'id': tc.id,
-            'code': f'TC-{idx:03d}',
+            'code': tc.display_code,
             'name': tc.name,
             'severity': tc.severity or 'MEDIUM',
             'status': tc.status,
@@ -743,6 +749,7 @@ def teststep_designer_view(request):
 
     context.update({
         'selected_tc': selected_tc,
+        'tc_code': selected_tc.display_code if selected_tc else '',
         'all_cases': all_cases,
         'steps': steps,
         'testcases_json': json.dumps(all_cases_data, ensure_ascii=False),
@@ -830,21 +837,16 @@ def realtime_runner_view(request):
             )
 
         db_results = list(latest_run.results.select_related('test_case').order_by('id')) if latest_run else []
-        tc_order_map = {
-            tc_id: idx
-            for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
-        }
 
         results_rows = []
         for idx, res in enumerate(db_results, 1):
             tc = res.test_case
-            seq = tc_order_map.get(tc.id, idx) if tc else idx
             steps_log = (res.step_results_log or {}).get('steps', []) if isinstance(res.step_results_log, dict) else []
             first_sel = tc.steps.first().target_selector if (tc and tc.steps.exists()) else (steps_log[0].get('target') if steps_log else '')
             results_rows.append({
                 'id': res.id,
                 'tc_id': tc.id if tc else idx,
-                'tc_code': f"TC-{seq:03d}",
+                'tc_code': _result_tc_code(tc),
                 'name': tc.name if tc else f"Test Case #{idx}",
                 'selector_hint': first_sel or 'Multi-step E2E',
                 'status': res.status,
@@ -903,19 +905,14 @@ def reports_view(request):
         )
 
     run_results = list(test_run.results.select_related('test_case').order_by('id')) if test_run else []
-    tc_order_map = {
-        tc_id: idx
-        for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
-    }
 
     formatted_results = []
     for idx, res in enumerate(run_results, 1):
         tc = res.test_case
-        seq = tc_order_map.get(tc.id, idx) if tc else idx
         steps = (res.step_results_log or {}).get('steps', []) if isinstance(res.step_results_log, dict) else []
         formatted_results.append({
             'id': res.id,
-            'tc_code': f"TC-{seq:03d}",
+            'tc_code': _result_tc_code(tc),
             'tc_name': tc.name if tc else f"Test Case #{idx}",
             'status': res.status,
             'duration': round(res.duration, 2),
@@ -1006,12 +1003,10 @@ def export_test_report(request, run_id=None):
     writer.writerow(['Ma TC', 'Ten Test Case', 'Ket Qua', 'Thoi Luong (s)', 'Buoc Loi', 'Thong Diep Loi', 'Anh Chup Loi'])
 
     if test_run:
-        tc_order_map = {tc_id: idx for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)}
         for idx, res in enumerate(test_run.results.select_related('test_case').order_by('id'), 1):
             tc = res.test_case
-            seq = tc_order_map.get(tc.id, idx) if tc else idx
             writer.writerow([
-                f"TC-{seq:03d}",
+                _result_tc_code(tc),
                 tc.name if tc else f"Test Case #{idx}",
                 res.status,
                 round(res.duration, 2),
@@ -1492,21 +1487,15 @@ def api_run_tests(request):
         if not active_cases:
             return JsonResponse({'error': f'Dự án "{proj.name}" chưa có kịch bản ACTIVE nào để thực thi.'}, status=400)
 
-        tc_order_map = {
-            tc_id: idx
-            for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
-        }
-
         cases_payload = []
-        for idx, tc in enumerate(active_cases, 1):
-            seq = tc_order_map.get(tc.id, idx)
+        for tc in active_cases:
             tc_steps = list(tc.steps.all().order_by('step_order').values(
                 'step_order', 'action_type', 'target_selector', 'input_value',
                 'assertion_type', 'expected_value', 'expected_error_message', 'description'
             ))
             cases_payload.append({
                 'id': tc.id,
-                'tc_code': f"TC-{seq:03d}",
+                'tc_code': tc.display_code,
                 'name': tc.name,
                 'steps': tc_steps,
             })
@@ -1597,21 +1586,16 @@ def api_test_run_status(request, run_id):
         return _deny_403(request, 'Bạn không có quyền xem tiến trình phiên chạy của dự án này.')
 
     db_results = list(test_run.results.select_related('test_case').order_by('id'))
-    tc_order_map = {
-        tc_id: idx
-        for idx, tc_id in enumerate(TestCase.objects.order_by('id').values_list('id', flat=True), 1)
-    }
 
     results_data = []
     for idx, res in enumerate(db_results, 1):
         tc = res.test_case
-        seq = tc_order_map.get(tc.id, idx) if tc else idx
         steps = (res.step_results_log or {}).get('steps', []) if isinstance(res.step_results_log, dict) else []
         first_sel = tc.steps.first().target_selector if (tc and tc.steps.exists()) else 'Multi-step E2E'
         results_data.append({
             'id': res.id,
             'tc_id': tc.id if tc else idx,
-            'tc_code': f"TC-{seq:03d}",
+            'tc_code': _result_tc_code(tc),
             'name': tc.name if tc else f"Test Case #{idx}",
             'selector_hint': first_sel,
             'status': res.status,

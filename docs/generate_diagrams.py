@@ -276,9 +276,10 @@ def generate_erd_diagram():
                 "• description (TEXT, Mô tả dự án)\n"
                 "• owner_id (FK -> User.id)\n"
                 "• test_credentials (TEXT, mã hóa AES)\n"
+                "• tc_seq_counter (INT, Bộ đếm TC)\n"
                 "• is_deleted (BOOL, Soft Delete)\n"
                 "• created_at, updated_at (DATETIME)",
-                "#0d9488", "#0f766e", "#f0fdfa", font_size=7.2)
+                "#0d9488", "#0f766e", "#f0fdfa", font_size=6.9)
 
     # 6. TestRun (Col 3, middle, y = 40 to 65)
     draw_entity(71, 40, 26, 25, "TestRun",
@@ -359,13 +360,14 @@ def generate_erd_diagram():
     # 8. TestCase (Col 2, upper bottom, y = 19.5 to 35, h = 15.5)
     draw_entity(37, 19.5, 26, 15.5, "TestCase",
                 "• id (PK, INT) | project_id (FK -> Project.id)\n"
+                "• project_seq (INT) | code (VARCHAR, 'TC-001')\n"
                 "• generation_job_id (FK -> AIGenJob.id)\n"
                 "• name (VARCHAR 255, Tên kịch bản)\n"
                 "• severity (CRITICAL|HIGH|MED|LOW)\n"
                 "• priority (P1|P2|P3) | is_ai_generated (BOOL)\n"
                 "• status (DRAFT | ACTIVE | ARCHIVED)\n"
                 "• created_at (DATETIME)",
-                "#7c3aed", "#6d28d9", "#faf5ff", font_size=6.8)
+                "#7c3aed", "#6d28d9", "#faf5ff", font_size=6.5)
 
     # 9. TestResult (Col 3, bottom, y = 2 to 34)
     draw_entity(71, 2, 26, 32, "TestResult",

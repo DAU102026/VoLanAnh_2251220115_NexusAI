@@ -1230,3 +1230,116 @@ class AISchemaAndExecutionPolicyTests(TestCase):
         self.assertIn('NFR-4', res['error'])
         self.assertIn('1s', res['error'])
         fake_page.click.assert_not_called()
+
+
+
+class FixedTestCaseCodeAndDemoAccountTests(TestCase):
+    """Mã TC-xxx cố định theo từng dự án và lệnh đổi mật khẩu tài khoản demo sau buổi chấm."""
+
+    def setUp(self):
+        self.owner = _make_user('code_owner', 'code_owner@example.com')
+        self.p1 = Project.objects.create(name='Dự án A', url='https://a.example.com', owner=self.owner)
+        self.p2 = Project.objects.create(name='Dự án B', url='https://b.example.com', owner=self.owner)
+
+    def _tc(self, project, name):
+        return CoreTestCase.objects.create(project=project, name=name, status='ACTIVE')
+
+    def test_codes_are_numbered_per_project_and_stable_across_projects(self):
+        a1 = self._tc(self.p1, 'A1')
+        b1 = self._tc(self.p2, 'B1')
+        a2 = self._tc(self.p1, 'A2')
+        b2 = self._tc(self.p2, 'B2')
+
+        self.assertEqual((a1.code, a2.code), ('TC-001', 'TC-002'))
+        self.assertEqual((b1.code, b2.code), ('TC-001', 'TC-002'))
+
+        # Dự án B xóa kịch bản và thêm kịch bản mới -> mã của dự án A không đổi
+        b1.delete()
+        b3 = self._tc(self.p2, 'B3')
+        a1.refresh_from_db()
+        a2.refresh_from_db()
+        b2.refresh_from_db()
+        self.assertEqual((a1.code, a2.code), ('TC-001', 'TC-002'))
+        self.assertEqual(b2.code, 'TC-002')
+        # Số đã cấp không bị dùng lại, kể cả khi xóa kịch bản có số lớn nhất
+        self.assertEqual(b3.code, 'TC-003')
+        b3.delete()
+        b4 = self._tc(self.p2, 'B4')
+        self.assertEqual(b4.code, 'TC-004')
+
+        # Lưu lại (sửa tên) không làm đổi mã
+        a2.name = 'A2 đã sửa'
+        a2.save()
+        a2.refresh_from_db()
+        self.assertEqual(a2.code, 'TC-002')
+        self.assertEqual(a2.display_code, 'TC-002')
+
+    def test_run_payload_and_reports_use_stored_project_code(self):
+        from core.tasks import _build_cases_payload_for_project
+
+        # Tạo xen kẽ để id toàn hệ thống khác với số thứ tự trong dự án
+        self._tc(self.p1, 'A1')
+        b1 = self._tc(self.p2, 'B1')
+        self._tc(self.p1, 'A2')
+        b2 = self._tc(self.p2, 'B2')
+
+        payload = _build_cases_payload_for_project(self.p2)
+        self.assertEqual([c['tc_code'] for c in payload], ['TC-001', 'TC-002'])
+        self.assertEqual([c['id'] for c in payload], [b1.id, b2.id])
+
+        run = TestRun.objects.create(project=self.p2, run_code='#RUN-CODE-01', status='COMPLETED', total_tests=2)
+        TestResult.objects.create(test_run=run, test_case=b2, status='PASSED')
+        ProjectMember.objects.create(project=self.p2, user=self.owner, role='OWNER')
+        c = Client()
+        c.force_login(self.owner)
+        resp = c.get(f'/reports/?run_id={run.id}')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'TC-002')
+
+    def test_migration_backfill_assigns_codes_per_project_in_id_order(self):
+        import importlib
+        from django.apps import apps as django_apps
+
+        mig = importlib.import_module('core.migrations.0004_project_tc_seq_counter_testcase_code')
+        a1 = self._tc(self.p1, 'A1')
+        b1 = self._tc(self.p2, 'B1')
+        a2 = self._tc(self.p1, 'A2')
+        # Mô phỏng dữ liệu cũ chưa có mã (dùng số tạm khác nhau để không vi phạm ràng buộc unique)
+        CoreTestCase.objects.filter(pk=a1.pk).update(project_seq=901, code='')
+        CoreTestCase.objects.filter(pk=a2.pk).update(project_seq=902, code='')
+        CoreTestCase.objects.filter(pk=b1.pk).update(project_seq=903, code='')
+        Project.objects.filter(pk__in=[self.p1.pk, self.p2.pk]).update(tc_seq_counter=0)
+
+        mig.backfill_project_tc_codes(django_apps, None)
+
+        a1.refresh_from_db()
+        a2.refresh_from_db()
+        b1.refresh_from_db()
+        self.assertEqual((a1.code, a2.code, b1.code), ('TC-001', 'TC-002', 'TC-001'))
+        self.p1.refresh_from_db()
+        self.assertEqual(self.p1.tc_seq_counter, 2)
+
+    def test_rotate_demo_passwords_changes_passwords_and_kills_sessions(self):
+        from io import StringIO
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.contrib.sessions.models import Session
+
+        demo = User.objects.create_user(username='viewer', email='viewer@example.com', password='password123')
+        c = Client()
+        c.force_login(demo)
+        self.assertTrue(Session.objects.exists())
+
+        out = StringIO()
+        call_command('rotate_demo_passwords', '--users', 'viewer', stdout=out)
+        demo.refresh_from_db()
+        self.assertFalse(demo.check_password('password123'))
+        self.assertIn('viewer', out.getvalue())
+        self.assertFalse(Session.objects.exists())
+
+        # Phiên cũ không còn truy cập được trang cần đăng nhập
+        resp = c.get('/dashboard/')
+        self.assertEqual(resp.status_code, 302)
+
+        with self.assertRaises(CommandError):
+            call_command('rotate_demo_passwords', '--users', 'viewer', '--password', 'short', stdout=StringIO())

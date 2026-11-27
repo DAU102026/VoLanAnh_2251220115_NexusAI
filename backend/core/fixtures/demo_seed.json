@@ -145,7 +145,8 @@
       "test_credentials": "",
       "is_deleted": false,
       "created_at": "2026-11-11T08:17:35.666Z",
-      "updated_at": "2026-11-14T09:31:46.611Z"
+      "updated_at": "2026-11-14T09:31:46.611Z",
+      "tc_seq_counter": 0
     }
   },
   {
@@ -159,7 +160,8 @@
       "test_credentials": "gAAAAABrBo-25fA8ycNvnSGjcwU6YE3u_T_r-ZAmpz-o_hmU5ZpdgTw7xP4pASlit0_mIsyZIva6gDz8iCNRcUru9LG2SxFMspRyNEcvR1_giRXajOyLObf0AOIzjN6D0nlkLCxBcXKRMNUmcwDy_easxBuncepw1g==",
       "is_deleted": false,
       "created_at": "2026-11-11T08:17:35.670Z",
-      "updated_at": "2026-11-11T08:17:35.670Z"
+      "updated_at": "2026-11-11T08:17:35.670Z",
+      "tc_seq_counter": 25
     }
   },
   {
@@ -173,7 +175,8 @@
       "test_credentials": "",
       "is_deleted": false,
       "created_at": "2026-11-11T08:17:35.674Z",
-      "updated_at": "2026-11-13T10:12:01.624Z"
+      "updated_at": "2026-11-13T10:12:01.624Z",
+      "tc_seq_counter": 0
     }
   },
   {
@@ -187,7 +190,8 @@
       "test_credentials": "",
       "is_deleted": false,
       "created_at": "2026-11-11T08:17:35.677Z",
-      "updated_at": "2026-11-13T10:12:01.628Z"
+      "updated_at": "2026-11-13T10:12:01.628Z",
+      "tc_seq_counter": 0
     }
   },
   {
@@ -201,7 +205,8 @@
       "test_credentials": "",
       "is_deleted": true,
       "created_at": "2026-11-11T08:17:35.682Z",
-      "updated_at": "2026-11-11T08:17:35.682Z"
+      "updated_at": "2026-11-11T08:17:35.682Z",
+      "tc_seq_counter": 0
     }
   },
   {
@@ -897,7 +902,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 1,
+      "code": "TC-001"
     }
   },
   {
@@ -913,7 +920,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 2,
+      "code": "TC-002"
     }
   },
   {
@@ -929,7 +938,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 3,
+      "code": "TC-003"
     }
   },
   {
@@ -945,7 +956,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 4,
+      "code": "TC-004"
     }
   },
   {
@@ -961,7 +974,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 5,
+      "code": "TC-005"
     }
   },
   {
@@ -977,7 +992,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z"
+      "updated_at": "2026-10-28T07:15:24.200Z",
+      "project_seq": 6,
+      "code": "TC-006"
     }
   },
   {
@@ -993,7 +1010,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 7,
+      "code": "TC-007"
     }
   },
   {
@@ -1009,7 +1028,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 8,
+      "code": "TC-008"
     }
   },
   {
@@ -1025,7 +1046,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 9,
+      "code": "TC-009"
     }
   },
   {
@@ -1041,7 +1064,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 10,
+      "code": "TC-010"
     }
   },
   {
@@ -1057,7 +1082,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 11,
+      "code": "TC-011"
     }
   },
   {
@@ -1073,7 +1100,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z"
+      "updated_at": "2026-10-29T08:40:18.600Z",
+      "project_seq": 12,
+      "code": "TC-012"
     }
   },
   {
@@ -1089,7 +1118,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 13,
+      "code": "TC-013"
     }
   },
   {
@@ -1105,7 +1136,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 14,
+      "code": "TC-014"
     }
   },
   {
@@ -1121,7 +1154,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 15,
+      "code": "TC-015"
     }
   },
   {
@@ -1137,7 +1172,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 16,
+      "code": "TC-016"
     }
   },
   {
@@ -1153,7 +1190,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 17,
+      "code": "TC-017"
     }
   },
   {
@@ -1169,7 +1208,9 @@
       "is_ai_generated": true,
       "status": "ACTIVE",
       "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z"
+      "updated_at": "2026-10-30T09:12:45.400Z",
+      "project_seq": 18,
+      "code": "TC-018"
     }
   },
   {
@@ -1185,7 +1226,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 19,
+      "code": "TC-019"
     }
   },
   {
@@ -1201,7 +1244,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 20,
+      "code": "TC-020"
     }
   },
   {
@@ -1217,7 +1262,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 21,
+      "code": "TC-021"
     }
   },
   {
@@ -1233,7 +1280,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 22,
+      "code": "TC-022"
     }
   },
   {
@@ -1249,7 +1298,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 23,
+      "code": "TC-023"
     }
   },
   {
@@ -1265,7 +1316,9 @@
       "is_ai_generated": true,
       "status": "DRAFT",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 24,
+      "code": "TC-024"
     }
   },
   {
@@ -1281,7 +1334,9 @@
       "is_ai_generated": true,
       "status": "ARCHIVED",
       "created_at": "2026-11-10T10:05:24.400Z",
-      "updated_at": "2026-11-10T10:05:24.400Z"
+      "updated_at": "2026-11-10T10:05:24.400Z",
+      "project_seq": 25,
+      "code": "TC-025"
     }
   },
   {

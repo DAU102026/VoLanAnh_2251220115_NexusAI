@@ -1,6 +1,12 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Max
 from django.contrib.auth.models import User
 from django.utils import timezone
+
+
+def format_tc_code(seq):
+    """Định dạng mã kịch bản cố định theo dự án: TC-001, TC-002, ..."""
+    return f"TC-{int(seq):03d}"
 
 # ==============================================================================
 # 1. HỆ THỐNG PHÂN QUYỀN VÀ NGƯỜI DÙNG (USER & SYSTEM RBAC)
@@ -28,6 +34,7 @@ class Project(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='projects', null=True, blank=True)
     test_credentials = models.TextField(blank=True, default="", verbose_name="Tài khoản test (mã hóa Fernet AES-256)")
     is_deleted = models.BooleanField(default=False, verbose_name="Đánh dấu xóa mềm (Soft Delete)")
+    tc_seq_counter = models.PositiveIntegerField(default=0, verbose_name="Bộ đếm mã kịch bản TC-xxx đã cấp trong dự án")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -89,12 +96,45 @@ class TestCase(models.Model):
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default='P2')
     is_ai_generated = models.BooleanField(default=False, verbose_name="Kịch bản do AI sinh")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    project_seq = models.PositiveIntegerField(default=0, verbose_name="Số thứ tự cố định trong dự án")
+    code = models.CharField(max_length=20, blank=True, default='', verbose_name="Mã kịch bản cố định theo dự án (TC-xxx)")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['id']
+        constraints = [
+            models.UniqueConstraint(fields=['project', 'project_seq'], name='uniq_testcase_project_seq'),
+        ]
+
+    def save(self, *args, **kwargs):
+        """
+        Cấp mã TC-xxx cố định theo từng dự án khi tạo mới:
+        - Khóa dòng Project (select_for_update) để 2 request đồng thời không nhận trùng số.
+        - Lấy max(bộ đếm dự án, số lớn nhất đang có) + 1, nên số đã xóa không bị cấp lại.
+        - Mã không đổi khi dự án khác thêm/xóa kịch bản.
+        """
+        if self.project_id and not self.project_seq:
+            with transaction.atomic():
+                proj = Project.objects.select_for_update().get(pk=self.project_id)
+                max_existing = TestCase.objects.filter(project_id=self.project_id).aggregate(m=Max('project_seq'))['m'] or 0
+                next_seq = max(proj.tc_seq_counter or 0, max_existing) + 1
+                Project.objects.filter(pk=proj.pk).update(tc_seq_counter=next_seq)
+                self.project_seq = next_seq
+                self.code = format_tc_code(next_seq)
+                return super().save(*args, **kwargs)
+        if self.project_seq and not self.code:
+            self.code = format_tc_code(self.project_seq)
+        return super().save(*args, **kwargs)
+
+    @property
+    def display_code(self):
+        if self.code:
+            return self.code
+        if self.project_seq:
+            return format_tc_code(self.project_seq)
+        return f"TC-#{self.pk}" if self.pk else "TC-NEW"
 
     @property
     def step_count(self):

@@ -442,7 +442,7 @@ def build_srs_document():
     term_data = [
         ["SRS", "Software Requirements Specification – Tài liệu đặc tả yêu cầu phần mềm."],
         ["HLD", "High-Level Design – Tài liệu thiết kế kiến trúc mức cao."],
-        ["TestCase", "Kịch bản kiểm thử chức năng tổng thể, đại diện cho một mục tiêu nghiệp vụ cần kiểm chứng; **liên kết với AIGenerationJob qua generation_job_id; lưu vết kịch bản bị từ chối bằng trạng thái ARCHIVED**."],
+        ["TestCase", "Kịch bản kiểm thử chức năng tổng thể, đại diện cho một mục tiêu nghiệp vụ cần kiểm chứng; **mã kịch bản cố định theo từng dự án (project_seq, code 'TC-001'... không đổi khi dự án khác thêm/xóa kịch bản); liên kết với AIGenerationJob qua generation_job_id; lưu vết kịch bản bị từ chối bằng trạng thái ARCHIVED**."],
         ["TestStep", "Bước thao tác tuần tự trong một TestCase (**8 hành động chuẩn: navigate, click, fill, hover, select_option, press_key, wait_for_selector, scroll**; 8 loại assertion; expected_value, expected_error_message)."],
         ["Assertion", "Biểu thức khẳng định/kiểm chứng điều kiện kỳ vọng (8 loại: assert_visible, assert_text_equals, assert_url_contains...)."],
         ["TestRun", "Phiên thực thi kiểm thử tổng thể cho một dự án, chứa siêu dữ liệu và trạng thái của toàn bộ đợt chạy độc lập; **liên kết User (1-N) TestRun qua triggered_by_id**."],
@@ -525,7 +525,7 @@ def build_srs_document():
     p.add_run("Hệ thống NexusAI chuẩn hóa cấu trúc mỗi kịch bản TestCase gồm nhiều TestStep (1-N) tuần tự kèm danh mục 8 loại Assertion chuẩn hóa:")
     m3_headers = ["Mã Yêu Cầu", "Tên chức năng", "Vai trò", "Mức ưu tiên", "Mô tả chi tiết yêu cầu kỹ thuật"]
     m3_data = [
-        ["FR-3.1", "Cấu trúc TestCase đa bước", "QA Lead/Eng", "Must Have", "Một TestCase gồm Tên, Mô tả, Severity (Critical/High/Medium/Low), Priority (P1/P2/P3), trạng thái (DRAFT/ACTIVE/**ARCHIVED**) và mảng các TestStep theo **chuỗi hành trình nghiệp vụ hoàn chỉnh (navigate -> fill -> click -> assert_url_contains); liên kết với AIGenerationJob qua khóa ngoại generation_job_id**."],
+        ["FR-3.1", "Cấu trúc TestCase đa bước", "QA Lead/Eng", "Must Have", "Một TestCase gồm **mã cố định theo từng dự án (`code` dạng `TC-001`, cấp từ bộ đếm `Project.tc_seq_counter` với khóa `select_for_update` và không tái cấp lại số đã xóa)**, Tên, Mô tả, Severity (Critical/High/Medium/Low), Priority (P1/P2/P3), trạng thái (DRAFT/ACTIVE/**ARCHIVED**) và mảng các TestStep theo **chuỗi hành trình nghiệp vụ hoàn chỉnh (navigate -> fill -> click -> assert_url_contains); liên kết với AIGenerationJob qua khóa ngoại generation_job_id**."],
         ["FR-3.2", "Quản lý TestStep tuần tự", "QA Lead/Eng", "Must Have", "Mỗi TestStep có số thứ tự step_order (1..N). Hệ thống hỗ trợ thêm mới, chỉnh sửa, xóa và thay đổi thứ tự thực hiện."],
         ["FR-3.3", "Các loại hành động (Action Types)", "QA Lead/Eng", "Must Have", "Hỗ trợ chuẩn hóa **8 hành động**: **navigate** (chuyển URL), **click** (nhấp phần tử), **fill** (nhập dữ liệu), **hover** (rê chuột), **select_option** (chọn dropdown), **press_key** (nhấn phím), **wait_for_selector** (chờ phần tử), **scroll** (cuộn trang)."],
         ["FR-3.4", "Danh mục 8 loại Assertion chuẩn", "QA Lead/Eng", "Must Have", "Hỗ trợ đầy đủ **8 loại assertion chuẩn**: (1) **assert_visible**, (2) **assert_not_visible**, (3) **assert_text_equals**, (4) **assert_text_contains**, (5) **assert_url_contains**, (6) **assert_url_equals**, (7) **assert_value_equals**, (8) **assert_element_count**."],

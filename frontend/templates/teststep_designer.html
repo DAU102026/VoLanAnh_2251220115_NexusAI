@@ -91,7 +91,7 @@
             class="bg-transparent font-semibold text-indigo-700 outline-none cursor-pointer max-w-[260px] truncate text-xs">
             {% for c in all_cases %}
             <option value="{{ c.id }}" {% if selected_tc and selected_tc.id == c.id %}selected{% endif %}>
-              TC-{{ forloop.counter|stringformat:"03d" }}: {{ c.name }}
+              {{ c.display_code }}: {{ c.name }}
             </option>
             {% endfor %}
           </select>
@@ -716,8 +716,8 @@
       const params = new URLSearchParams(window.location.search);
       const tcCode = params.get('tc_code');
       const tcId = params.get('tc_id');
-      if (tcCode || tcId) {
-        switchTestCase(tcCode || tcId);
+      if (tcId || tcCode) {
+        switchTestCase(tcId || tcCode);
       }
     } catch (e) {}
   }
