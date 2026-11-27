@@ -512,7 +512,7 @@ def build_srs_document():
         ["FR-2.1", "Khởi tạo Dự án", "Standard User", "Must Have", "Bất kỳ người dùng nào cũng có quyền tạo dự án mới với Tên, URL website mục tiêu, Mô tả; người tạo tự động trở thành Project Owner."],
         ["FR-2.2", "Danh sách & Chi tiết dự án", "Project Member", "Must Have", "Hiển thị danh sách dự án người dùng được cấp quyền; hiển thị tổng số TestCase, TestRun và danh sách thành viên tham gia."],
         ["FR-2.3", "Thành viên dự án (ProjectMember)", "Project Owner", "Must Have", "Cho phép Project Owner thêm thành viên vào dự án theo Username/Email, phân **5 vai trò dự án: Owner, QA Lead, QA Engineer, Developer, Viewer**. Ràng buộc UNIQUE(project, user)."],
-        ["FR-2.4", "Cập nhật & Thu hồi quyền", "Project Owner", "Must Have", "Project Owner có quyền thay đổi vai trò thành viên qua API PUT /projects/<id>/members/<user_id>/ hoặc xóa thành viên khỏi dự án."],
+        ["FR-2.4", "Cập nhật & Thu hồi quyền", "Project Owner", "Must Have", "**Project Owner (hoặc QA Lead với các vai trò dưới OWNER) thêm thành viên qua POST /projects/<id>/members/add/, thay đổi vai trò qua API POST/PUT /projects/<id>/members/<user_id>/ hoặc xóa thành viên qua POST /projects/<id>/members/<user_id>/remove/.**"],
         ["FR-2.5", "Kiểm soát truy cập dự án", "Hệ thống", "Must Have", "Chỉ thành viên có bản ghi trong ProjectMember (hoặc Admin hệ thống) mới được xem và tương tác với tài nguyên của dự án đó."],
         ["FR-2.6", "Quản lý thông tin đăng nhập test & Chính sách tài khoản", "Project Owner", "Must Have", "Lưu thông tin tài khoản kiểm thử theo từng dự án (**áp dụng cho Web Demo thương mại điện tử nội bộ duy nhất và các website mục tiêu cần đăng nhập**); mã hóa đối xứng AES-256 trường test_credentials. Quy định sử dụng: (1) Mặc định: Lưu một cặp tài khoản tiêu chuẩn dạng JSON {'username': '...', 'password': '...'}, trong prompt AI và kịch bản dùng biến placeholder {{username}}, {{password}} để Playwright worker giải mã an toàn tại runtime mà không in log. **(2) Quy định bước nhập tên tài khoản (Username Fill Policy): Bước nhập tên tài khoản được phép ghi giá trị cố định trực tiếp (như locked_out_user trong TC-003, performance_glitch_user trong TC-020, problem_user) đối với các kịch bản kiểm thử tình huống biên/tài khoản công khai của mục tiêu, không vi phạm bảo mật.** (3) Cơ chế mở rộng đa tài khoản: Trường test_credentials hỗ trợ cấu trúc JSON từ điển đa vai trò {'standard': {...}, 'locked': {...}, 'glitch': {...}} để quản lý nhiều tài khoản test song song."],
         ["**FR-2.7**", "**Chính sách xóa dự án & Khôi phục**", "**Project Owner**", "**Must Have**", "**Hỗ trợ 2 chế độ xóa: (1) Xóa mềm (Soft Delete) gán is_deleted=True để đưa dự án vào Thùng rác (lưu trữ chờ Project Owner tự chọn Khôi phục qua POST /projects/<id>/restore/); (2) Xóa cứng (Hard Delete) thực hiện tường minh qua POST /projects/<id>/hard-delete/ (chỉ System Admin hoặc Project Owner) với cơ chế ON DELETE CASCADE.**"]
@@ -542,7 +542,7 @@ def build_srs_document():
     m4_headers = ["Mã Yêu Cầu", "Tên chức năng", "Vai trò", "Mức ưu tiên", "Mô tả chi tiết yêu cầu kỹ thuật"]
     m4_data = [
         ["FR-4.1", "Rút gọn DOM & Ưu tiên Selector", "Hệ thống", "Must Have", "Lọc các thẻ tương tác (<button>, <input>, <a>, <select>, <textarea>), loại bỏ thẻ rác (<script>, <style>, <svg>, phần tử ẩn), **giới hạn tối đa 30 phần tử DOM (lưu vào scanned_elements_json)**. Ưu tiên selector: data-testid / data-cy (100đ) > id (90đ) > name (80đ) > text/role (70đ) > class (50đ)."],
-        ["FR-4.2", "Kịch bản nhiều trang & Bảo mật thông tin đăng nhập", "Hệ thống", "Must Have", "Cấp độ 2 DOM Grounding chỉ kiểm tra selector trên trang đã cào ban đầu; **Quy tắc nhận diện bước thuộc 'trang sau': Bất kỳ bước nào đứng sau hành động navigate sang URL mới hoặc click nút submit form đều được hệ thống xác định thuộc bối cảnh trang sau, không kiểm tra selector ở Cấp 2 mà kiểm chứng bằng text/URL (ví dụ: assert_text_contains 'Products', assert_url_contains)**. **Quy định bảo mật & tài khoản cố định: Mật khẩu luôn dùng placeholder {{password}} mã hóa AES-256; bước nhập tên tài khoản (fill username) được phép ghi giá trị cố định (như locked_out_user, performance_glitch_user) cho các ca kiểm thử đặc thù công khai, luồng tiêu chuẩn dùng {{username}}.**"],
+        ["FR-4.2", "Kịch bản nhiều trang & Bảo mật thông tin đăng nhập", "Hệ thống", "Must Have", "Cấp độ 2 DOM Grounding chỉ kiểm tra selector trên trang đã cào ban đầu; **Quy tắc nhận diện bước thuộc 'trang sau': Bất kỳ bước nào đứng sau hành động navigate sang URL mới hoặc bước click/press_key kèm assertion thay đổi URL sang trang khác (khác với URL trang đã quét qua assert_url_contains / assert_url_equals) đều được hệ thống xác định thuộc bối cảnh trang sau, không kiểm tra selector ở Cấp 2 mà kiểm chứng bằng text/URL**. **Quy định bảo mật & tài khoản cố định: Mật khẩu luôn dùng placeholder {{password}} mã hóa AES-256; bước nhập tên tài khoản (fill username) được phép ghi giá trị cố định (như locked_out_user, performance_glitch_user) cho các ca kiểm thử đặc thù công khai, luồng tiêu chuẩn dùng {{username}}.**"],
         ["FR-4.3", "Cơ chế gọi AI, Chuỗi dự phòng, Retry & Hủy", "Hệ thống", "Must Have", "Gọi **Google Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)** kèm danh sách mô hình dự phòng theo thứ tự khi gặp lỗi 404/429/503/504/Timeout: **gemini-3.5-flash-lite -> gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash** (timeout 35s/lượt, tổng timeout job 180s). Nếu sai JSON Schema, tự động Retry tối đa 2 lần kèm feedback lỗi Pydantic; lưu chính xác mô hình thực tế vào `AIGenerationJob.model_name`. Hỗ trợ nút hủy qua `POST /api/generation-jobs/<id>/cancel/` lưu `cancel_requested=True` vào CSDL."],
         ["FR-4.4", "Theo dõi phiên sinh test (AIGenerationJob)", "Hệ thống", "Must Have", "Lưu vết mọi phiên sinh test vào bảng **AIGenerationJob** (target_url, status: **QUEUED -> CRAWLING -> GENERATING -> COMPLETED -> FAILED / CANCELLED**, **cancel_requested (BOOL)**, **model_name (VARCHAR)**, ước tính **2.100–2.700 tokens/request**, prompt_tokens, completion_tokens, duration, **thống nhất bộ đếm: generated_count, approved_count, rejected_count**, mảng JSON **scanned_elements_json** lưu tối đa 30 phần tử đã cào, created_by). **Liên kết TestCase với Job qua khóa ngoại generation_job_id; liên kết Project (1-N) AIGenerationJob**."],
         ["FR-4.5", "Khung thẩm định 5 cấp độ", "Hệ thống", "Must Have", "Áp dụng 5 cấp: (1) Cú pháp & JSON Schema; (2) DOM Grounding bám sát thực tế & **quy định trang sau**; (3) Chất lượng & Mật độ Assertion; (4) Dry-run an toàn (chỉ chạy trên Web demo nội bộ hoặc do QA chủ động nhấn chạy thử, **ghi nhận trường dry_run_status trong AIEvaluationLog**); (5) Phê duyệt chuyên gia (HITL)."],
@@ -611,34 +611,16 @@ def build_srs_document():
     r_schema.font.color.rgb = RGBColor(30, 64, 175)
 
     p_prompt = doc.add_paragraph()
-    p_prompt.add_run("4.3. Prompt & Few-shot thực tế gửi cho Gemini AI (khớp với services.py):").bold = True
+    p_prompt.add_run("4.3. Prompt & Few-shot thực tế gửi cho Gemini AI (chép nguyên văn từ services.py):").bold = True
     p_prompt_box = doc.add_paragraph()
     p_prompt_box.paragraph_format.left_indent = Inches(0.4)
     r_prompt_1 = p_prompt_box.add_run(
-        "[PROMPT TRONG SERVICES.PY]:\n"
+        "[PROMPT THẬT TRONG SERVICES.PY]:\n"
         "Bạn là Chuyên gia Kiểm thử Tự động hóa QA Automation Cao cấp (Senior QA Automation Engineer).\n"
-        "Nhiệm vụ của bạn là phân tích cấu trúc DOM trang web mục tiêu và tự động sinh ra các kịch bản kiểm thử E2E đa bước chuẩn xác.\n"
-        "QUY TẮC BẮT BUỘC:\n"
-        "1. KHÔNG XÉ VỤN LUỒNG: Mỗi kịch bản phải là một chuỗi hành trình nghiệp vụ hoàn chỉnh (E2E).\n"
-        "2. TIỀN ĐỀ ĐĂNG NHẬP: Các kịch bản chức năng nội bộ phải bao gồm chuỗi bước đăng nhập hoàn chỉnh ở đầu.\n"
-        "3. BẢO MẬT BIẾN GIỮ CHỖ: Sử dụng biến giữ chỗ {{username}} và {{password}}, không hardcode mật khẩu thật.\n"
-        "4. SELECTOR THỰC TẾ: Bắt buộc sử dụng đúng các selector có trong danh sách phần tử DOM đã cào ở trên (ưu tiên data-test, data-testid, id).\n"
-        "5. SỐ LƯỢNG KỊCH BẢN: Sinh từ 6 đến 8 kịch bản E2E thực tế; chỉ trả về duy nhất mảng JSON Array hợp lệ.\n"
-    )
-    r_prompt_1.font.name = 'Consolas'
-    r_prompt_1.font.size = Pt(10)
-    r_prompt_1.font.color.rgb = RGBColor(15, 23, 42)
-
-    r_prompt_rule6 = p_prompt_box.add_run(
-        "6. Quy tắc Cấp độ 2 (DOM Grounding) & Nhận diện bối cảnh trang sau: Mọi target_selector trên trang ban đầu phải khớp tập selector trong scanned_elements_json. Khi gặp bước navigate sang URL khác hoặc bước click/press_key kèm assertion thay đổi URL sang trang mới khác với URL đã quét, hệ thống chuyển on_scanned_page = False để không ép dò DOM trang đầu cho các bước ở trang sau.\n\n"
-    )
-    r_prompt_rule6.font.name = 'Consolas'
-    r_prompt_rule6.font.size = Pt(10)
-    r_prompt_rule6.font.bold = True
-    r_prompt_rule6.font.color.rgb = RGBColor(30, 64, 175)
-
-    r_prompt_fs1 = p_prompt_box.add_run(
-        "[FEW-SHOT EXAMPLE THỰC TẾ TRONG SERVICES.PY]:\n"
+        "Nhiệm vụ của bạn là phân tích cấu trúc DOM trang web mục tiêu và tự động sinh ra các kịch bản kiểm thử E2E (End-to-End) đa bước chuẩn xác.\n\n"
+        "ĐỊA CHỈ TRANG WEB MỤC TIÊU: {url}\n"
+        "DANH SÁCH PHẦN TỬ DOM THỰC TẾ TRÍCH XUẤT TỪ TRANG: {json.dumps(extracted_elements, indent=2, ensure_ascii=False)}\n\n"
+        "FEW-SHOT VÍ DỤ MẪU (CHUẨN ĐỊNH DẠNG ĐẦU RA THEO SRS 3.3):\n"
         "[\n"
         "  {\n"
         '    "name": "TC-001: Đăng nhập thành công với tài khoản hợp lệ",\n'
@@ -646,30 +628,45 @@ def build_srs_document():
         '    "priority": "P1",\n'
         '    "description": "Xác thực luồng đăng nhập thành công đưa người dùng vào trang quản trị sản phẩm",\n'
         '    "steps": [\n'
-        '      {"step_order": 1, "action_type": "navigate", "target_selector": "https://www.saucedemo.com", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "www.saucedemo.com", "description": "Mở trang đăng nhập mục tiêu"},\n'
+        '      {"step_order": 1, "action_type": "navigate", "target_selector": "{url}", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "{urlparse(url).netloc}", "description": "Mở trang đăng nhập mục tiêu"},\n'
         '      {"step_order": 2, "action_type": "fill", "target_selector": "[data-test=\\"username\\"]", "input_value": "{{username}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập tên đăng nhập chuẩn"},\n'
         '      {"step_order": 3, "action_type": "fill", "target_selector": "[data-test=\\"password\\"]", "input_value": "{{password}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập mật khẩu kiểm thử"},\n'
-    )
-    r_prompt_fs1.font.name = 'Consolas'
-    r_prompt_fs1.font.size = Pt(10)
-    r_prompt_fs1.font.color.rgb = RGBColor(15, 23, 42)
-
-    r_prompt_fs2 = p_prompt_box.add_run(
-        '      {"step_order": 4, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "inventory", "description": "Nhấn nút đăng nhập và kiểm chứng chuyển hướng sang trang sau"}\n'
-    )
-    r_prompt_fs2.font.name = 'Consolas'
-    r_prompt_fs2.font.size = Pt(10)
-    r_prompt_fs2.font.bold = True
-    r_prompt_fs2.font.color.rgb = RGBColor(30, 64, 175)
-
-    r_prompt_fs3 = p_prompt_box.add_run(
-        '    ]\n'
+        '      {"step_order": 4, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "inventory", "description": "Nhấn nút đăng nhập và kiểm chứng chuyển hướng thành công"}\n'
+        "    ]\n"
+        "  },\n"
+        "  {\n"
+        '    "name": "TC-002: Đăng nhập thất bại khi để trống mật khẩu",\n'
+        '    "severity": "HIGH",\n'
+        '    "priority": "P2",\n'
+        '    "description": "Kiểm tra hệ thống hiển thị thông báo lỗi khi người dùng chỉ nhập username và bỏ trống password",\n'
+        '    "steps": [\n'
+        '      {"step_order": 1, "action_type": "navigate", "target_selector": "{url}", "input_value": "", "assertion_type": "assert_url_equals", "expected_value": "{url}", "description": "Truy cập biểu mẫu đăng nhập"},\n'
+        '      {"step_order": 2, "action_type": "fill", "target_selector": "[data-test=\\"username\\"]", "input_value": "{{username}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập tên người dùng"},\n'
+        '      {"step_order": 3, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhấn nút đăng nhập mà không nhập mật khẩu"},\n'
+        '      {"step_order": 4, "action_type": "wait_for_selector", "target_selector": "[data-test=\\"error\\"]", "input_value": "", "assertion_type": "assert_text_contains", "expected_value": "Password is required", "description": "Xác nhận thông báo lỗi bắt buộc nhập mật khẩu xuất hiện"}\n'
+        "    ]\n"
         "  }\n"
-        "]"
+        "]\n\n"
+        "QUY TẮC BẮT BUỘC:\n"
+        "1. KHÔNG XÉ VỤN LUỒNG: Tuyệt đối KHÔNG tách luồng thành các test case đơn lẻ 1 bước. Mỗi kịch bản phải là một chuỗi hành trình nghiệp vụ hoàn chỉnh (E2E).\n"
+        "2. TIỀN ĐỀ ĐĂNG NHẬP: Các kịch bản kiểm tra chức năng nội bộ (giỏ hàng, thanh toán, cài đặt...) phải bao gồm chuỗi bước đăng nhập hoàn chỉnh ở đầu.\n"
+        "3. BẢO MẬT BIẾN GIỮ CHỖ: Sử dụng biến giữ chỗ {{username}} và {{password}}, không hardcode mật khẩu thật.\n"
+        "4. SELECTOR THỰC TẾ: Bắt buộc sử dụng đúng các selector có trong danh sách phần tử DOM đã cào ở trên (ưu tiên data-test, data-testid, id).\n"
+        "5. SỐ LƯỢNG KỊCH BẢN: Sinh từ 6 đến 8 kịch bản E2E thực tế (gồm luồng chuẩn, luồng dữ liệu biên, và luồng kiểm tra thông báo lỗi).\n"
+        "CHỈ TRẢ VỀ DUY NHẤT CHUỖI JSON ARRAY HỢP LỆ, KHÔNG BỌC TRONG MARKDOWN, KHÔNG CÓ LỜI DẪN.\n\n"
     )
-    r_prompt_fs3.font.name = 'Consolas'
-    r_prompt_fs3.font.size = Pt(10)
-    r_prompt_fs3.font.color.rgb = RGBColor(15, 23, 42)
+    r_prompt_1.font.name = 'Consolas'
+    r_prompt_1.font.size = Pt(9.5)
+    r_prompt_1.font.bold = True
+    r_prompt_1.font.color.rgb = RGBColor(15, 23, 42)
+
+    r_prompt_rule6 = p_prompt_box.add_run(
+        "[QUY TẮC THẨM ĐỊNH CẤP 2 TRONG evaluate_generated_testcase()]: Mọi target_selector trên trang ban đầu phải khớp tập selector trong scanned_elements_json. Khi gặp bước navigate sang URL khác hoặc bước click/press_key kèm assertion thay đổi URL sang trang mới khác với URL đã quét, hệ thống chuyển on_scanned_page = False để không ép dò DOM trang đầu cho các bước ở trang sau."
+    )
+    r_prompt_rule6.font.name = 'Consolas'
+    r_prompt_rule6.font.size = Pt(9.5)
+    r_prompt_rule6.font.bold = True
+    r_prompt_rule6.font.color.rgb = RGBColor(30, 64, 175)
 
     p_rubric = doc.add_paragraph()
     p_rubric.add_run("4.4. Khung đánh giá chất lượng test case do AI sinh (AI Evaluation Rubric & Measurement Methodology):").bold = True
@@ -818,11 +815,13 @@ def build_srs_document():
         ["GET", "/teststep-designer/", "teststep_designer_view", "Project Member", "Giao diện thiết kế/biên tập kịch bản TestCase và các bước TestStep"],
         ["POST", "/api/testcases/<id>/save/", "api_save_testcase_steps", "QA Lead/Eng", "Lưu cấu trúc chuỗi TestStep và Assertion của kịch bản"],
         ["POST", "/testcases/<id>/delete/", "delete_testcase_view", "QA Lead/Eng", "Lưu trữ kịch bản kiểm thử (chuyển sang ARCHIVED theo FR-4.6, bảo toàn AIEvaluationLog)"],
+        ["**GET**", "**/ai-generator/ & /ai-review/**", "**ai_generator_view / ai_review_view**", "**QA Lead/Eng**", "**Giao diện Quét DOM sinh test AI và Kiểm duyệt HITL**"],
+        ["**POST**", "**/api/quick-scan/**", "**api_quick_scan**", "**QA Lead/Eng**", "**Quét nhanh tối đa 30 phần tử DOM tương tác trên URL mục tiêu (có SSRF Guard)**"],
         ["**POST**", "**/api/ai/scan-and-generate/ (hoặc /api/ai-generate/)**", "**api_ai_generate**", "**QA Lead/Eng**", "**Kiểm tra SSRF, đẩy job quét DOM & sinh test vào ThreadPoolExecutor (lưu CSDL)**"],
         ["**GET**", "**/api/generation-jobs/<id>/status/**", "**api_generation_job_status**", "**Project Member**", "**AJAX tra cứu tiến độ quét DOM và sinh test case từ CSDL**"],
         ["**POST**", "**/api/generation-jobs/<id>/cancel/**", "**api_cancel_ai_job**", "**QA Lead/Eng**", "**Hủy tác vụ AI đang chạy, ghi cancel_requested=True vào CSDL (409 nếu đã kết thúc)**"],
         ["POST", "/api/ai/cases/<id>/approve/ (hoặc /api/approve-case/)", "api_approve_case", "QA Lead / Owner", "Phê duyệt kịch bản DRAFT: Duyệt (Approve), Sửa (Modify), Từ chối (Reject chuyển ARCHIVED)"],
-        ["POST", "/api/testcases/<id>/dry-run/", "api_dry_run_case", "QA Lead/Eng", "Kích hoạt kiểm thử Cấp 4 Sandbox Dry-run thật cho 1 kịch bản"],
+        ["**POST / GET**", "**/api/testcases/<id>/dry-run/ & /api/testcases/<id>/dry-run/status/**", "**api_dry_run_case / status**", "**QA Lead/Eng**", "**Đẩy Dry-run Cấp 4 vào ThreadPoolExecutor (trả 202) và polling trạng thái từ CSDL**"],
         ["**POST**", "**/api/test-runs/create/ (hoặc /api/run-tests/)**", "**api_run_tests**", "**QA Lead/Eng**", "**Kiểm tra SSRF, tạo TestRun (QUEUED/RUNNING), điều phối ThreadPoolExecutor (FR-5.8)**"],
         ["**POST**", "**/api/test-runs/<id>/cancel/**", "**api_cancel_test_run**", "**Owner, QA Lead, QA Eng**", "**Hủy phiên chạy TestRun qua DB cancel_requested=True, trả 409 nếu đã kết thúc (FR-5.7)**"],
         ["**GET**", "**/api/test-runs/<id>/status/**", "**api_test_run_status**", "**Project Member**", "**AJAX Polling tra cứu tiến độ thực thi thời gian thực đọc từ CSDL (0-100%)**"],
@@ -831,7 +830,7 @@ def build_srs_document():
         ["**GET**", "**/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)**", "**export_test_report**", "**Project Member**", "**Xuất báo cáo kết quả kiểm thử sang định dạng CSV UTF-8 BOM thay thế Excel/PDF (FR-6.5)**"],
         ["**GET**", "**/api/health/**", "**api_health_check**", "**Public / Admin**", "**Giám sát trạng thái hoạt động thực tế của hạ tầng (DB, ThreadPoolExecutor, Gemini Fallback, Playwright)**"],
         ["GET", "/analytics/", "analytics_view", "Project Member", "Biểu đồ phân tích Pass/Fail, Severity và xu hướng chất lượng"],
-        ["GET", "/settings/", "settings_view", "Admin", "**Giám sát tình trạng hạ tầng, hiển thị cấu hình SSRF Whitelist ở chế độ chỉ đọc (từ settings.py/.env)**"]
+        ["GET", "/iam/ & /super-admin/ & /settings/", "iam / super_admin / settings", "Admin", "**Quản trị người dùng hệ thống (/iam/, /super-admin/) và giám sát hạ tầng, SSRF Whitelist chỉ đọc (/settings/)**"]
     ]
     create_styled_table(doc, url_headers, url_data, [Inches(0.9), Inches(2.2), Inches(1.4), Inches(1.1), Inches(2.3)])
 

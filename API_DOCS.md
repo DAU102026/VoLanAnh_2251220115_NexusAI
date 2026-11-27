@@ -173,8 +173,8 @@ Phê duyệt hoặc từ chối kịch bản do AI sinh ra. Áp dụng quy tắc
 
 ### 2.3. Thực Thi Kiểm Thử & Quản Lý Phiên Chạy (Test Execution Engine)
 
-#### `POST /api/run-tests/`
-Kích hoạt phiên thực thi kiểm thử tự động hàng loạt bằng Playwright Chromium Headless.
+#### `POST /api/run-tests/` (hoặc `POST /api/test-runs/create/`)
+Kích hoạt phiên thực thi kiểm thử tự động tuần tự từng kịch bản trong phiên (`FR-5.4`, giới hạn `TEST_CASE_TIMEOUT_SECONDS = 45s` theo `NFR-4`) bằng Playwright Chromium Headless; hỗ trợ chạy đồng thời tối đa 4 `TestRun` khác dự án qua `ThreadPoolExecutor`.
 
 - **Quyền hạn:** `OWNER`, `QA_LEAD`, `QA_ENGINEER` (`EXECUTE_ROLES`)
 - **Request Body (JSON):**
@@ -221,19 +221,19 @@ Lấy thông tin tiến độ, log chi tiết và trạng thái của một phi�
   }
   ```
 - **Các trạng thái của TestRun (`status`):**
-  - `PENDING`: Đang khởi tạo worker.
-  - `RUNNING`: Đang chạy các test case tuần tự/song song.
+  - `QUEUED`: Đang chờ ThreadPoolExecutor hoặc phiên cùng dự án chạy xong (`FR-5.8`).
+  - `RUNNING`: Đang chạy tuần tự từng kịch bản trong phiên (`FR-5.4`).
   - `COMPLETED`: Hoàn thành toàn bộ kịch bản (kể cả có kịch bản FAILED).
-  - `FAILED`: Lỗi hạ tầng thực thi hoặc mất kết nối.
-  - `CANCELLED`: Người dùng chủ động hủy phiên.
+  - `FAILED`: Lỗi hạ tầng thực thi hoặc vượt timeout phiên (`300s`).
+  - `CANCELLED`: Người dùng chủ động hủy phiên (`FR-5.7`).
 
 ---
 
 #### `POST /api/test-runs/<id>/cancel/`
-Hủy bỏ một phiên kiểm thử đang chạy. Các kịch bản chưa kịp thực thi được ghi nhận trạng thái `ERROR` (FR-5.7).
+Hủy bỏ một phiên kiểm thử đang `QUEUED` hoặc `RUNNING`. Nếu phiên còn `QUEUED`, API hủy ngay sang `CANCELLED`; nếu đang `RUNNING`, API chỉ đặt `cancel_requested = True` để worker dừng an toàn, tự ghi `ERROR` cho các kịch bản chưa chạy và chuyển `CANCELLED` (FR-5.7).
 
 - **Quyền hạn:** `OWNER`, `QA_LEAD`, `QA_ENGINEER`
-- **Response 200 OK (Hủy thành công khi đang RUNNING hoặc PENDING):**
+- **Response 200 OK (Hủy thành công khi đang RUNNING hoặc QUEUED):**
   ```json
   {
     "success": true,

@@ -501,29 +501,44 @@ def build_hld_document():
     p_dom.add_run(" (ưu tiên thuộc tính chuyên biệt kiểm thử, giảm nguy cơ gãy test khi website đổi giao diện).")
 
     p_schema = doc.add_paragraph()
-    p_schema.add_run("4.3. Đặc tả JSON Schema & Prompt mẫu chuẩn hóa gửi cho Gemini AI (khớp services.py):").bold = True
-    p_schema.add_run("\nMô hình chính Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) kèm chuỗi dự phòng theo thứ tự (`gemini-3.5-flash-lite` -> `gemini-2.5-flash-lite` -> `gemini-2.5-flash` -> `gemini-2.0-flash`) được cấu hình System Instruction nghiêm ngặt, bắt buộc phản hồi đúng mảng JSON Array khớp Pydantic `TestCaseSchema` / `TestStepSchema`:")
+    p_schema.add_run("4.3. Đặc tả JSON Schema, Prompt & Few-shot thực tế gửi cho Gemini AI (chép nguyên văn từ services.py):").bold = True
+    p_schema.add_run("\nMô hình chính Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) kèm chuỗi dự phòng theo thứ tự (`gemini-3.5-flash-lite` -> `gemini-2.5-flash-lite` -> `gemini-2.5-flash` -> `gemini-2.0-flash`) được cấu hình Prompt nghiêm ngặt, bắt buộc phản hồi đúng mảng JSON Array khớp Pydantic `TestCaseSchema` / `TestStepSchema` (`action_type` strict `Literal` 8 hành động, `assertion_type` strict `Literal` 8 assertion + `\"\"`).")
 
     p_code = doc.add_paragraph()
     p_code.paragraph_format.left_indent = Inches(0.4)
     r_schema = p_code.add_run(
+        "FEW-SHOT VÍ DỤ MẪU TRONG SERVICES.PY:\n"
         "[\n"
         "  {\n"
         '    "name": "TC-001: Đăng nhập thành công với tài khoản hợp lệ",\n'
-        '    "description": "Xác thực luồng đăng nhập thành công đưa người dùng vào trang sản phẩm",\n'
         '    "severity": "CRITICAL",\n'
         '    "priority": "P1",\n'
+        '    "description": "Xác thực luồng đăng nhập thành công đưa người dùng vào trang quản trị sản phẩm",\n'
         '    "steps": [\n'
-        '      {"step_order": 1, "action_type": "navigate", "target_selector": "https://www.saucedemo.com", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "www.saucedemo.com", "description": "Mở trang đăng nhập mục tiêu"},\n'
+        '      {"step_order": 1, "action_type": "navigate", "target_selector": "{url}", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "{urlparse(url).netloc}", "description": "Mở trang đăng nhập mục tiêu"},\n'
         '      {"step_order": 2, "action_type": "fill", "target_selector": "[data-test=\\"username\\"]", "input_value": "{{username}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập tên đăng nhập chuẩn"},\n'
         '      {"step_order": 3, "action_type": "fill", "target_selector": "[data-test=\\"password\\"]", "input_value": "{{password}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập mật khẩu kiểm thử"},\n'
-        '      {"step_order": 4, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "inventory", "description": "Nhấn nút đăng nhập và kiểm chứng chuyển hướng sang trang sau"}\n'
-        '    ]\n'
+        '      {"step_order": 4, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_url_contains", "expected_value": "inventory", "description": "Nhấn nút đăng nhập và kiểm chứng chuyển hướng thành công"}\n'
+        "    ]\n"
+        "  },\n"
+        "  {\n"
+        '    "name": "TC-002: Đăng nhập thất bại khi để trống mật khẩu",\n'
+        '    "severity": "HIGH",\n'
+        '    "priority": "P2",\n'
+        '    "description": "Kiểm tra hệ thống hiển thị thông báo lỗi khi người dùng chỉ nhập username và bỏ trống password",\n'
+        '    "steps": [\n'
+        '      {"step_order": 1, "action_type": "navigate", "target_selector": "{url}", "input_value": "", "assertion_type": "assert_url_equals", "expected_value": "{url}", "description": "Truy cập biểu mẫu đăng nhập"},\n'
+        '      {"step_order": 2, "action_type": "fill", "target_selector": "[data-test=\\"username\\"]", "input_value": "{{username}}", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhập tên người dùng"},\n'
+        '      {"step_order": 3, "action_type": "click", "target_selector": "[data-test=\\"login-button\\"]", "input_value": "", "assertion_type": "assert_visible", "expected_value": "", "description": "Nhấn nút đăng nhập mà không nhập mật khẩu"},\n'
+        '      {"step_order": 4, "action_type": "wait_for_selector", "target_selector": "[data-test=\\"error\\"]", "input_value": "", "assertion_type": "assert_text_contains", "expected_value": "Password is required", "description": "Xác nhận thông báo lỗi bắt buộc nhập mật khẩu xuất hiện"}\n'
+        "    ]\n"
         "  }\n"
-        "]"
+        "]\n"
+        "QUY TẮC BẮT BUỘC: (1) KHÔNG XÉ VỤN LUỒNG; (2) TIỀN ĐỀ ĐĂNG NHẬP; (3) BIẾN GIỮ CHỖ {{username}}/{{password}}; (4) SELECTOR THỰC TẾ TRONG DOM ĐÃ CÀO; (5) 6-8 KỊCH BẢN E2E, CHỈ TRẢ VỀ JSON ARRAY."
     )
     r_schema.font.name = 'Consolas'
-    r_schema.font.size = Pt(10)
+    r_schema.font.size = Pt(9.5)
+    r_schema.font.bold = True
     r_schema.font.color.rgb = RGBColor(30, 64, 175)
 
     p = doc.add_paragraph()
@@ -538,10 +553,10 @@ def build_hld_document():
     ai_rubric_data = [
         ["Level 1: Cú pháp & Schema\n(Syntactic Validity)", 
          "Pydantic Model / JSON Schema Validator", 
-         "Phản hồi từ **Gemini 3.5 Flash-Lite** phải khớp với JSON Schema quy định: đầy đủ các trường title, severity, priority, mảng steps. Nếu sai cấu trúc, kích hoạt cơ chế Retry tối đa 2 lần kèm feedback lỗi để AI tự sửa trước khi ghi log từ chối."],
+         "**Phản hồi từ Gemini 3.5 Flash-Lite (hoặc model dự phòng) phải khớp 100% Pydantic TestCaseSchema / TestStepSchema: đầy đủ các trường name, severity, priority, description, mảng steps (strict Literal 8 action + 8 assertion). Nếu sai cấu trúc, kích hoạt Retry tối đa 2 lần (tổng 3 lần gọi) kèm feedback lỗi để AI tự sửa trước khi chuyển model dự phòng.**"],
         ["Level 2: Độ bám sát DOM\n(DOM Grounding)", 
          "Playwright DOM Selector Matching Engine", 
-         "**Quy tắc Level 2 & Quy định trang sau: Mọi selector trên URL ban đầu phải thực sự tồn tại trên mảng 30 phần tử DOM đã cào. Các bước đứng sau hành động navigate sang URL mới hoặc click form submit được xem là bối cảnh trang mới, không bắt buộc dò DOM tĩnh mà kiểm tra bằng text/URL (ví dụ: assert_text_contains 'Products', assert_url_contains).**"],
+         "**Quy tắc Level 2 & Quy định trang sau tổng quát: Mọi selector trên URL ban đầu phải thực sự tồn tại trên mảng 30 phần tử DOM đã cào. Các bước đứng sau hành động navigate sang URL mới hoặc click/press_key kèm assertion thay đổi URL sang trang khác với URL đã quét được xem là bối cảnh trang sau, không bắt buộc dò DOM tĩnh trang đầu mà kiểm chứng bằng text/URL.**"],
         ["Level 3: Chất lượng Assertion\n(Assertion Quality)", 
          "Semantic Assertion Density Rule", 
          "Kịch bản bắt buộc phải có ít nhất 1 bước Assertion có ý nghĩa (assert_visible, assert_text_equals, assert_url_contains); loại bỏ các assertion rỗng (assert True). Các bước thuần thao tác (fill, click, scroll) không bắt buộc assertion thừa."],
@@ -667,7 +682,7 @@ def build_hld_document():
     p.add_run("   [Nhánh lỗi Schema & Retry / Fallback]: Nếu JSON sai cấu trúc, Worker tự động Retry tối đa 2 lần kèm thông báo lỗi để AI tự sửa. Nếu gặp lỗi 404/429/503/504/Timeout, tự động chuyển sang mô hình dự phòng kế tiếp theo thứ tự.\n")
     p.add_run("   [Nhánh Hủy / Timeout > 180s / Lỗi toàn chuỗi]: Nếu nhận `POST /api/generation-jobs/<id>/cancel/` hoặc vượt timeout 180s hoặc hết chuỗi dự phòng, cập nhật AIGenerationJob sang CANCELLED hoặc FAILED kèm error_message.\n")
     p.add_run("7. Thẩm định Cấp độ 2 DOM Grounding: Đối chiếu chính xác selector trên trang ban đầu; ")
-    p.add_run("các bước trang sau (sau navigate hoặc click submit) được xem là bối cảnh trang mới.\n").bold = True
+    p.add_run("các bước đứng sau hành động navigate sang URL khác hoặc click/press_key kèm assertion thay đổi URL so với trang đã quét được xem là bối cảnh trang mới.\n").bold = True
     p.add_run("8. Worker lưu các kịch bản đạt chuẩn vào Database với trạng thái DRAFT (kèm ")
     p.add_run("generation_job_id").bold = True
     p.add_run("), lưu chính xác tên mô hình đã dùng vào `model_name`, cập nhật AIGenerationJob (token, duration, ")
@@ -691,7 +706,7 @@ def build_hld_document():
     p.add_run("navigate").bold = True
     p.add_run(", click, fill, hover, select_option, press_key, wait_for_selector, scroll) và kiểm tra điều kiện assertion.\n")
     p.add_run("7. [Nhánh lỗi bước / timeout 10s]: Worker chụp ảnh màn hình lưu vào media/screenshots và ghi nhận TestResult (FAILED/ERROR), tiếp tục chạy kịch bản kế tiếp.\n")
-    p.add_run("   [Nhánh hủy phiên FR-5.7]: Khi nhận POST /api/test-runs/<id>/cancel/, hệ thống ghi `cancel_requested=True` và CANCELLED vào CSDL (trả 409 nếu phiên đã kết thúc); Worker đọc cờ từ CSDL để dừng và đóng BrowserContext, các ca chưa chạy ghi ERROR.\n").bold = True
+    p.add_run("   [Nhánh hủy phiên FR-5.7]: Khi nhận POST /api/test-runs/<id>/cancel/, nếu phiên đang QUEUED thì hủy ngay sang CANCELLED và đánh ERROR các ca; nếu phiên đang RUNNING thì API chỉ ghi `cancel_requested=True` vào CSDL (trả 409 nếu đã kết thúc) để Worker đọc cờ dừng chạy, tự ghi ERROR cho ca còn lại và chuyển CANCELLED.\n").bold = True
     p.add_run("8. Worker tạo đầy đủ các bản ghi TestResult, cập nhật TestRun sang COMPLETED (hoặc FAILED nếu lỗi hạ tầng/timeout > 300s) và tự kích hoạt phiên QUEUED tiếp theo cùng dự án.\n")
     p.add_run("9. Frontend Polling liên tục mỗi 1.5s cập nhật thanh tiến trình (0-100%) đọc từ CSDL và hiển thị báo cáo CSV/Web.")
 
@@ -711,7 +726,7 @@ def build_hld_document():
         ["POST", "/projects/<id>/update/", "update_project_view", "Project Owner / QA Lead", "name, url, cred_username, cred_password", "Cập nhật thông tin dự án, URL website (lọc SSRF), tài khoản test mã hóa AES-256"],
         ["POST", "/projects/<id>/members/add/", "add_project_member_view", "Project Owner / QA Lead", "user_id, role", "Thêm thành viên vào dự án (ProjectMember)"],
         ["POST/PUT", "/projects/<id>/members/<user_id>/", "update_project_member_role_view", "Project Owner / QA Lead", "role (OWNER, QA_LEAD...)", "Thay đổi vai trò của thành viên trong dự án (FR-2.4)"],
-        ["POST", "/projects/<id>/members/<uid>/remove/", "remove_project_member_view", "Project Owner / QA Lead", "id, uid (URL)", "Xóa thành viên khỏi dự án"],
+        ["POST", "/projects/<id>/members/<user_id>/remove/", "remove_project_member_view", "Project Owner / QA Lead", "id, user_id (URL)", "Xóa thành viên khỏi dự án (QA Lead không được gỡ OWNER)"],
         ["POST", "/projects/<id>/delete/", "delete_project_view", "Project Owner / QA Lead", "id (URL)", "Xóa mềm dự án (is_deleted=True, chuyển vào Thùng rác) — Bắt buộc POST"],
         ["POST", "/projects/<id>/restore/", "restore_project_view", "Project Owner / QA Lead", "id (URL)", "Khôi phục dự án đã xóa mềm từ Thùng rác — Bắt buộc POST"],
         ["POST", "/projects/<id>/hard-delete/", "hard_delete_project_view", "Owner / System Admin", "id (URL)", "Xóa vĩnh viễn dự án khỏi CSDL (ON DELETE CASCADE) — Bắt buộc POST"],
@@ -719,6 +734,8 @@ def build_hld_document():
         ["GET", "/teststep-designer/", "teststep_designer_view", "Project Member", "tc_id (query param)", "Thiết kế và biên tập chuỗi TestStep tuần tự"],
         ["POST", "/api/testcases/<id>/save/", "api_save_testcase_steps", "QA Lead/Eng", "{ name, severity, steps }", "Lưu TestCase và danh sách TestStep"],
         ["POST", "/testcases/<id>/delete/", "delete_testcase_view", "QA Lead/Eng", "id (URL)", "Lưu trữ kịch bản sang ARCHIVED theo FR-4.6 (không xóa cứng)"],
+        ["**GET**", "**/ai-generator/ & /ai-review/**", "**ai_generator / ai_review**", "**QA Lead/Eng**", "None", "**Giao diện Quét DOM sinh test AI và Kiểm duyệt kịch bản HITL**"],
+        ["**POST**", "**/api/quick-scan/**", "**api_quick_scan**", "**QA Lead/Eng**", "{ url }", "**Quét nhanh tối đa 30 phần tử DOM tương tác trên URL mục tiêu (có SSRF Guard)**"],
         ["**POST**", "**/api/ai/scan-and-generate/ (hoặc /api/ai-generate/)**", "**api_ai_generate**", "**QA Lead/Eng**", "{ url, project_id }", "**Chặn SSRF, luôn tạo AIGenerationJob (QUEUED), đẩy vào ThreadPoolExecutor và trả ngay HTTP 202**"],
         ["**GET**", "**/api/generation-jobs/<id>/status/**", "**api_generation_job_status**", "**Project Member**", "job_id (URL)", "**AJAX kiểm tra tiến độ quét DOM và sinh test AI từ CSDL**"],
         ["**POST**", "**/api/generation-jobs/<id>/cancel/**", "**api_cancel_ai_job**", "**QA Lead/Eng**", "job_id (URL)", "**Hủy tác vụ sinh AI (lưu cancel_requested=True vào CSDL, 409 nếu đã xong)**"],
@@ -730,9 +747,9 @@ def build_hld_document():
         ["GET", "/realtime-runner/ & /history/ & /reports/", "realtime_runner / history / reports", "Project Member", "run_id (query)", "Thực thi real-time, lịch sử TestRun và báo cáo chi tiết TestResult"],
         ["**GET**", "**/media/<path>**", "**serve_protected_media**", "**Authenticated (Member / Admin)**", "path (URL)", "**Phục vụ ảnh chụp màn hình lỗi có xác thực đăng nhập + quyền dự án (tên file gắn token UUID ngẫu nhiên)**"],
         ["**GET**", "**/api/reports/<id>/export-csv/ (hoặc /api/reports/export/)**", "**export_test_report**", "**Project Member**", "{ run_id }", "**Xuất báo cáo kết quả kiểm thử sang CSV UTF-8 BOM thay thế Excel/PDF (FR-6.5)**"],
-        ["**GET**", "**/api/health/**", "**api_health_check**", "**Public / Admin**", "None", "**Kiểm tra trạng thái thực tế của DB MySQL 8.0, ThreadPoolExecutor, Gemini Fallback và Playwright**"],
+        ["**GET**", "**/api/health/**", "**api_health_check**", "**Public / Admin**", "None", "**Kiểm tra trạng thái thực tế của TiDB Cloud Starter (MySQL 8.0), ThreadPoolExecutor, Gemini Fallback và Playwright**"],
         ["GET", "/analytics/", "analytics_view", "Project Member", "None", "Bảng thống kê Pass/Fail và biểu đồ xu hướng"],
-        ["GET", "/settings/", "settings_view", "Admin", "None", "**Giám sát trạng thái hạ tầng, hiển thị cấu hình SSRF Whitelist ở chế độ chỉ đọc (từ settings.py/.env)**"]
+        ["GET", "/iam/ & /super-admin/ & /settings/", "iam / super_admin / settings", "Admin", "None", "**Quản trị người dùng (/iam/, /super-admin/) và giám sát hạ tầng, SSRF Whitelist chỉ đọc (/settings/)**"]
     ]
     create_styled_table(doc, api_headers, api_data, [Inches(0.8), Inches(2.0), Inches(1.3), Inches(1.0), Inches(1.6), Inches(2.0)])
 
