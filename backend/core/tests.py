@@ -1454,3 +1454,13 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertEqual(r2.status_code, 202)
         self.assertEqual(r1.json()['run_code'], f'#RUN-{expected_today}-000')
         self.assertEqual(r2.json()['run_code'], f'#RUN-{expected_today}-001')
+
+        # Kiểm tra TIME_ZONE='Asia/Ho_Chi_Minh' hiển thị đúng giờ VN (+7) trên Dashboard
+        from django.conf import settings as dj_settings
+        self.assertEqual(dj_settings.TIME_ZONE, 'Asia/Ho_Chi_Minh')
+        ProjectMember.objects.get_or_create(project=self.p1, user=self.owner, defaults={'role': 'OWNER'})
+        run_utc = TestRun.objects.get(id=r1.json()['run_id'])
+        TestRun.objects.filter(id=run_utc.id).update(created_at=utc_morning)
+        dash_resp = c.get('/')
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertIn('15:00 10/05', dash_resp.content.decode('utf-8'))

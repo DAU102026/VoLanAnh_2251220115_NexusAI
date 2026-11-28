@@ -61,7 +61,7 @@ def _call_orm_safe(fn):
 
 def _append_run_log(run_id, text, level='info'):
     """Ghi trực tiếp nhật ký vào CSDL (TestRun.logs_json) để không mất khi restart."""
-    entry = {'text': text, 'level': level, 'time': timezone.now().strftime('%H:%M:%S')}
+    entry = {'text': text, 'level': level, 'time': timezone.localtime().strftime('%H:%M:%S')}
     with _DISPATCH_LOCK:
         run_obj = TestRun.objects.filter(id=run_id).only('id', 'logs_json').first()
         if not run_obj:
@@ -513,7 +513,7 @@ def reconcile_interrupted_jobs():
         logs.append({
             'text': "> [HỆ THỐNG] Phiên chạy bị gián đoạn do máy chủ khởi động lại (trạng thái được bảo toàn từ CSDL).",
             'level': 'failed',
-            'time': now_dt.strftime('%H:%M:%S'),
+            'time': timezone.localtime(now_dt).strftime('%H:%M:%S'),
         })
         TestRun.objects.filter(id=run.id).update(
             status='FAILED',

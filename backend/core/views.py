@@ -1529,6 +1529,7 @@ def api_run_tests(request):
 
         creds = decrypt_project_credentials(proj.test_credentials)
         now_dt = timezone.now()
+        local_time_str = timezone.localtime(now_dt).strftime('%H:%M:%S')
 
         # Quy tắc FR-5.8: Nếu cùng một dự án đang có phiên chạy QUEUED hoặc RUNNING -> Xếp hàng tuần tự
         active_run = TestRun.objects.filter(project=proj, status__in=('QUEUED', 'RUNNING')).order_by('-id').first()
@@ -1546,8 +1547,8 @@ def api_run_tests(request):
                     'started_at': now_dt,
                     'current_step_text': f"Đang xếp hàng sau #{active_run.run_code}",
                     'logs_json': [
-                        {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                        {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                        {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': local_time_str},
+                        {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': local_time_str},
                     ],
                 },
             )
@@ -1574,8 +1575,8 @@ def api_run_tests(request):
                 'started_at': now_dt,
                 'current_step_text': "Đang chờ ThreadPoolExecutor tiếp nhận..." if async_mode else "Đang thực thi...",
                 'logs_json': [
-                    {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                    {'text': f"> [Hệ thống] Điều phối ThreadPoolExecutor (tối đa {MAX_CONCURRENT_TEST_RUNS} luồng, timeout {TEST_RUN_TIMEOUT_SECONDS}s)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                    {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': local_time_str},
+                    {'text': f"> [Hệ thống] Điều phối ThreadPoolExecutor (tối đa {MAX_CONCURRENT_TEST_RUNS} luồng, timeout {TEST_RUN_TIMEOUT_SECONDS}s)...", 'level': 'info', 'time': local_time_str},
                 ],
             },
         )
@@ -1696,7 +1697,7 @@ def api_cancel_test_run(request, run_id):
             logs.append({
                 'text': f"> [CANCELLED] Phiên {test_run.run_code} bị hủy khi đang xếp hàng QUEUED (FR-5.7).",
                 'level': 'failed',
-                'time': timezone.now().strftime('%H:%M:%S'),
+                'time': timezone.localtime().strftime('%H:%M:%S'),
             })
             test_run.cancel_requested = True
             test_run.status = 'CANCELLED'
@@ -1739,7 +1740,7 @@ def api_cancel_test_run(request, run_id):
             logs.append({
                 'text': f"> [CANCELLING] Đã ghi nhận tín hiệu hủy vào CSDL cho {test_run.run_code}; chờ worker dừng an toàn (FR-5.7).",
                 'level': 'failed',
-                'time': timezone.now().strftime('%H:%M:%S'),
+                'time': timezone.localtime().strftime('%H:%M:%S'),
             })
         test_run.cancel_requested = True
         test_run.current_step_text = 'Đang dừng worker theo yêu cầu hủy (FR-5.7)...'
