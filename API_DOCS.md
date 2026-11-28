@@ -1,7 +1,7 @@
 # Tài Liệu Đặc Tả API (API Specification) — NexusAI v2.4
 
 **Hệ thống:** NexusAI — Nền tảng tự động hóa kiểm thử Web bằng AI (AI Web Test Automation Platform)  
-**Tác giả:** Võ Lan Anh — MSSV: 2251220115 — Lớp: 22CT1  
+**Tác giả:** Võ Lan Anh — MSSV: 2251220115 — Lớp: 22CT3  
 **Môi trường:** Production (Render Cloud) & Local Development  
 **Chuẩn giao tiếp:** RESTful JSON, HTTP/HTTPS  
 

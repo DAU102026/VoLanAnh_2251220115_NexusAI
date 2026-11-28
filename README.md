@@ -2,7 +2,7 @@
 
 > 🚀 **Live Production Cloud (Render):** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)  
 > 📖 **Tài liệu hướng dẫn nghiệm thu:** [HUONG_DAN_DEPLOY.md](HUONG_DAN_DEPLOY.md)  
-> 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT1 - Trường Đại học Kiến Trúc Đà Nẵng)
+> 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT3 - Trường Đại học Kiến Trúc Đà Nẵng)
 
 > [!IMPORTANT]
 > **Kiến trúc Dữ liệu Bền vững & Thực thi Nền trên Render Cloud:**
@@ -622,25 +622,24 @@ Windows PowerShell:
     GRANT ALL PRIVILEGES ON nexus_ai.* TO 'nexusai_user'@'localhost';
     FLUSH PRIVILEGES;
 
-### 12.5. Migration & Khởi tạo Dữ liệu Seed
+### 12.5. Migration & Khởi tạo Dữ liệu Nền (Seed)
 
     python backend\manage.py migrate
 
-Tạo tài khoản quản trị:
+**Khởi tạo dữ liệu nền (4 dự án hoạt động, 1 dự án lưu trữ thùng rác, 5 tài khoản mẫu và 18 kịch bản nền `ACTIVE` do người viết; `AIGenerationJob` và `TestRun`/`TestResult` được tạo ra khi chạy thật):**
 
-    python backend\manage.py createsuperuser
-
-**Khởi tạo dữ liệu minh họa (4 dự án hoạt động, 1 dự án lưu trữ thùng rác, 25 kịch bản, 148 phiên chạy mẫu):**
-
-- **Đối với MySQL 8.0 (CSDL Local / Docker):**
-  ```bash
-  mysql -u nexusai_user -p nexus_ai < nexus_ai_seed_mysql.sql
-  ```
 - **Đối với CSDL Cloud (TiDB Cloud Starter — MySQL 8.0 / `DATABASE_URL` trên Render):**
   ```bash
   python backend\manage.py migrate
   python backend\manage.py seed_demo_data
   ```
+- **Đối với MySQL 8.0 (CSDL Local / Docker):**
+  ```bash
+  mysql -u nexusai_user -p nexus_ai < nexus_ai_seed_mysql.sql
+  ```
+
+> **Lưu ý quan trọng về thứ tự:** Phải chạy `seed_demo_data` **trước** `createsuperuser` (nếu muốn nạp 5 tài khoản mẫu), vì `seed_demo_data` tự động bỏ qua khi bảng `User` đã có người dùng. Chỉ chạy `python backend\manage.py createsuperuser` nếu bạn muốn tự tạo tài khoản quản trị riêng từ đầu hoặc tạo thêm tài khoản sau khi đã seed.
+
 - **Chạy kiểm thử tự động trên TiDB Cloud Starter (`DATABASE_URL`):**
   ```powershell
   python backend\manage.py test core --verbosity=2

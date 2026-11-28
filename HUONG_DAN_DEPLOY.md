@@ -3,9 +3,9 @@
 
 - **Sinh viên thực hiện:** Võ Lan Anh  
 - **Mã số sinh viên (MSSV):** 2251220115  
-- **Lớp chuyên ngành:** 22CT1  
+- **Lớp chuyên ngành:** 22CT3  
 - **Khoa:** Công Nghệ Thông Tin – Trường Đại học Kiến Trúc Đà Nẵng  
-- **Ngày cập nhật:** 26/11/2026  
+- **Ngày cập nhật:** 28/11/2026  
 
 ---
 
@@ -21,7 +21,7 @@
   - **Frontend:** HTML5, Tailwind CSS Modern Glassmorphism, Chart.js, Lucide Icons.
   - **AI Engine:** Tích hợp Google Gemini AI (`gemini-3.5-flash-lite` kèm chuỗi dự phòng `gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash`) sinh kịch bản kiểm thử tự động E2E.
   - **Automation Core:** Playwright Engine điều phối Chromium Headless Runner.
-  - **Cơ sở dữ liệu (Database Engine):** **TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua `DATABASE_URL` TLS `VERIFY_IDENTITY` trên cổng `4000`)**. Nạp sẵn dữ liệu minh họa (Seed): 4 dự án hoạt động (1 dự án trong thùng rác), 25 kịch bản kiểm thử, 148 phiên chạy mẫu từ `demo_seed.json` (`seed_demo_data`).
+  - **Cơ sở dữ liệu (Database Engine):** **TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua `DATABASE_URL` TLS `VERIFY_IDENTITY` trên cổng `4000`)**. Nạp sẵn dữ liệu nền từ `demo_seed.json` (`seed_demo_data`): 5 tài khoản mẫu, 4 dự án hoạt động (1 dự án trong thùng rác) và 18 kịch bản nền `ACTIVE` do người viết (`AIGenerationJob` và `TestRun`/`TestResult` phát sinh khi chạy thật).
 
 > [!NOTE]  
 > **Lưu ý về cơ chế Render Free Tier (Spin Down & CSDL Bền Vững):**  
@@ -48,8 +48,8 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 > [!WARNING]  
 > **Lưu ý Bảo mật & Kế hoạch Đổi Mật khẩu Sau Buổi Nghiệm thu:**  
-> Nhằm tạo điều kiện thuận tiện nhất cho Quý Thầy/Cô đăng nhập kiểm thử trực tiếp trên link công khai, cả 5 tài khoản mẫu hiện dùng chung mật khẩu đơn giản là `password123`.  
-> Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (có thể tạo tài khoản và xóa dự án), **ngay sau buổi chấm thi / nghiệm thu đồ án, sinh viên sẽ tiến hành đổi mật khẩu mới bảo mật cao cho tài khoản quản trị và nạp lại toàn bộ cơ sở dữ liệu seed minh họa từ `demo_seed.json` (`python backend/manage.py seed_demo_data`) / `nexus_ai_seed_mysql.sql`** để bảo đảm an ninh mạng tuyệt đối.
+> Nhằm tạo điều kiện thuận tiện cho Thầy/Cô đăng nhập kiểm thử trong buổi bảo vệ, 5 tài khoản mẫu dùng mật khẩu tạm `password123`.  
+> Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (quản trị tài khoản và xóa dự án), **ngay sau buổi chấm đồ án, sinh viên chạy lệnh `python backend/manage.py rotate_demo_passwords` (hoặc thêm `--deactivate`) trên Render Shell để đổi toàn bộ mật khẩu và hủy các phiên đăng nhập đang mở.**
 
 ---
 
@@ -65,13 +65,8 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 ---
 
-### Bước 2: Khảo sát Bảng Điều Khiển Tổng Quan (Dashboard — Dữ liệu khởi tạo minh họa / Seed)
-1. Quan sát **5 thẻ chỉ số KPI tổng hợp** đọc trực tiếp từ CSDL (hệ thống gắn nhãn **"Dữ liệu minh họa"** cho bộ dữ liệu seed khởi tạo):
-   - **Tổng số dự án:** `4` dự án mẫu đang hoạt động.
-   - **Tổng kịch bản:** `25` kịch bản kiểm thử (18 đã duyệt / 6 bản nháp / 1 từ chối).
-   - **Tổng phiên chạy:** `148` phiên thực thi (142 Đạt / 6 Lỗi).
-   - **Tỷ lệ đạt TB:** `95.0%` (Phiên gần nhất đạt `88.9%`).
-   - **Tỷ lệ duyệt AI:** `72.0%` (18/25 kịch bản đã được QA Lead phê duyệt).
+### Bước 2: Khảo sát Bảng Điều Khiển Tổng Quan (Dashboard — Dữ liệu nền Seed & Thực thi thật)
+1. Quan sát **5 thẻ chỉ số KPI** đọc trực tiếp từ CSDL (khi mới khởi tạo gồm **5 tài khoản mẫu**, **4 dự án hoạt động**, **18 kịch bản nền `ACTIVE`**; sau khi thực hiện Bước 4–6, các chỉ số `AIGenerationJob`, `TestRun`, tỷ lệ đạt và tỷ lệ duyệt AI sẽ tự cập nhật từ lượt chạy thật).
 2. **Biểu đồ trực quan:**
    - **Đường xu hướng tỷ lệ Đạt (10 phiên gần nhất):** Biểu đồ đường (Line Chart) thể hiện sự ổn định chất lượng qua các đợt phát hành.
    - **Kết quả phiên gần nhất:** Biểu đồ Donut thể hiện trực quan tỷ lệ Thành công / Thất bại / Sự cố.
@@ -135,8 +130,8 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 ### Bước 7: Tra Cứu Lịch Sử, Báo Cáo Chi Tiết & Phân Tích Chuyên Sâu
 1. **Lịch Sử Phiên Chạy (`/history/`):**
-   - Tra cứu danh sách 148 phiên chạy có sẵn trong cơ sở dữ liệu mẫu.
-   - Lọc phiên chạy theo Dự án, Trạng thái (Thành công, Thất bại, Đang chạy), Người thực thi và Ngày tháng.
+   - Tra cứu danh sách các phiên chạy được ghi nhận sau mỗi lần thực thi kiểm thử ở Bước 6.
+   - Lọc phiên chạy theo Dự án, Trạng thái (COMPLETED, FAILED, CANCELLED), Người thực thi và Ngày tháng.
 2. **Báo Cáo Chi Tiết (`/reports/`):**
    - Bấm vào một phiên chạy bất kỳ để xem biên bản kiểm thử đầy đủ.
    - Thống kê tỷ lệ Pass/Fail, thời lượng chạy.
@@ -167,7 +162,6 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 - **Sinh viên thực hiện:** Võ Lan Anh
 - **Mã số sinh viên:** 2251220115
-- **Lớp:** 22CT1 – Ngành Công Nghệ Thông Tin
+- **Lớp:** 22CT3 – Ngành Công Nghệ Thông Tin
 - **Trường:** Đại học Kiến Trúc Đà Nẵng
-- **Email:** lananh@example.com
 - **Đường dẫn ứng dụng:** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)

@@ -5,10 +5,10 @@ services:
     image: mysql:8.0
     container_name: nexusai_mysql
     environment:
-      MYSQL_DATABASE: nexus_ai
-      MYSQL_USER: nexusai_user
-      MYSQL_PASSWORD: nexusai_password
-      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: ${DB_NAME:-nexus_ai}
+      MYSQL_USER: ${DB_USER:-nexusai_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me-in-env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-root-in-env}
     ports:
       - "3306:3306"
     volumes:
@@ -22,20 +22,26 @@ services:
     command: gunicorn backend.nexus_ai.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 120
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     environment:
-      - DEBUG=False
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env}
+      - FERNET_KEY=${FERNET_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - DB_ENGINE=mysql
-      - DB_NAME=nexus_ai
-      - DB_USER=nexusai_user
-      - DB_PASSWORD=nexusai_password
+      - DB_NAME=${DB_NAME:-nexus_ai}
+      - DB_USER=${DB_USER:-nexusai_user}
+      - DB_PASSWORD=${MYSQL_PASSWORD:-change-me-in-env}
       - DB_HOST=db
       - DB_PORT=3306
-      - GEMINI_MODEL=gemini-3.5-flash-lite
-      - GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash
-      - MAX_CONCURRENT_TEST_RUNS=4
-      - MAX_CONCURRENT_AI_JOBS=2
-      - TEST_RUN_TIMEOUT_SECONDS=300
-      - AI_JOB_TIMEOUT_SECONDS=180
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - GEMINI_FALLBACK_MODELS=${GEMINI_FALLBACK_MODELS:-gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash}
+      - MAX_CONCURRENT_TEST_RUNS=${MAX_CONCURRENT_TEST_RUNS:-4}
+      - MAX_CONCURRENT_AI_JOBS=${MAX_CONCURRENT_AI_JOBS:-2}
+      - TEST_RUN_TIMEOUT_SECONDS=${TEST_RUN_TIMEOUT_SECONDS:-300}
+      - TEST_CASE_TIMEOUT_SECONDS=${TEST_CASE_TIMEOUT_SECONDS:-45}
+      - AI_JOB_TIMEOUT_SECONDS=${AI_JOB_TIMEOUT_SECONDS:-180}
     depends_on:
       - db
 

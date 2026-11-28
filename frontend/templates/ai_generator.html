@@ -181,13 +181,13 @@
                         <span class="text-[11px] font-bold text-purple-500 block uppercase tracking-wider">GIỚI HẠN PHẦN
                             TỬ DOM</span>
                         <button type="button" onclick="openDomElementsModal()"
-                            class="text-[10px] text-purple-700 font-bold hover:underline">Xem 10 phần tử &rarr;</button>
+                            class="text-[10px] text-purple-700 font-bold hover:underline">Xem {{ scanned_elements|length|default:0 }} phần tử &rarr;</button>
                     </div>
                     <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                         <i data-lucide="layers" class="w-4 h-4 text-purple-600"></i>
-                        <span>10 / 30 phần tử trích xuất</span>
+                        <span>{{ scanned_elements|length|default:0 }} / 30 phần tử trích xuất</span>
                     </div>
-                    <p class="text-[11px] text-slate-500">Đã quét: 10 phần tử (3 tương tác cốt lõi)</p>
+                    <p class="text-[11px] text-slate-500">Đã quét: {{ scanned_elements|length|default:0 }} phần tử tương tác từ DOM thật</p>
                 </div>
 
                 <div
@@ -198,7 +198,7 @@
                         <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
                         <span>data-test &gt; id &gt; name</span>
                     </div>
-                    <p class="text-[11px] text-slate-500">Chuẩn hóa theo data-test của SauceDemo</p>
+                    <p class="text-[11px] text-slate-500">Ưu tiên bộ chọn bền vững theo thứ tự chuẩn</p>
                 </div>
             </div>
 
@@ -211,7 +211,7 @@
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openDomElementsModal()"
                         class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 transition">
-                        <span>Danh Sách 10 Phần Tử Đã Quét</span>
+                        <span>Danh Sách {{ scanned_elements|length|default:0 }} Phần Tử Đã Quét</span>
                     </button>
                     <button type="submit" id="btnStartScan"
                         class="flex items-center gap-2 px-6 py-2.5 rounded-xl btn-gradient font-bold transition active:scale-95 shadow-md shadow-purple-500/30">
@@ -333,9 +333,9 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
-                            Danh Sách Phần Tử DOM Trang Đăng Nhập SauceDemo
+                            Danh Sách Phần Tử DOM Trang Mục Tiêu
                         </h3>
-                        <p class="text-xs text-slate-500">Playwright Chromium trích xuất từ https://www.saucedemo.com (Trang đăng nhập ban đầu)</p>
+                        <p class="text-xs text-slate-500">Playwright Chromium trích xuất từ {{ active_project.url|default:"—" }}</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeDomElementsModal()"

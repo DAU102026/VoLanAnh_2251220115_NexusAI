@@ -148,7 +148,7 @@
                 <span class="text-[11px] text-slate-400 font-mono">@{{ m.username }}</span>
               </div>
             </td>
-            <td class="py-3.5 px-4 font-mono text-slate-600">{{ m.email|default:"user@nexusai.io" }}</td>
+            <td class="py-3.5 px-4 font-mono text-slate-600">{{ m.email|default:"—" }}</td>
             <td class="py-3.5 px-4">
               {% if m.profile.role == 'admin' or m.is_superuser %}
               <span

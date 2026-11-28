@@ -100,7 +100,9 @@ def execute_dry_run_case_task(testcase_id):
     ev.save(update_fields=['validation_details'])
 
     try:
-        url = (tc.project.url if tc.project else '') or 'https://www.saucedemo.com'
+        url = tc.project.url if tc.project else ''
+        if not url:
+            raise ValueError('Dự án chưa cấu hình URL mục tiêu để chạy thử Dry-run.')
         creds = decrypt_project_credentials(tc.project.test_credentials) if tc.project else None
         steps_list = list(tc.steps.all().order_by('step_order').values(
             'step_order', 'action_type', 'target_selector', 'input_value',

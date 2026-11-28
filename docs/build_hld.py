@@ -834,11 +834,10 @@ def build_hld_document():
     p.add_run("• Test ThreadPoolExecutor & DB State: Xác thực vòng đời QUEUED -> RUNNING -> Cancel Signal trong CSDL (409 nếu đã kết thúc), giới hạn luồng đồng thời, timeout và xếp hàng FIFO FR-5.8.")
 
     p_vol = doc.add_paragraph()
-    p_vol.add_run("10.2. Quy mô dữ liệu minh họa và kiểm thử hệ thống (Test Data Volume): ").bold = True
-    p_vol.add_run("\nBộ dữ liệu seed minh họa (demo_seed.json / nexus_ai_seed_mysql.sql) khởi tạo các thông số sau (số liệu đo lường thực nghiệm AI được ghi nhận từ các job quét và chạy thật):\n").bold = True
-    p_vol.add_run("• Số lượng không gian dự án (4 dự án hoạt động và 1 dự án lưu trữ thùng rác): Dự án chính SauceDemo E-Commerce Core chứa 25 kịch bản TestCase và 148 phiên chạy TestRun; các dự án còn lại có 0 TestCase / 0 TestRun nhằm kiểm chứng cơ chế chặn thực thi khi dự án chưa có kịch bản ACTIVE.\n").bold = True
-    p_vol.add_run("• Số lượng kịch bản kiểm thử: 25 kịch bản TestCase AI sinh (18 kịch bản ACTIVE sẵn sàng thực thi, 6 kịch bản DRAFT chờ duyệt, 1 kịch bản ARCHIVED lưu vết từ chối).\n").bold = True
-    p_vol.add_run("• Số lượng phiên chạy thực thi: 148 phiên TestRun thuộc về SauceDemo E-Commerce Core (142 phiên COMPLETED, 4 phiên FAILED do sự cố hạ tầng, 2 phiên CANCELLED theo FR-5.7).\n").bold = True
+    p_vol.add_run("10.2. Quy mô dữ liệu nền (Baseline Seed) và dữ liệu thực nghiệm: ").bold = True
+    p_vol.add_run("\nBộ dữ liệu nền (demo_seed.json / nexus_ai_seed_mysql.sql) chỉ khởi tạo dữ liệu cấu trúc ban đầu gồm người dùng, dự án và kịch bản viết tay; toàn bộ AIGenerationJob, AIEvaluationLog, TestRun và TestResult được sinh ra khi hệ thống chạy thật:\n").bold = True
+    p_vol.add_run("• Số lượng không gian dự án (4 dự án hoạt động và 1 dự án lưu trữ thùng rác): Dự án chính SauceDemo E-Commerce Core khởi tạo 18 kịch bản nền ACTIVE sẵn sàng thực thi; các dự án còn lại có 0 TestCase nhằm kiểm chứng cơ chế chặn thực thi khi dự án chưa có kịch bản ACTIVE.\n").bold = True
+    p_vol.add_run("• Số lượng kịch bản nền & dữ liệu AI/Run: 18 kịch bản nền ACTIVE do người viết (is_ai_generated=False, generation_job_id=NULL); 0 AIGenerationJob, 0 TestRun và 0 TestResult dựng sẵn trong seed.\n").bold = True
     p_vol.add_run("• Số lượng tài khoản người dùng: 5 tài khoản mẫu phân quyền theo 2 vai trò IAM hệ thống (1 Admin, 4 User) và 5 vai trò dự án (Owner, QA Lead, QA Engineer, Developer, Viewer).")
 
     p_dk = doc.add_paragraph()

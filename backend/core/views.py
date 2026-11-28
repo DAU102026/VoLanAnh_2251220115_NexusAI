@@ -75,10 +75,7 @@ def get_base_context(active_page='dashboard', request=None):
         else:
             projects = list(Project.objects.filter(is_deleted=False).order_by('id'))
 
-        active_project = next(
-            (p for p in projects if 'saucedemo' in p.name.lower() and not p.is_deleted),
-            projects[0] if projects else None
-        )
+        active_project = projects[0] if projects else None
         current_user = user or (User.objects.first() if User.objects.exists() else None)
     except Exception:
         projects = []
@@ -554,7 +551,7 @@ def ai_generator_view(request):
     if project_id:
         active_proj = accessible_projects.filter(id=project_id).first()
     else:
-        active_proj = accessible_projects.filter(name__icontains='SauceDemo').first() or accessible_projects.first()
+        active_proj = accessible_projects.first()
 
     if active_proj:
         test_cases = active_proj.test_cases.all()
@@ -710,7 +707,7 @@ def teststep_designer_view(request):
                 for s in db_steps
             ]
         else:
-            target_url = selected_tc.project.url if selected_tc.project else "https://www.saucedemo.com"
+            target_url = selected_tc.project.url if selected_tc.project else ""
             steps = [
                 {
                     'step_number': 1,
@@ -1353,10 +1350,9 @@ def api_ai_generate(request):
 
         validate_url_security(url)
 
-        if project_id:
-            proj = Project.objects.filter(id=project_id, is_deleted=False).first()
-        else:
-            proj = Project.objects.filter(name__icontains='SauceDemo', is_deleted=False).first() or Project.objects.filter(is_deleted=False).first()
+        if not project_id:
+            return JsonResponse({'error': 'Vui lòng chọn dự án (project_id).'}, status=400)
+        proj = Project.objects.filter(id=project_id, is_deleted=False).first()
 
         if not proj:
             return JsonResponse({'error': 'Không tìm thấy dự án hợp lệ.'}, status=404)
@@ -1470,10 +1466,9 @@ def api_run_tests(request):
         project_id = data.get('project_id')
         async_mode = data.get('async', True)
 
-        if project_id:
-            proj = Project.objects.filter(id=project_id, is_deleted=False).first()
-        else:
-            proj = Project.objects.filter(name__icontains='SauceDemo', is_deleted=False).first() or Project.objects.filter(is_deleted=False).first()
+        if not project_id:
+            return JsonResponse({'error': 'Vui lòng chọn dự án (project_id).'}, status=400)
+        proj = Project.objects.filter(id=project_id, is_deleted=False).first()
 
         if not proj:
             return JsonResponse({'error': 'Không tìm thấy dự án hợp lệ.'}, status=404)
@@ -1737,7 +1732,9 @@ def api_dry_run_case(request, testcase_id):
         if tc.project and not has_project_permission(request.user, tc.project, EXECUTE_ROLES):
             return _deny_403(request, 'Vai trò hiện tại không có quyền chạy thử kịch bản.')
 
-        url = (tc.project.url if tc.project else '') or 'https://www.saucedemo.com'
+        url = tc.project.url if tc.project else ''
+        if not url:
+            return JsonResponse({'error': 'Dự án chưa cấu hình URL mục tiêu.'}, status=400)
         validate_url_security(url)
 
         ev, _ = AIEvaluationLog.objects.get_or_create(test_case=tc)

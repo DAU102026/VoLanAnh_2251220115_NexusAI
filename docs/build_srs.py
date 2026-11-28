@@ -703,8 +703,9 @@ def build_srs_document():
     create_styled_table(doc, ai_rubric_headers, ai_rubric_data, [Inches(1.7), Inches(1.6), Inches(1.2), Inches(2.5)])
 
     p_seed_note = doc.add_paragraph()
-    p_seed_note.add_run("Lưu ý về Dữ liệu Seed minh họa, Phân tách model_name & Nguồn Quota Free Tier: ").bold = True
-    p_seed_note.add_run("Bộ dữ liệu seed (demo_seed.json / nexus_ai_seed_mysql.sql) chỉ đóng vai trò dữ liệu khởi tạo minh họa phục vụ trải nghiệm giao diện (Dashboard, AI Review, Analytics, Reports). Mọi số liệu đo lường thực nghiệm trong báo cáo đều được ghi nhận từ các phiên AIGenerationJob và TestRun thực thi thật qua Playwright và Gemini API, ").bold = False
+    p_seed_note.add_run("Lưu ý về Dữ liệu Nền (Baseline Seed), Phân tách model_name & Nguồn Quota Free Tier: ").bold = True
+    p_seed_note.add_run("Bộ dữ liệu seed (demo_seed.json / nexus_ai_seed_mysql.sql) chỉ lưu dữ liệu nền (5 tài khoản mẫu, 4 dự án hoạt động + 1 dự án lưu trữ thùng rác và 18 kịch bản nền ACTIVE do người viết); không chứa AIGenerationJob, AIEvaluationLog, TestRun hay TestResult dựng tay. ").bold = True
+    p_seed_note.add_run("Mọi phiên sinh test AI và kết quả thực thi TestRun/TestResult đều được hệ thống tạo ra khi chạy thật qua Playwright và Gemini API, ").bold = False
     p_seed_note.add_run("được phân tách riêng theo trường AIGenerationJob.model_name (tách biệt lượt chạy của gemini-3.5-flash-lite với các mô hình dự phòng nếu có). Thông số quota Free Tier (15 RPM / 1.500 RPD) được đối chiếu theo tài liệu Google AI Studio Rate Limits (tra cứu tháng 11/2026).").bold = True
 
     p_hitl = doc.add_paragraph()

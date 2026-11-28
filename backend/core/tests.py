@@ -1343,3 +1343,39 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
 
         with self.assertRaises(CommandError):
             call_command('rotate_demo_passwords', '--users', 'viewer', '--password', 'short', stdout=StringIO())
+
+    def test_baseline_seed_has_no_fabricated_ai_jobs_or_test_runs(self):
+        """Hướng 1: demo_seed.json chỉ giữ dữ liệu nền (user, dự án, kịch bản viết tay); không dựng job AI hay TestRun."""
+        from pathlib import Path
+
+        seed_file = Path(__file__).resolve().parent / 'fixtures' / 'demo_seed.json'
+        items = json.loads(seed_file.read_text(encoding='utf-8'))
+        models = {x['model'] for x in items}
+        self.assertNotIn('core.aigenerationjob', models)
+        self.assertNotIn('core.aievaluationlog', models)
+        self.assertNotIn('core.testrun', models)
+        self.assertNotIn('core.testresult', models)
+
+        tcs = [x for x in items if x['model'] == 'core.testcase']
+        self.assertGreaterEqual(len(tcs), 1)
+        for tc in tcs:
+            self.assertFalse(tc['fields'].get('is_ai_generated'))
+            self.assertIsNone(tc['fields'].get('generation_job'))
+
+    def test_apis_require_explicit_project_id_and_runner_empty_state_has_no_mock_data(self):
+        """Không tự fallback sang 'SauceDemo' khi thiếu project_id; realtime_runner trống không hiển thị log/mã giả."""
+        c = Client()
+        c.force_login(self.owner)
+
+        r_ai = c.post('/api/ai-generate/', data=json.dumps({'url': 'https://a.example.com'}), content_type='application/json')
+        self.assertEqual(r_ai.status_code, 400)
+
+        r_run = c.post('/api/run-tests/', data=json.dumps({'url': 'https://a.example.com'}), content_type='application/json')
+        self.assertEqual(r_run.status_code, 400)
+
+        resp = c.get('/realtime-runner/?empty=1')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertNotIn('#RUN-20261104-001', html)
+        self.assertNotIn('14:20:15', html)
+        self.assertIn('escapeHtml', html)

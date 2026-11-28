@@ -16,7 +16,7 @@
         </h1>
         <span id="runCodeBadge"
           class="px-2.5 py-0.5 bg-indigo-50 rounded-lg border border-indigo-200 text-xs font-mono font-bold text-indigo-700">
-          {{ latest_run.run_code|default:"#RUN-20261104-001" }}
+          {{ latest_run.run_code|default:"—" }}
         </span>
         <span id="runStatusBadge"
           class="px-3 py-0.5 bg-emerald-50 rounded-full border border-emerald-300 flex items-center gap-1.5 text-xs font-bold text-emerald-800">
@@ -70,7 +70,7 @@
         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
         <span>Polling trạng thái:</span>
         <code id="pollingEndpointCode"
-          class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-indigo-600 font-mono text-[11px]">GET /api/test-runs/{{ latest_run.id|default:1 }}/status/</code>
+          class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-indigo-600 font-mono text-[11px]">{% if latest_run %}GET /api/test-runs/{{ latest_run.id }}/status/{% else %}—{% endif %}</code>
         <span class="text-slate-400 font-medium">(mỗi 1.5s)</span>
       </div>
     </div>
@@ -249,24 +249,13 @@
 
       <div class="flex-1 p-4 font-mono text-xs overflow-y-auto space-y-2 text-slate-300 select-text"
         id="terminalOutput">
-        <div class="text-slate-500">&gt; [Polling] Gọi GET /api/test-runs/1/status/ lúc 14:20:15...</div>
-        <div class="text-blue-400">&gt; [Worker #1] Thực thi xong TC-001: Đăng nhập thành công với tài khoản tiêu chuẩn
-          &rarr; [PASSED 0.85s]</div>
-        <div class="text-sky-400 mt-1">&gt; [Worker #1] Đang thực thi TC-017: Đăng xuất khỏi hệ thống từ thanh điều
-          hướng Logout (0.9s)...</div>
-        <div class="text-sky-400">&gt; [Worker #2] Đang thực thi TC-016: Quay lại danh mục sản phẩm bằng nút Back to
-          products (1.2s)...</div>
-        <div class="text-sky-400">&gt; [Worker #3] Đang thực thi TC-015: Xem chi tiết thông tin sản phẩm Sauce Labs
-          Fleece Jacket (1.5s)...</div>
-        <div class="text-sky-400 mt-1">&gt; [Worker #4] Đang thực thi TC-014: Khôi phục trạng thái ứng dụng Reset App
-          State từ Sidebar... (1.8s)</div>
-        <div class="text-slate-300">&gt; Bước 1/6: navigate &rarr; https://www.saucedemo.com/ (200 OK, 310ms)</div>
-        <div class="text-slate-300">&gt; Bước 2/6: fill &rarr; [data-test="username"] (OK, 110ms)</div>
-        <div class="text-slate-300">&gt; Bước 3/6: fill &rarr; [data-test="password"] (OK, 125ms)</div>
-        <div class="text-slate-300">&gt; Bước 4/6: click &rarr; [data-test="login-button"] (Chuyển trang
-          /inventory.html, 190ms)</div>
-        <div class="text-amber-300">&gt; Bước 5/6: click &rarr; #react-burger-menu-btn (Đang thực hiện mở sidebar...)
-        </div>
+        {% if latest_run and latest_run.logs_json %}
+          {% for log in latest_run.logs_json %}
+          <div class="{% if log.level == 'passed' %}text-emerald-400{% elif log.level == 'failed' %}text-rose-400{% elif log.level == 'running' %}text-sky-400{% else %}text-slate-300{% endif %}">{{ log.text }}</div>
+          {% endfor %}
+        {% else %}
+          <div class="text-slate-500">&gt; Chưa có nhật ký thực thi. Nhấn "Khởi Chạy Test Suite" để bắt đầu chạy Playwright Worker.</div>
+        {% endif %}
       </div>
 
       <div
@@ -450,6 +439,15 @@
   const pbInit = document.getElementById('executionProgressBar');
   if (pbInit) pbInit.style.width = (pbInit.getAttribute('data-width') || 0) + '%';
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   async function confirmAndStartRun() {
     const sel = document.getElementById('runSelectProject');
     const opt = sel ? sel.options[sel.selectedIndex] : null;
@@ -478,7 +476,7 @@
       const data = await resp.json();
       if (!resp.ok || !data.success) {
         statusLabel.innerText = "Khởi chạy thất bại";
-        terminal.innerHTML += `<div class="text-rose-400">&gt; [LỖI] ${data.error || 'Không thể khởi chạy phiên.'}</div>`;
+        terminal.innerHTML += `<div class="text-rose-400">&gt; [LỖI] ${escapeHtml(data.error || 'Không thể khởi chạy phiên.')}</div>`;
         return;
       }
       currentRunId = data.run_id;
@@ -489,7 +487,7 @@
       pollTimer = setInterval(() => pollTestRunStatus(currentRunId), 1500);
       pollTestRunStatus(currentRunId);
     } catch (err) {
-      terminal.innerHTML += `<div class="text-rose-400">&gt; [LỖI MẠNG] ${err.message}</div>`;
+      terminal.innerHTML += `<div class="text-rose-400">&gt; [LỖI MẠNG] ${escapeHtml(err.message)}</div>`;
     }
   }
 
@@ -517,19 +515,24 @@
       if (tbody && Array.isArray(d.results) && d.results.length > 0) {
         tbody.innerHTML = d.results.map(r => {
           cachedResults[r.id] = r.step_logs || [];
+          const safeCode = escapeHtml(r.tc_code);
+          const safeName = escapeHtml(r.name);
+          const safeStatus = escapeHtml(r.status);
+          const safeHint = escapeHtml(r.error_message || r.selector_hint || '');
+          const safeDuration = escapeHtml(r.duration);
           const badge = r.status === 'PASSED'
             ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">ĐẠT (PASSED)</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 font-mono">${r.status}</span>`;
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 font-mono">${safeStatus}</span>`;
           return `
-            <tr class="hover:bg-slate-50/60 transition runner-row ${r.status === 'FAILED' ? 'bg-rose-50/20' : ''}" data-status="${r.status}">
+            <tr class="hover:bg-slate-50/60 transition runner-row ${r.status === 'FAILED' ? 'bg-rose-50/20' : ''}" data-status="${safeStatus}">
               <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
               <td class="py-3 px-4">
-                <span class="font-bold text-slate-900 block text-xs">${r.tc_code}: ${r.name}</span>
-                <span class="text-[11px] font-mono ${r.status === 'FAILED' ? 'text-rose-500' : 'text-slate-400'} truncate max-w-xs block">${r.error_message || r.selector_hint}</span>
+                <span class="font-bold text-slate-900 block text-xs">${safeCode}: ${safeName}</span>
+                <span class="text-[11px] font-mono ${r.status === 'FAILED' ? 'text-rose-500' : 'text-slate-400'} truncate max-w-xs block">${safeHint}</span>
               </td>
-              <td class="py-3 px-4 font-mono text-slate-600">${r.duration}s</td>
+              <td class="py-3 px-4 font-mono text-slate-600">${safeDuration}s</td>
               <td class="py-3 px-4 text-right">
-                <button onclick="showStepLog('${r.tc_code}', '${(r.name || '').replace(/'/g, "\\'")}', '${r.status}', ${r.id})" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition">Xem bước</button>
+                <button type="button" data-tc-code="${safeCode}" data-tc-name="${safeName}" data-tc-status="${safeStatus}" data-result-id="${escapeHtml(r.id)}" onclick="showStepLogFromBtn(this)" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition">Xem bước</button>
               </td>
             </tr>`;
         }).join('');
@@ -537,10 +540,13 @@
 
       const terminal = document.getElementById('terminalOutput');
       if (terminal && Array.isArray(d.logs) && d.logs.length > 0) {
-        terminal.innerHTML = d.logs.map(l => {
-          const cls = l.level === 'passed' ? 'text-emerald-400' : (l.level === 'failed' ? 'text-rose-400' : (l.level === 'running' ? 'text-sky-400' : 'text-slate-300'));
-          return `<div class="${cls}">${l.text}</div>`;
-        }).join('');
+        terminal.innerHTML = '';
+        d.logs.forEach(l => {
+          const div = document.createElement('div');
+          div.className = l.level === 'passed' ? 'text-emerald-400' : (l.level === 'failed' ? 'text-rose-400' : (l.level === 'running' ? 'text-sky-400' : 'text-slate-300'));
+          div.textContent = l.text || '';
+          terminal.appendChild(div);
+        });
         terminal.scrollTop = terminal.scrollHeight;
       }
 
@@ -569,16 +575,23 @@
   function showStepLog(tcCode, tcName, status, resultId) {
     const terminal = document.getElementById('terminalOutput');
     const steps = (resultId && cachedResults[resultId]) ? cachedResults[resultId] : [];
-    let html = `<div class="text-indigo-400 mt-2">&gt; [Chi tiết bước] ${tcCode} - ${tcName} (${status})</div>`;
+    const headerDiv = document.createElement('div');
+    headerDiv.className = 'text-indigo-400 mt-2';
+    headerDiv.textContent = `> [Chi tiết bước] ${tcCode} - ${tcName} (${status})`;
+    terminal.appendChild(headerDiv);
     if (steps.length > 0) {
       steps.forEach(s => {
-        const cls = s.status === 'FAILED' ? 'text-rose-400' : 'text-emerald-400';
-        html += `<div class="${cls} pl-2">&gt; Bước ${s.step_order}: ${s.action} &rarr; ${s.target || ''} [${s.status} ${s.duration}s]${s.error ? ' - ' + s.error : ''}</div>`;
+        const div = document.createElement('div');
+        div.className = (s.status === 'FAILED' ? 'text-rose-400' : 'text-emerald-400') + ' pl-2';
+        div.textContent = `> Bước ${s.step_order}: ${s.action} → ${s.target || ''} [${s.status} ${s.duration}s]${s.error ? ' - ' + s.error : ''}`;
+        terminal.appendChild(div);
       });
     } else {
-      html += `<div class="text-slate-400 pl-2">&gt; Xem chi tiết đầy đủ tại trang Báo cáo.</div>`;
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'text-slate-400 pl-2';
+      emptyDiv.textContent = '> Xem chi tiết đầy đủ tại trang Báo cáo.';
+      terminal.appendChild(emptyDiv);
     }
-    terminal.innerHTML += html;
     terminal.scrollTop = terminal.scrollHeight;
   }
 

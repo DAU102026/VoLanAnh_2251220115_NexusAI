@@ -156,7 +156,7 @@
       <div class="space-y-1.5">
         <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">DỰ ÁN MỤC TIÊU</label>
         <input type="text" readonly
-          value="{% if selected_tc and selected_tc.project %}{{ selected_tc.project.name }} ({{ selected_tc.project.url }}){% else %}SauceDemo E-Commerce (https://www.saucedemo.com){% endif %}"
+          value="{% if selected_tc and selected_tc.project %}{{ selected_tc.project.name }} ({{ selected_tc.project.url }}){% else %}—{% endif %}"
           class="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono text-slate-600 cursor-not-allowed" />
       </div>
 
@@ -164,8 +164,8 @@
       <div class="col-span-1 md:col-span-2 space-y-1.5">
         <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">MÔ TẢ & MỤC TIÊU KIỂM
           THỬ</label>
-        <textarea id="tc_description" rows="2"
-          class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition">{{ selected_tc.description|default:"Luồng đăng nhập E2E: Mở trang chủ SauceDemo -> điền tài khoản &#123;&#123;username&#125;&#125; -> điền mật khẩu &#123;&#123;password&#125;&#125; -> bấm nút Login -> kiểm tra chuyển hướng thành công đến /inventory.html" }}</textarea>
+        <textarea id="tc_description" rows="2" placeholder="Nhập mô tả mục tiêu kịch bản..."
+          class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition">{{ selected_tc.description|default:"" }}</textarea>
       </div>
     </div>
   </div>
@@ -236,7 +236,7 @@
               </select>
             </td>
             <td class="py-3 px-2">
-              <input type="text" value="{{ selected_tc.project.url|default:'https://www.saucedemo.com' }}"
+              <input type="text" value="{{ selected_tc.project.url|default:'' }}"
                 placeholder="URL hoặc target..."
                 class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-800 outline-none focus:bg-white focus:border-indigo-500" />
             </td>
@@ -256,7 +256,7 @@
               </select>
             </td>
             <td class="py-3 px-2">
-              <input type="text" value="https://www.saucedemo.com/" placeholder="Giá trị kỳ vọng..."
+              <input type="text" value="" placeholder="Giá trị kỳ vọng..."
                 class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-purple-700 outline-none focus:bg-white focus:border-indigo-500" />
             </td>
             <td class="py-3 px-2">
@@ -585,10 +585,10 @@
       steps = [{
         order: 1,
         action: 'navigate',
-        selector: 'https://www.saucedemo.com',
+        selector: '',
         value: '',
         assertion_type: 'assert_url_equals',
-        expected: 'https://www.saucedemo.com/',
+        expected: '',
         description: 'Mở trang mục tiêu'
       }];
     }
