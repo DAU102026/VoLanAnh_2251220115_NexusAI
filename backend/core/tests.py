@@ -1380,6 +1380,11 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertNotIn('14:20:15', html)
         self.assertIn('escapeHtml', html)
 
+        from pathlib import Path
+        iam_tpl = (Path(__file__).resolve().parents[2] / 'frontend' / 'templates' / 'iam.html').read_text(encoding='utf-8')
+        self.assertNotIn('anh@example.com', iam_tpl)
+        self.assertNotIn('20/10/2026 08:30', iam_tpl)
+
     def test_launch_chromium_auto_installs_when_executable_missing(self):
         """Render fallback: _launch_chromium tự chạy playwright install chromium nếu file thực thi chưa có."""
         from unittest.mock import MagicMock
