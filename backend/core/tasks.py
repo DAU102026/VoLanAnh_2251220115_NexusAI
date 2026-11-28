@@ -1,5 +1,6 @@
 import os
 import time
+import asyncio
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from django.conf import settings
@@ -36,6 +37,26 @@ def _safe_close_old_connections():
     for conn in connections.all():
         if not conn.in_atomic_block:
             conn.close_if_unusable_or_obsolete()
+
+
+def _call_orm_safe(fn):
+    """
+    Chạy truy vấn Django ORM an toàn kể cả khi luồng hiện tại đang có asyncio event loop
+    của Playwright sync_playwright() (tránh SynchronousOnlyOperation).
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return fn()
+
+    def _worker():
+        try:
+            return fn()
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=1) as _pool:
+        return _pool.submit(_worker).result()
 
 
 def _append_run_log(run_id, text, level='info'):
@@ -174,7 +195,7 @@ def execute_test_run_task(run_id, url, cases_payload, creds, project_id, paralle
     state_lock = threading.Lock()
 
     def _is_cancelled():
-        return TestRun.objects.filter(id=run_id, cancel_requested=True).exists()
+        return _call_orm_safe(lambda: TestRun.objects.filter(id=run_id, cancel_requested=True).exists())
 
     def _run_one(item, worker_idx=1):
         nonlocal passed_cnt, failed_cnt, error_cnt, running_cnt
@@ -347,7 +368,7 @@ def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
         return {'error': 'Job not found'}
 
     def _is_job_cancelled():
-        return AIGenerationJob.objects.filter(id=job_id, cancel_requested=True).exists()
+        return _call_orm_safe(lambda: AIGenerationJob.objects.filter(id=job_id, cancel_requested=True).exists())
 
     if _is_job_cancelled() or job.status == 'CANCELLED':
         return {'job_id': job_id, 'status': 'CANCELLED'}
@@ -357,7 +378,7 @@ def execute_ai_generation_task(job_id, url, project_id, run_dry_run=False):
     AIGenerationJob.objects.filter(id=job_id).update(status='CRAWLING')
 
     def _update_phase(phase):
-        AIGenerationJob.objects.filter(id=job_id, cancel_requested=False).update(status=phase)
+        _call_orm_safe(lambda: AIGenerationJob.objects.filter(id=job_id, cancel_requested=False).update(status=phase))
 
     try:
         generated_cases, extracted_elements, token_usage = scrape_and_analyze(

@@ -1411,3 +1411,14 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertIn('playwright', cmd)
         self.assertIn('chromium', cmd)
         fake_pw.chromium.launch.assert_called_once()
+
+    def test_call_orm_safe_runs_cleanly_inside_active_asyncio_loop(self):
+        """Tránh SynchronousOnlyOperation khi _is_cancelled gọi Django ORM trong luồng có asyncio loop của Playwright."""
+        import asyncio
+        from core.tasks import _call_orm_safe
+
+        async def _probe():
+            return _call_orm_safe(lambda: TestRun.objects.filter(id=-1).exists())
+
+        res = asyncio.run(_probe())
+        self.assertFalse(res)
