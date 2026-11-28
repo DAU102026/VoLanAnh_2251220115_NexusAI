@@ -1422,3 +1422,35 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
 
         res = asyncio.run(_probe())
         self.assertFalse(res)
+
+    def test_daily_run_code_starts_at_000_and_resets_by_vn_day(self):
+        """Mã phiên TestRun có dạng #RUN-YYYYMMDD-STT theo giờ Việt Nam (UTC+7), STT bắt đầu từ 000 và reset mỗi ngày."""
+        from datetime import datetime, timedelta, timezone as dt_timezone
+        from django.utils import timezone
+        from core.views import _next_daily_run_code
+
+        utc_morning = datetime(2025, 5, 10, 8, 0, 0, tzinfo=dt_timezone.utc)  # 15:00 VN 10/05/2025
+        self.assertEqual(_next_daily_run_code(utc_morning), '#RUN-20250510-000')
+
+        TestRun.objects.create(project=self.p1, run_code='#RUN-20250510-000', status='COMPLETED')
+        self.assertEqual(_next_daily_run_code(utc_morning), '#RUN-20250510-001')
+
+        TestRun.objects.create(project=self.p1, run_code='#RUN-20250510-001', status='COMPLETED')
+        self.assertEqual(_next_daily_run_code(utc_morning), '#RUN-20250510-002')
+
+        # 17:30 UTC ngày 10/05 = 00:30 UTC+7 ngày 11/05 -> reset về 000
+        vn_next_day = datetime(2025, 5, 10, 17, 30, 0, tzinfo=dt_timezone.utc)
+        self.assertEqual(_next_daily_run_code(vn_next_day), '#RUN-20250511-000')
+
+        self._tc(self.p1, 'Active case')
+        c = Client()
+        c.force_login(self.owner)
+        expected_today = timezone.now().astimezone(dt_timezone(timedelta(hours=7))).strftime('%Y%m%d')
+        with patch('core.views.validate_url_security', return_value=True), \
+             patch('core.views.submit_test_run'):
+            r1 = c.post('/api/run-tests/', data=json.dumps({'project_id': self.p1.id, 'async': True}), content_type='application/json')
+            r2 = c.post('/api/run-tests/', data=json.dumps({'project_id': self.p1.id, 'async': True}), content_type='application/json')
+        self.assertEqual(r1.status_code, 202)
+        self.assertEqual(r2.status_code, 202)
+        self.assertEqual(r1.json()['run_code'], f'#RUN-{expected_today}-000')
+        self.assertEqual(r2.json()['run_code'], f'#RUN-{expected_today}-001')

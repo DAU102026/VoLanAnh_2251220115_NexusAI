@@ -2,9 +2,10 @@ import csv
 import json
 import time
 import uuid
+from datetime import timedelta, timezone as dt_timezone
 from pathlib import Path
 from django.conf import settings
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -49,6 +50,36 @@ from .tasks import (
     submit_dry_run_case,
     execute_test_run_task,
 )
+
+
+VN_TZ = dt_timezone(timedelta(hours=7))
+
+
+def _next_daily_run_code(now_dt=None):
+    """Sinh mã phiên chạy #RUN-YYYYMMDD-STT theo ngày giờ Việt Nam (UTC+7), STT bắt đầu từ 000."""
+    vn_now = (now_dt or timezone.now()).astimezone(VN_TZ)
+    prefix = f"#RUN-{vn_now.strftime('%Y%m%d')}-"
+    existing_codes = TestRun.objects.filter(run_code__startswith=prefix).values_list('run_code', flat=True)
+    max_seq = -1
+    for code in existing_codes:
+        suffix = code[len(prefix):]
+        if suffix.isdigit():
+            max_seq = max(max_seq, int(suffix))
+    return f"{prefix}{max_seq + 1:03d}"
+
+
+def _create_test_run_with_daily_code(now_dt, build_kwargs):
+    """Tạo TestRun với mã #RUN-YYYYMMDD-STT, tự thử lại tối đa 5 lần nếu trùng do chạy đồng thời."""
+    last_err = None
+    for _ in range(5):
+        run_code = _next_daily_run_code(now_dt)
+        kwargs = build_kwargs(run_code)
+        try:
+            with transaction.atomic():
+                return TestRun.objects.create(**kwargs)
+        except IntegrityError as exc:
+            last_err = exc
+    raise last_err
 
 
 def _is_json_req(request):
@@ -1498,25 +1529,27 @@ def api_run_tests(request):
 
         creds = decrypt_project_credentials(proj.test_credentials)
         now_dt = timezone.now()
-        run_code = f"#RUN-{now_dt.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:4].upper()}"
 
         # Quy tắc FR-5.8: Nếu cùng một dự án đang có phiên chạy QUEUED hoặc RUNNING -> Xếp hàng tuần tự
         active_run = TestRun.objects.filter(project=proj, status__in=('QUEUED', 'RUNNING')).order_by('-id').first()
         if active_run:
-            queued_run = TestRun.objects.create(
-                project=proj,
-                run_code=run_code,
-                trigger_type='MANUAL',
-                status='QUEUED',
-                total_tests=len(cases_payload),
-                running_tests=0,
-                triggered_by=request.user if request.user.is_authenticated else None,
-                started_at=now_dt,
-                current_step_text=f"Đang xếp hàng sau #{active_run.run_code}",
-                logs_json=[
-                    {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                    {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                ]
+            queued_run = _create_test_run_with_daily_code(
+                now_dt,
+                lambda run_code: {
+                    'project': proj,
+                    'run_code': run_code,
+                    'trigger_type': 'MANUAL',
+                    'status': 'QUEUED',
+                    'total_tests': len(cases_payload),
+                    'running_tests': 0,
+                    'triggered_by': request.user if request.user.is_authenticated else None,
+                    'started_at': now_dt,
+                    'current_step_text': f"Đang xếp hàng sau #{active_run.run_code}",
+                    'logs_json': [
+                        {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                        {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                    ],
+                },
             )
             return JsonResponse({
                 'success': True,
@@ -1528,20 +1561,23 @@ def api_run_tests(request):
             }, status=202)
 
         initial_status = 'QUEUED' if async_mode else 'RUNNING'
-        test_run = TestRun.objects.create(
-            project=proj,
-            run_code=run_code,
-            trigger_type='MANUAL',
-            status=initial_status,
-            total_tests=len(cases_payload),
-            running_tests=0,
-            triggered_by=request.user if request.user.is_authenticated else None,
-            started_at=now_dt,
-            current_step_text="Đang chờ ThreadPoolExecutor tiếp nhận..." if async_mode else "Đang thực thi...",
-            logs_json=[
-                {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-                {'text': f"> [Hệ thống] Điều phối ThreadPoolExecutor (tối đa {MAX_CONCURRENT_TEST_RUNS} luồng, timeout {TEST_RUN_TIMEOUT_SECONDS}s)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
-            ]
+        test_run = _create_test_run_with_daily_code(
+            now_dt,
+            lambda run_code: {
+                'project': proj,
+                'run_code': run_code,
+                'trigger_type': 'MANUAL',
+                'status': initial_status,
+                'total_tests': len(cases_payload),
+                'running_tests': 0,
+                'triggered_by': request.user if request.user.is_authenticated else None,
+                'started_at': now_dt,
+                'current_step_text': "Đang chờ ThreadPoolExecutor tiếp nhận..." if async_mode else "Đang thực thi...",
+                'logs_json': [
+                    {'text': f"> [TestRun] Đã khởi tạo {run_code} cho dự án {proj.name} ({len(cases_payload)} kịch bản ACTIVE).", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                    {'text': f"> [Hệ thống] Điều phối ThreadPoolExecutor (tối đa {MAX_CONCURRENT_TEST_RUNS} luồng, timeout {TEST_RUN_TIMEOUT_SECONDS}s)...", 'level': 'info', 'time': now_dt.strftime('%H:%M:%S')},
+                ],
+            },
         )
 
         if async_mode:
