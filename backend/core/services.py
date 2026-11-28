@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import re
 import time
@@ -7,6 +8,8 @@ import socket
 import ipaddress
 import base64
 import hashlib
+import subprocess
+import threading
 from pathlib import Path
 from urllib.parse import urlparse, urljoin
 from typing import List, Optional, Literal
@@ -240,6 +243,38 @@ def _attach_ssrf_route(page):
     page.route("**/*", handle_route)
 
 
+_PW_INSTALL_LOCK = threading.Lock()
+
+
+def _launch_chromium(playwright_ctx):
+    """
+    Khởi chạy Chromium Headless an toàn cho cả Windows local và Render Linux Container.
+    - Ưu tiên dùng PLAYWRIGHT_BROWSERS_PATH trong thư mục dự án (tránh mất ~/.cache trên Render).
+    - Nếu file thực thi chưa có (cache bị dọn), tự cài đặt một lần rồi khởi chạy lại.
+    """
+    project_pw = Path(settings.BASE_DIR) / '.playwright-browsers'
+    if not os.getenv('PLAYWRIGHT_BROWSERS_PATH'):
+        if project_pw.exists():
+            os.environ['PLAYWRIGHT_BROWSERS_PATH'] = str(project_pw)
+        elif os.path.exists('/opt/render/project/src'):
+            os.environ['PLAYWRIGHT_BROWSERS_PATH'] = str(project_pw)
+
+    launch_args = ['--no-sandbox', '--disable-dev-shm-usage']
+    exe_path = getattr(playwright_ctx.chromium, 'executable_path', None)
+    if isinstance(exe_path, str) and exe_path and not os.path.exists(exe_path):
+        with _PW_INSTALL_LOCK:
+            if not os.path.exists(playwright_ctx.chromium.executable_path):
+                subprocess.run([sys.executable, '-m', 'playwright', 'install', 'chromium'], check=True, timeout=180)
+    try:
+        return playwright_ctx.chromium.launch(headless=True, args=launch_args)
+    except Exception as ex:
+        if "executable doesn't exist" in str(ex).lower() or 'playwright install' in str(ex).lower():
+            with _PW_INSTALL_LOCK:
+                subprocess.run([sys.executable, '-m', 'playwright', 'install', 'chromium'], check=True, timeout=180)
+            return playwright_ctx.chromium.launch(headless=True, args=launch_args)
+        raise
+
+
 def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None, on_phase=None):
     """
     1. Kiểm tra SSRF an toàn trên URL.
@@ -262,7 +297,7 @@ def scrape_and_analyze(url, is_cancelled=None, deadline_ts=None, on_phase=None):
     extracted_elements = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_chromium(p)
         context = browser.new_context(viewport={'width': 1280, 'height': 800})
         page = context.new_page()
 
@@ -924,7 +959,7 @@ def execute_test_cases(url, test_cases, credentials=None, run_id=None, cancel_ev
     creds = credentials or {'username': '', 'password': ''}
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _launch_chromium(p)
         try:
             for tc in test_cases:
                 if (cancel_event and cancel_event.is_set()) or (is_cancelled and is_cancelled()):

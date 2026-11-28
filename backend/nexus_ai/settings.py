@@ -16,6 +16,11 @@ load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parents[2]
 
+# Render không lưu ~/.cache giữa build và runtime: tự trỏ Playwright vào thư mục trong dự án nếu tồn tại
+_project_pw_browsers = BASE_DIR / '.playwright-browsers'
+if not os.getenv('PLAYWRIGHT_BROWSERS_PATH') and _project_pw_browsers.exists():
+    os.environ['PLAYWRIGHT_BROWSERS_PATH'] = str(_project_pw_browsers)
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-nexusai-development-key-2026').strip()
 FERNET_KEY = os.getenv('FERNET_KEY', '').strip()

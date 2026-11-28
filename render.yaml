@@ -14,6 +14,8 @@ services:
         value: "False"
       - key: ALLOWED_HOSTS
         value: ".onrender.com,localhost,127.0.0.1"
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: "/opt/render/project/src/.playwright-browsers"
       # Chuỗi kết nối TiDB Cloud Starter (MySQL 8.0 compatible) bền vững (VD: mysql://user:pass@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/nexus_ai?ssl-mode=VERIFY_IDENTITY)
       - key: DATABASE_URL
         sync: false

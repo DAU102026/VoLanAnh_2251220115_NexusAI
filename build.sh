@@ -8,7 +8,9 @@ echo "==> [1/5] Installing Python dependencies from requirements.txt..."
 pip install --upgrade pip
 pip install -r requirements.txt
 
-echo "==> [2/5] Installing Playwright Chromium engine & system dependencies..."
+# Lưu trình duyệt Playwright ngay trong thư mục dự án vì Render không giữ ~/.cache giữa build và runtime
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$(pwd)/.playwright-browsers}"
+echo "==> [2/5] Installing Playwright Chromium engine into $PLAYWRIGHT_BROWSERS_PATH..."
 playwright install --with-deps chromium || playwright install chromium
 
 echo "==> [3/5] Collecting static assets via WhiteNoise..."

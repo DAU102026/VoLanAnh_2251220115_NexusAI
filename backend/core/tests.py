@@ -1379,3 +1379,35 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertNotIn('#RUN-20261104-001', html)
         self.assertNotIn('14:20:15', html)
         self.assertIn('escapeHtml', html)
+
+    def test_launch_chromium_auto_installs_when_executable_missing(self):
+        """Render fallback: _launch_chromium tự chạy playwright install chromium nếu file thực thi chưa có."""
+        from unittest.mock import MagicMock
+        from core.services import _launch_chromium
+
+        fake_pw = MagicMock()
+        fake_pw.chromium.executable_path = '/missing/chrome-headless-shell'
+        fake_browser = MagicMock()
+        fake_pw.chromium.launch.return_value = fake_browser
+
+        installed = {'done': False}
+
+        def fake_exists(path):
+            if str(path) == '/missing/chrome-headless-shell':
+                return installed['done']
+            return False
+
+        def fake_run(*args, **kwargs):
+            installed['done'] = True
+            return MagicMock(returncode=0)
+
+        with patch('core.services.os.path.exists', side_effect=fake_exists), \
+             patch('core.services.subprocess.run', side_effect=fake_run) as mock_run:
+            b = _launch_chromium(fake_pw)
+
+        self.assertIs(b, fake_browser)
+        mock_run.assert_called_once()
+        cmd = mock_run.call_args[0][0]
+        self.assertIn('playwright', cmd)
+        self.assertIn('chromium', cmd)
+        fake_pw.chromium.launch.assert_called_once()
