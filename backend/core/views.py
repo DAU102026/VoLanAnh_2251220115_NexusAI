@@ -155,6 +155,7 @@ def _get_db_metrics(user=None):
     for r in all_runs[:5]:
         pct = round((r.passed_tests / r.total_tests) * 100, 1) if r.total_tests > 0 else 0.0
         recent_runs.append({
+            'id': r.id,
             'code': r.run_code,
             'project_name': r.project.name if r.project else 'Dự án',
             'project_url': r.project.url if r.project else '',
