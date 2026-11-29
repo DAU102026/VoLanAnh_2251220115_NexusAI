@@ -25,16 +25,16 @@
             <!-- View Mode Switch: Có dữ liệu / Rỗng (Thiết kế Segmented Control chuẩn UI/UX) -->
             <div
                 class="inline-flex items-center p-1 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs">
-                <button type="button" onclick="setReviewViewMode(false)" id="btnRevModeData"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
-                    <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
-                    <span>Dữ liệu (25)</span>
-                </button>
-                <button type="button" onclick="setReviewViewMode(true)" id="btnRevModeEmpty"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
-                    <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+                <a href="{% url 'ai_review' %}" id="btnRevModeData"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg {% if not is_empty %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-500 hover:text-slate-800{% endif %} transition duration-150">
+                    <i data-lucide="database" class="w-3.5 h-3.5 {% if not is_empty %}text-indigo-600{% endif %}"></i>
+                    <span>Dữ liệu ({{ total_count|default:'0' }})</span>
+                </a>
+                <a href="{% url 'ai_review' %}?empty=1" id="btnRevModeEmpty"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg {% if is_empty %}bg-white text-indigo-700 shadow-xs{% else %}text-slate-500 hover:text-slate-800{% endif %} transition duration-150">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 {% if is_empty %}text-indigo-600{% endif %}"></i>
                     <span>Rỗng</span>
-                </button>
+                </a>
             </div>
 
             <button onclick="approveAllCases()"
