@@ -24,9 +24,11 @@
   - **Cơ sở dữ liệu (Database Engine):** **TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua `DATABASE_URL` TLS `VERIFY_IDENTITY` trên cổng `4000`)**. Nạp sẵn dữ liệu nền từ `demo_seed.json` (`seed_demo_data`): 5 tài khoản mẫu, 4 dự án hoạt động (1 dự án trong thùng rác) và 18 kịch bản nền `ACTIVE` do người viết (`AIGenerationJob` và `TestRun`/`TestResult` phát sinh khi chạy thật).
 
 > [!IMPORTANT]
-> **Quy trình làm sạch CSDL TiDB Cloud & nạp lại dữ liệu nền (Thực hiện ngày 28/11/2026):**  
-> Vì `seed_demo_data` tự động bỏ qua khi bảng `auth_user` đã có người dùng, để bảo đảm môi trường triển khai không còn bất kỳ dữ liệu giả lập cũ nào (`3` AI Job và `148` phiên chạy cũ), hệ thống trên TiDB Cloud Starter đã được **dọn sạch toàn bộ bản ghi ở các bảng nghiệp vụ và người dùng (`auth_user`, `core_userprofile`, `core_project`, `core_projectmember`, `core_testcase`, `core_teststep`, `core_aigenerationjob`, `core_aievaluationlog`, `core_testrun`, `core_testresult`)**, sau đó chạy lại `python backend/manage.py migrate` và `python backend/manage.py seed_demo_data` từ fixture nền `demo_seed.json` sạch vào ngày **28/11/2026**.  
-> Toàn bộ `AIGenerationJob`, kịch bản AI (`is_ai_generated=True`), `TestRun` (`#RUN-20261128-000` trở đi) và số liệu trong chương thực nghiệm đều được sinh trực tiếp từ các lượt quét DOM và thực thi thật trên bản deploy **sau mốc làm sạch ngày 28/11/2026**.
+> **Xác nhận làm sạch CSDL TiDB Cloud & mốc số liệu thực nghiệm:**  
+> - **Đã làm sạch CSDL & nạp lại seed nền chưa:** **Đã làm sạch hoàn toàn** CSDL TiDB Cloud Starter cũ (xóa sạch `3` AI Job, `148` phiên chạy và kết quả cũ) và **đã nạp lại** bộ dữ liệu nền sạch mới (vì `seed_demo_data` tự bỏ qua nếu bảng `auth_user` đã có người dùng).  
+> - **Làm bằng cách nào:** Kết nối trực tiếp tới TiDB Cloud Starter qua `DATABASE_URL`, xóa toàn bộ bản ghi ở các bảng dữ liệu theo thứ tự khóa ngoại (`core_testresult`, `core_testrun`, `core_aievaluationlog`, `core_aigenerationjob`, `core_teststep`, `core_testcase`, `core_projectmember`, `core_project`, `core_userprofile`, `auth_user`), sau đó chạy `python backend/manage.py migrate` và `python backend/manage.py seed_demo_data` để nạp lại từ fixture nền sạch `demo_seed.json` (`5` tài khoản, `5` dự án nền, `18` kịch bản `ACTIVE` viết tay; `0` AI Job và `0` TestRun dựng sẵn).  
+> - **Thực hiện vào ngày nào:** **Ngày 28/11/2026** (các lượt quét DOM và chạy kiểm thử thật đầu tiên sau khi nạp lại CSDL bắt đầu ghi nhận từ `14:19` ngày `28/11/2026`, giờ Việt Nam `UTC+7`).  
+> - **Nguồn số liệu cho chương thực nghiệm:** Chương thực nghiệm **chỉ lấy số liệu từ các `AIGenerationJob`, kịch bản AI (`is_ai_generated=True`), `TestRun` (`#RUN-20261128-000` trở đi) và `TestResult` phát sinh thật trên bản deploy sau thời điểm làm sạch ngày 28/11/2026**; không dùng bất kỳ số liệu nào từ bộ seed cũ trước đó.
 
 > [!NOTE]  
 > **Lưu ý về cơ chế Render Free Tier (Spin Down & CSDL Bền Vững):**  
