@@ -11,7 +11,7 @@
     <!-- ==================================================================== -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
                     class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
                     Bảng Điều Khiển Tổng Quan
@@ -94,7 +94,7 @@
                 </div>
 
                 <!-- 3D Action Buttons: Khung nút bấm rộng rãi, màu sắc chuẩn phong cách công nghệ web -->
-                <div class="flex items-center gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
                     <a href="{% url 'realtime_runner' %}" style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);"
                         class="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-sm font-bold flex items-center justify-center gap-2.5 transition active:scale-95 active:translate-y-0.5 whitespace-nowrap border border-white/25">
                         <i data-lucide="play" class="w-4 h-4 fill-white"></i>
@@ -116,7 +116,7 @@
                     Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI
                 </h2>
                 <p style="text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);"
-                    class="text-xs sm:text-[13px] text-slate-700 font-semibold leading-normal whitespace-nowrap truncate min-w-0"
+                    class="text-xs sm:text-[13px] text-slate-700 font-semibold leading-normal sm:whitespace-nowrap sm:truncate min-w-0"
                     id="dashHeroSub">
                     Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm
                     thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.
@@ -317,7 +317,7 @@
                     <span>Phân Bổ Độ Nghiêm Trọng</span>
                     <span class="font-mono text-slate-500">{{ total_tests }} Tests</span>
                 </div>
-                <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-[11px]">
                     <div class="p-1.5 bg-rose-100/60 rounded border border-rose-200">
                         <span class="text-rose-700 font-bold block">Critical</span>
                         <span class="font-mono text-slate-800 font-semibold">{{ crit }}</span>
@@ -389,7 +389,7 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="{% url 'history' %}"
                     class="px-3 py-1.5 bg-white hover:bg-slate-50 text-indigo-600 font-semibold text-xs rounded-xl border border-slate-200 shadow-xs transition">
                     Xem Tất Cả Lịch Sử &rarr;
@@ -448,7 +448,7 @@
                             {% endif %}
                         </td>
                         <td class="py-3.5 px-4 whitespace-nowrap">
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct >= 90 %}bg-emerald-100{% else %}bg-amber-100{% endif %} rounded-full overflow-hidden shrink-0">
                                     <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct >= 90 %}bg-emerald-500{% else %}bg-amber-500{% endif %} rounded-full dash-progress-bar" data-width="{{ r.pass_pct }}"></div>
                                 </div>

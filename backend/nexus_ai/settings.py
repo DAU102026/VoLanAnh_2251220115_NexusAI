@@ -103,11 +103,31 @@ WSGI_APPLICATION = 'nexus_ai.wsgi.application'
 # Database
 # Yêu cầu CSDL bền vững duy nhất: TiDB Cloud Starter (tương thích MySQL 8.0, TLS VERIFY_IDENTITY).
 
+def _ensure_ascii_ca_path(ca_path):
+    """Trên Windows, libmariadb/OpenSSL không mở được đường dẫn có dấu tiếng Việt (vd: D:\\ĐATN\\...).
+    Nếu đường dẫn chứa ký tự non-ASCII, sao chép sang thư mục tạm thuần ASCII để TLS hoạt động ổn định."""
+    if not ca_path or not os.path.exists(ca_path):
+        return ca_path
+    try:
+        ca_path.encode('ascii')
+        return ca_path
+    except UnicodeEncodeError:
+        import shutil
+        import tempfile
+        ascii_target = os.path.join(tempfile.gettempdir(), 'nexusai_cacert.pem')
+        try:
+            if not os.path.exists(ascii_target) or os.path.getsize(ascii_target) != os.path.getsize(ca_path):
+                shutil.copyfile(ca_path, ascii_target)
+            return ascii_target
+        except OSError:
+            return ca_path
+
+
 def _resolve_ca_bundle(explicit_ca=''):
     """Tìm đường dẫn CA bundle hợp lệ (tường minh -> Linux/macOS -> certifi) cho TLS TiDB Cloud."""
     ca = (explicit_ca or os.getenv('DB_SSL_CA', '')).strip()
     if ca:
-        return ca
+        return _ensure_ascii_ca_path(ca)
     for candidate in (
         '/etc/ssl/certs/ca-certificates.crt',
         '/etc/pki/tls/certs/ca-bundle.crt',
@@ -117,7 +137,7 @@ def _resolve_ca_bundle(explicit_ca=''):
             return candidate
     try:
         import certifi
-        return certifi.where()
+        return _ensure_ascii_ca_path(certifi.where())
     except ImportError:
         return ''
 

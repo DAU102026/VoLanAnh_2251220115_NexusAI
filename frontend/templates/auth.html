@@ -38,9 +38,38 @@
     [data-purpose="login-form-wrapper"] footer { font-size:1rem !important; }
     [data-purpose="login-form-wrapper"] button[type="submit"] { font-size:1.1rem !important; }
     [data-purpose="login-form-wrapper"] footer { margin-top:2rem !important; }
+    @media (max-width: 767px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      body { padding: 0.75rem !important; background-attachment: scroll; }
+      .auth-orbit { opacity: .18; }
+      .auth-orbit-one { width: 110px; height: 110px; left: -24px; top: 4vh; }
+      .auth-orbit-two { width: 150px; height: 150px; left: auto; right: -40px; bottom: 4vh; }
+      .auth-orbit-three, .auth-orbit-four { display: none; }
+      [data-purpose="auth-container"] { max-width: 100%; overflow: hidden !important; border-radius: 1.25rem; }
+      .ai-badge { top: 0.65rem !important; right: 0.65rem !important; padding: 0.25rem 0.65rem !important; font-size: 0.85rem !important; }
+      [data-purpose="hero-banner"] { min-height: 190px !important; padding: 1rem !important; }
+      [data-purpose="hero-banner"] h1 { font-size: 1.2rem !important; margin-bottom: 0.3rem !important; }
+      [data-purpose="hero-banner"] p { font-size: 0.78rem !important; line-height: 1.4 !important; }
+      [data-purpose="hero-banner"] span { font-size: 0.7rem !important; }
+      [data-purpose="login-form-wrapper"] { padding: 1.25rem 1rem !important; }
+      [data-purpose="login-form-wrapper"] header { margin-bottom: 1rem !important; }
+      [data-purpose="login-form-wrapper"] header h2 { font-size: 1.3rem !important; }
+      [data-purpose="login-form-wrapper"] header p { font-size: 0.8rem !important; margin-top: 0.4rem !important; }
+      [data-purpose="login-form-wrapper"] form { row-gap: 0.85rem !important; }
+      [data-purpose="login-form-wrapper"] label { font-size: 0.75rem !important; }
+      [data-purpose="login-form-wrapper"] input[type="text"],
+      [data-purpose="login-form-wrapper"] input[type="password"] { font-size: 0.9rem !important; min-height: 2.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      [data-purpose="login-form-wrapper"] input[type="checkbox"] + span,
+      [data-purpose="login-form-wrapper"] a,
+      [data-purpose="login-form-wrapper"] footer,
+      [data-purpose="login-form-wrapper"] span.text-xs { font-size: 0.78rem !important; }
+      [data-purpose="login-form-wrapper"] button[type="submit"] { font-size: 0.88rem !important; padding-top: 0.65rem; padding-bottom: 0.65rem; }
+      [data-purpose="login-form-wrapper"] footer { margin-top: 1rem !important; }
+      aside { font-size: 0.72rem !important; margin-top: 0.75rem !important; }
+    }
   </style>
 </head>
-<body class="font-sans antialiased text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 min-h-screen selection:bg-purple-500/30">
+<body class="font-sans antialiased text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 min-h-screen overflow-x-hidden selection:bg-purple-500/30">
   <div class="auth-orbit auth-orbit-one" aria-hidden="true"></div>
   <div class="auth-orbit auth-orbit-two" aria-hidden="true"></div>
   <div class="auth-orbit auth-orbit-three" aria-hidden="true"></div>
@@ -82,7 +111,7 @@
         {% endif %}
         <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="email">Tên Đăng Nhập Hoặc Email</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">✉</span><input class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500" id="email" name="email" placeholder="admin hoặc admin@example.com" type="text" value="" required></div></div>
         <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="password">Mật Khẩu</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">🔒</span><input class="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500 tracking-wider" id="password" name="password" placeholder="••••••••" type="password" value="" required><button aria-label="Hiện/ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3.5 text-slate-400 hover:text-sky-600" id="togglePassword" type="button">◉</button></div></div>
-        <div class="flex items-center justify-between pt-1"><label class="flex items-center gap-2 cursor-pointer"><input checked class="w-4 h-4 rounded text-sky-600" name="remember" type="checkbox"><span class="text-xs font-medium text-slate-600">Ghi nhớ phiên đăng nhập</span></label><span class="text-xs text-slate-400">Tài khoản cấp bởi Quản trị viên</span></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1"><label class="flex items-center gap-2 cursor-pointer"><input checked class="w-4 h-4 rounded text-sky-600" name="remember" type="checkbox"><span class="text-xs font-medium text-slate-600">Ghi nhớ phiên đăng nhập</span></label><span class="text-xs text-slate-400">Tài khoản cấp bởi Quản trị viên</span></div>
         <button class="w-full mt-2 py-3 px-5 custom-gradient-btn text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" type="submit">Đăng Nhập Hệ Thống <span>→</span></button>
       </form>
       <footer class="mt-6 text-center text-xs text-slate-400">Hệ thống kiểm thử tự động nội bộ. Liên hệ Quản trị viên để được cấp quyền truy cập.</footer>
