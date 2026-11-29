@@ -331,7 +331,7 @@
     function openSoftDeleteModal(id, name) {
         currentDeleteTargetId = id;
         currentDeleteTargetName = name;
-        document.getElementById('softDeleteDesc').innerHTML = `Bạn có chắc muốn chuyển dự án <strong>${name}</strong> vào Thùng Rác? Dự án sẽ được lưu trữ an toàn trong <strong>30 ngày</strong> trước khi dọn dẹp.`;
+        document.getElementById('softDeleteDesc').innerHTML = `Bạn có chắc muốn chuyển dự án <strong>${escapeHtml(name)}</strong> vào Thùng Rác? Dự án sẽ được lưu trữ an toàn trong <strong>30 ngày</strong> trước khi dọn dẹp.`;
         document.getElementById('modalSoftDelete').classList.remove('hidden');
     }
 

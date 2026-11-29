@@ -1358,14 +1358,21 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
 
         tcs = [x for x in items if x['model'] == 'core.testcase']
         self.assertGreaterEqual(len(tcs), 1)
+        projects = [x for x in items if x['model'] == 'core.project']
+        min_proj_created = min(p['fields']['created_at'] for p in projects)
+        for u in [x for x in items if x['model'] == 'auth.user']:
+            self.assertIsNone(u['fields'].get('last_login'))
         for tc in tcs:
             self.assertFalse(tc['fields'].get('is_ai_generated'))
             self.assertIsNone(tc['fields'].get('generation_job'))
+            self.assertGreaterEqual(tc['fields']['created_at'], min_proj_created)
 
     def test_apis_require_explicit_project_id_and_runner_empty_state_has_no_mock_data(self):
-        """Không tự fallback sang 'SauceDemo' khi thiếu project_id; realtime_runner trống không hiển thị log/mã giả."""
+        """Không tự fallback sang 'SauceDemo' khi thiếu project_id; các màn rỗng không hiện mock và escape HTML đúng."""
+        from pathlib import Path
         c = Client()
         c.force_login(self.owner)
+        ProjectMember.objects.get_or_create(project=self.p1, user=self.owner, defaults={'role': 'OWNER'})
 
         r_ai = c.post('/api/ai-generate/', data=json.dumps({'url': 'https://a.example.com'}), content_type='application/json')
         self.assertEqual(r_ai.status_code, 400)
@@ -1380,10 +1387,32 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertNotIn('14:20:15', html)
         self.assertIn('escapeHtml', html)
 
-        from pathlib import Path
-        iam_tpl = (Path(__file__).resolve().parents[2] / 'frontend' / 'templates' / 'iam.html').read_text(encoding='utf-8')
+        tpl_dir = Path(__file__).resolve().parents[2] / 'frontend' / 'templates'
+        iam_tpl = (tpl_dir / 'iam.html').read_text(encoding='utf-8')
         self.assertNotIn('anh@example.com', iam_tpl)
         self.assertNotIn('20/10/2026 08:30', iam_tpl)
+        runner_tpl = (tpl_dir / 'realtime_runner.html').read_text(encoding='utf-8')
+        self.assertNotIn('<option value="1" data-active="0">', runner_tpl)
+        self.assertIn('escapeHtml', (tpl_dir / 'projects.html').read_text(encoding='utf-8'))
+        self.assertIn('escapeHtml', (tpl_dir / 'ai_review.html').read_text(encoding='utf-8'))
+
+        # ai_review khi 0 ca AI thật không được hiển thị 3 thẻ mock TC-019..021
+        rev_empty = c.get('/ai-review/')
+        self.assertEqual(rev_empty.status_code, 200)
+        rev_empty_html = rev_empty.content.decode('utf-8')
+        for fake_marker in ('TC-019', 'TC-020', 'TC-021', 'PASSED (0.42s)', '95/100'):
+            self.assertNotIn(fake_marker, rev_empty_html)
+
+        # ai_review hiển thị đúng model_name từ generation_job (kể cả khi dùng model dự phòng)
+        fb_job = AIGenerationJob.objects.create(
+            project=self.p1, target_url='https://a.example.com', status='COMPLETED', model_name='gemini-2.5-flash-lite'
+        )
+        CoreTestCase.objects.create(
+            project=self.p1, name='AI fallback test', is_ai_generated=True, generation_job=fb_job, status='DRAFT'
+        )
+        rev_real = c.get('/ai-review/')
+        self.assertEqual(rev_real.status_code, 200)
+        self.assertIn('Mô hình: gemini-2.5-flash-lite', rev_real.content.decode('utf-8'))
 
     def test_launch_chromium_auto_installs_when_executable_missing(self):
         """Render fallback: _launch_chromium tự chạy playwright install chromium nếu file thực thi chưa có."""
@@ -1459,6 +1488,7 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertEqual(r2.status_code, 202)
         self.assertEqual(r1.json()['run_code'], f'#RUN-{expected_today}-000')
         self.assertEqual(r2.json()['run_code'], f'#RUN-{expected_today}-001')
+        self.assertNotIn('##RUN-', r2.json().get('message', ''))
 
         # Kiểm tra TIME_ZONE='Asia/Ho_Chi_Minh' hiển thị đúng giờ VN (+7) trên Dashboard
         from django.conf import settings as dj_settings

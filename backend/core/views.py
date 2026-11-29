@@ -635,7 +635,7 @@ def ai_review_view(request):
         approval_rate = 0.0
     else:
         # FR-7.5: Chỉ lọc các kịch bản do AI sinh (is_ai_generated=True)
-        ai_cases = TestCase.objects.filter(is_ai_generated=True, project__in=accessible_projects).prefetch_related('ai_evaluations', 'steps').order_by('id')
+        ai_cases = TestCase.objects.filter(is_ai_generated=True, project__in=accessible_projects).select_related('generation_job').prefetch_related('ai_evaluations', 'steps').order_by('id')
 
         total_count = ai_cases.count()
         approved_count = ai_cases.filter(status='ACTIVE').count()
@@ -693,6 +693,7 @@ def ai_review_view(request):
                 'cap2_desc': c2_desc,
                 'cap2_failed': c2_failed,
                 'review_status': ev.review_status if ev else 'PENDING',
+                'model_name': tc.generation_job.model_name if (tc.generation_job and tc.generation_job.model_name) else '—',
                 'created_at': tc.created_at,
             })
 
@@ -1545,9 +1546,9 @@ def api_run_tests(request):
                     'running_tests': 0,
                     'triggered_by': request.user if request.user.is_authenticated else None,
                     'started_at': now_dt,
-                    'current_step_text': f"Đang xếp hàng sau #{active_run.run_code}",
+                    'current_step_text': f"Đang xếp hàng sau {active_run.run_code}",
                     'logs_json': [
-                        {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên #{active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': local_time_str},
+                        {'text': f"> [FR-5.8 Điều phối] Dự án {proj.name} đang có phiên {active_run.run_code} ({active_run.status}).", 'level': 'info', 'time': local_time_str},
                         {'text': f"> [FR-5.8 Xếp hàng] Phiên {run_code} được xếp hàng QUEUED và sẽ tự động bắt đầu sau khi phiên trước hoàn tất.", 'level': 'info', 'time': local_time_str},
                     ],
                 },
@@ -1558,7 +1559,7 @@ def api_run_tests(request):
                 'run_code': queued_run.run_code,
                 'status': 'QUEUED',
                 'total': len(cases_payload),
-                'message': f'Dự án đang có phiên chạy #{active_run.run_code}. Phiên mới đã được xếp hàng (QUEUED) tuần tự theo FR-5.8.',
+                'message': f'Dự án đang có phiên chạy {active_run.run_code}. Phiên mới đã được xếp hàng (QUEUED) tuần tự theo FR-5.8.',
             }, status=202)
 
         initial_status = 'QUEUED' if async_mode else 'RUNNING'

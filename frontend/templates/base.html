@@ -1970,6 +1970,16 @@
         }
         document.addEventListener('DOMContentLoaded', runCounters);
 
+        // Helper escape HTML dùng chung chống XSS khi chèn dữ liệu động vào DOM
+        window.escapeHtml = window.escapeHtml || function (value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+
         // Tự động gắn X-CSRFToken cho mọi fetch same-origin không phải GET/HEAD
         function getCsrfToken() {
             const meta = document.querySelector('meta[name="csrf-token"]');

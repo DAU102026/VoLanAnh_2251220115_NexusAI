@@ -302,7 +302,7 @@
           {% for p in projects_data %}
           <option value="{{ p.id }}" data-active="{{ p.active_count }}" data-url="{{ p.url }}">{{ p.name }} ({{ p.url }}) — {{ p.active_count }} ACTIVE</option>
           {% empty %}
-          <option value="1" data-active="0">Chưa có dự án nào
+          <option value="" data-active="0">Chưa có dự án nào
           </option>
           {% endfor %}
         </select>
@@ -438,15 +438,6 @@
 
   const pbInit = document.getElementById('executionProgressBar');
   if (pbInit) pbInit.style.width = (pbInit.getAttribute('data-width') || 0) + '%';
-
-  function escapeHtml(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
 
   async function confirmAndStartRun() {
     const sel = document.getElementById('runSelectProject');

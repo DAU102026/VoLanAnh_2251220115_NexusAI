@@ -4,7 +4,7 @@
     "pk": 31,
     "fields": {
       "password": "pbkdf2_sha256$600000$XwRzt2cIXY9Gg911XBlxuP$246GQyD+1Xe+/TdLngjrap+GnH5hIZpftIHm1Hg1CAQ=",
-      "last_login": "2026-11-24T08:21:14.512Z",
+      "last_login": null,
       "is_superuser": false,
       "username": "admin",
       "first_name": "Võ Lan",
@@ -12,7 +12,7 @@
       "email": "admin@example.com",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-11-11T08:17:34.465Z",
+      "date_joined": "2026-11-11T08:17:35.000Z",
       "groups": [],
       "user_permissions": []
     }
@@ -22,7 +22,7 @@
     "pk": 32,
     "fields": {
       "password": "pbkdf2_sha256$600000$wewbE6NTWYwfb8OJJI1IdZ$4xd6cUxOt3l3ylZB/AwyYU9D58Lt/dpJRAGdPAgSsKM=",
-      "last_login": "2026-11-23T09:13:09.635Z",
+      "last_login": null,
       "is_superuser": false,
       "username": "qalead",
       "first_name": "Trần Minh",
@@ -30,7 +30,7 @@
       "email": "quan@example.com",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-11-11T08:17:34.709Z",
+      "date_joined": "2026-11-11T08:17:35.000Z",
       "groups": [],
       "user_permissions": []
     }
@@ -40,7 +40,7 @@
     "pk": 33,
     "fields": {
       "password": "pbkdf2_sha256$600000$BYso2nEhmnhodk9X1Zu9fh$CUQ4eZyJCibgf3gzsNaDltICA0hJxpgYmEwFKuwCYCQ=",
-      "last_login": "2026-11-23T09:13:08.184Z",
+      "last_login": null,
       "is_superuser": false,
       "username": "qa_engineer",
       "first_name": "Lê Hoàng",
@@ -48,7 +48,7 @@
       "email": "nam@example.com",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-11-11T08:17:34.956Z",
+      "date_joined": "2026-11-11T08:17:35.000Z",
       "groups": [],
       "user_permissions": []
     }
@@ -58,7 +58,7 @@
     "pk": 34,
     "fields": {
       "password": "pbkdf2_sha256$600000$fVFTgcp4B6oKPRd66uipEM$7rtyRf4PzW2mj1ID++IGlYHdxEWnYN0ncuGm9jzVAck=",
-      "last_login": "2026-11-23T09:13:09.698Z",
+      "last_login": null,
       "is_superuser": false,
       "username": "developer",
       "first_name": "Phạm Đức",
@@ -66,7 +66,7 @@
       "email": "duy@example.com",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-11-11T08:17:35.193Z",
+      "date_joined": "2026-11-11T08:17:35.000Z",
       "groups": [],
       "user_permissions": []
     }
@@ -76,7 +76,7 @@
     "pk": 35,
     "fields": {
       "password": "pbkdf2_sha256$600000$yExUwdn8PT9FD0vmDhoX6E$lvfvrHkMROqdY7+dotUi+A+tfAWc/0GViMbAzVdAqCc=",
-      "last_login": "2026-11-23T09:13:09.726Z",
+      "last_login": null,
       "is_superuser": false,
       "username": "viewer",
       "first_name": "Nguyễn Thu",
@@ -84,7 +84,7 @@
       "email": "ha@example.com",
       "is_staff": false,
       "is_active": true,
-      "date_joined": "2026-11-11T08:17:35.428Z",
+      "date_joined": "2026-11-11T08:17:35.000Z",
       "groups": [],
       "user_permissions": []
     }
@@ -95,7 +95,7 @@
     "fields": {
       "user": 31,
       "role": "admin",
-      "created_at": "2026-11-11T08:17:34.705Z"
+      "created_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -104,7 +104,7 @@
     "fields": {
       "user": 32,
       "role": "user",
-      "created_at": "2026-11-11T08:17:34.952Z"
+      "created_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -113,7 +113,7 @@
     "fields": {
       "user": 33,
       "role": "user",
-      "created_at": "2026-11-11T08:17:35.189Z"
+      "created_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -122,7 +122,7 @@
     "fields": {
       "user": 34,
       "role": "user",
-      "created_at": "2026-11-11T08:17:35.424Z"
+      "created_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -131,7 +131,7 @@
     "fields": {
       "user": 35,
       "role": "user",
-      "created_at": "2026-11-11T08:17:35.660Z"
+      "created_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -144,8 +144,8 @@
       "owner": 31,
       "test_credentials": "",
       "is_deleted": false,
-      "created_at": "2026-11-11T08:17:35.666Z",
-      "updated_at": "2026-11-14T09:31:46.611Z",
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
       "tc_seq_counter": 0
     }
   },
@@ -159,8 +159,8 @@
       "owner": 31,
       "test_credentials": "gAAAAABrBo-25fA8ycNvnSGjcwU6YE3u_T_r-ZAmpz-o_hmU5ZpdgTw7xP4pASlit0_mIsyZIva6gDz8iCNRcUru9LG2SxFMspRyNEcvR1_giRXajOyLObf0AOIzjN6D0nlkLCxBcXKRMNUmcwDy_easxBuncepw1g==",
       "is_deleted": false,
-      "created_at": "2026-11-11T08:17:35.670Z",
-      "updated_at": "2026-11-11T08:17:35.670Z",
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
       "tc_seq_counter": 18
     }
   },
@@ -174,8 +174,8 @@
       "owner": 32,
       "test_credentials": "",
       "is_deleted": false,
-      "created_at": "2026-11-11T08:17:35.674Z",
-      "updated_at": "2026-11-13T10:12:01.624Z",
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
       "tc_seq_counter": 0
     }
   },
@@ -189,8 +189,8 @@
       "owner": 33,
       "test_credentials": "",
       "is_deleted": false,
-      "created_at": "2026-11-11T08:17:35.677Z",
-      "updated_at": "2026-11-13T10:12:01.628Z",
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
       "tc_seq_counter": 0
     }
   },
@@ -204,8 +204,8 @@
       "owner": 31,
       "test_credentials": "",
       "is_deleted": true,
-      "created_at": "2026-11-11T08:17:35.682Z",
-      "updated_at": "2026-11-11T08:17:35.682Z",
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
       "tc_seq_counter": 0
     }
   },
@@ -216,7 +216,7 @@
       "project": 34,
       "user": 31,
       "role": "OWNER",
-      "joined_at": "2026-11-11T08:17:35.685Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -226,7 +226,7 @@
       "project": 34,
       "user": 32,
       "role": "QA_LEAD",
-      "joined_at": "2026-11-11T08:17:35.688Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -236,7 +236,7 @@
       "project": 34,
       "user": 33,
       "role": "QA_ENGINEER",
-      "joined_at": "2026-11-11T08:17:35.692Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -246,7 +246,7 @@
       "project": 34,
       "user": 34,
       "role": "DEVELOPER",
-      "joined_at": "2026-11-11T08:17:35.695Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -256,7 +256,7 @@
       "project": 34,
       "user": 35,
       "role": "VIEWER",
-      "joined_at": "2026-11-11T08:17:35.699Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -266,7 +266,7 @@
       "project": 35,
       "user": 31,
       "role": "OWNER",
-      "joined_at": "2026-11-11T08:17:35.702Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -276,7 +276,7 @@
       "project": 35,
       "user": 32,
       "role": "QA_LEAD",
-      "joined_at": "2026-11-11T08:17:35.706Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -286,7 +286,7 @@
       "project": 35,
       "user": 33,
       "role": "QA_ENGINEER",
-      "joined_at": "2026-11-11T08:17:35.710Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -296,7 +296,7 @@
       "project": 35,
       "user": 34,
       "role": "DEVELOPER",
-      "joined_at": "2026-11-11T08:17:35.714Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -306,7 +306,7 @@
       "project": 35,
       "user": 35,
       "role": "VIEWER",
-      "joined_at": "2026-11-11T08:17:35.718Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -316,7 +316,7 @@
       "project": 36,
       "user": 31,
       "role": "OWNER",
-      "joined_at": "2026-11-11T08:17:35.722Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -326,7 +326,7 @@
       "project": 36,
       "user": 32,
       "role": "QA_LEAD",
-      "joined_at": "2026-11-11T08:17:35.725Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -336,7 +336,7 @@
       "project": 36,
       "user": 33,
       "role": "QA_ENGINEER",
-      "joined_at": "2026-11-11T08:17:35.729Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -346,7 +346,7 @@
       "project": 36,
       "user": 34,
       "role": "DEVELOPER",
-      "joined_at": "2026-11-11T08:17:35.732Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -356,7 +356,7 @@
       "project": 36,
       "user": 35,
       "role": "VIEWER",
-      "joined_at": "2026-11-11T08:17:35.736Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -366,7 +366,7 @@
       "project": 37,
       "user": 31,
       "role": "OWNER",
-      "joined_at": "2026-11-11T08:17:35.739Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -376,7 +376,7 @@
       "project": 37,
       "user": 32,
       "role": "QA_LEAD",
-      "joined_at": "2026-11-11T08:17:35.743Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -386,7 +386,7 @@
       "project": 37,
       "user": 33,
       "role": "QA_ENGINEER",
-      "joined_at": "2026-11-11T08:17:35.746Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -396,7 +396,7 @@
       "project": 37,
       "user": 34,
       "role": "DEVELOPER",
-      "joined_at": "2026-11-11T08:17:35.750Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -406,7 +406,7 @@
       "project": 37,
       "user": 35,
       "role": "VIEWER",
-      "joined_at": "2026-11-11T08:17:35.754Z"
+      "joined_at": "2026-11-11T08:17:35.000Z"
     }
   },
   {
@@ -421,8 +421,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 1,
       "code": "TC-001"
     }
@@ -439,8 +439,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 2,
       "code": "TC-002"
     }
@@ -457,8 +457,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 3,
       "code": "TC-003"
     }
@@ -475,8 +475,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 4,
       "code": "TC-004"
     }
@@ -493,8 +493,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 5,
       "code": "TC-005"
     }
@@ -511,8 +511,8 @@
       "priority": "P2",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-28T07:15:24.200Z",
-      "updated_at": "2026-10-28T07:15:24.200Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 6,
       "code": "TC-006"
     }
@@ -529,8 +529,8 @@
       "priority": "P2",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 7,
       "code": "TC-007"
     }
@@ -547,8 +547,8 @@
       "priority": "P2",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 8,
       "code": "TC-008"
     }
@@ -565,8 +565,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 9,
       "code": "TC-009"
     }
@@ -583,8 +583,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 10,
       "code": "TC-010"
     }
@@ -601,8 +601,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 11,
       "code": "TC-011"
     }
@@ -619,8 +619,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-29T08:40:18.600Z",
-      "updated_at": "2026-10-29T08:40:18.600Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 12,
       "code": "TC-012"
     }
@@ -637,8 +637,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 13,
       "code": "TC-013"
     }
@@ -655,8 +655,8 @@
       "priority": "P3",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 14,
       "code": "TC-014"
     }
@@ -673,8 +673,8 @@
       "priority": "P2",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 15,
       "code": "TC-015"
     }
@@ -691,8 +691,8 @@
       "priority": "P2",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 16,
       "code": "TC-016"
     }
@@ -709,8 +709,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 17,
       "code": "TC-017"
     }
@@ -727,8 +727,8 @@
       "priority": "P1",
       "is_ai_generated": false,
       "status": "ACTIVE",
-      "created_at": "2026-10-30T09:12:45.400Z",
-      "updated_at": "2026-10-30T09:12:45.400Z",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
       "project_seq": 18,
       "code": "TC-018"
     }
