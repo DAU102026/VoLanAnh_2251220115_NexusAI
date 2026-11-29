@@ -1412,7 +1412,10 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         )
         rev_real = c.get('/ai-review/')
         self.assertEqual(rev_real.status_code, 200)
-        self.assertIn('Mô hình: gemini-2.5-flash-lite', rev_real.content.decode('utf-8'))
+        rev_real_html = rev_real.content.decode('utf-8')
+        self.assertIn('Mô hình: gemini-2.5-flash-lite', rev_real_html)
+        self.assertNotIn('Dữ liệu (25)', rev_real_html)
+        self.assertIn('Dữ liệu (1)', rev_real_html)
 
     def test_launch_chromium_auto_installs_when_executable_missing(self):
         """Render fallback: _launch_chromium tự chạy playwright install chromium nếu file thực thi chưa có."""
