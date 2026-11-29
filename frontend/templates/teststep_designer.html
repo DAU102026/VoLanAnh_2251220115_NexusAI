@@ -112,7 +112,8 @@
         <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">TÊN TEST CASE <span
             class="text-rose-500">*</span></label>
         <input type="text" id="tc_name"
-          value="{% if selected_tc %}{{ selected_tc.name }}{% else %}TC-001: Đăng nhập{% endif %}"
+          value="{% if selected_tc %}{{ selected_tc.name }}{% endif %}"
+          placeholder="Nhập tên kịch bản kiểm thử..."
           class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
       </div>
 
@@ -120,7 +121,7 @@
       <div class="space-y-1.5">
         <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px]">MÃ TEST CASE</label>
         <input type="text" id="tc_code" readonly
-          value="{{ tc_code|default:'TC-001' }}"
+          value="{{ tc_code|default:'—' }}"
           class="w-full px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono font-bold text-indigo-700 cursor-not-allowed" />
       </div>
 
