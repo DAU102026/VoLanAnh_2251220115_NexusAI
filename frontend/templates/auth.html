@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+{% load static %}
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Đăng Nhập Tài Khoản - NexusAI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] }, colors: { brand: { purple: '#7c3aed', accent: '#8b5cf6' } } } } };
+  </script>
+  <style>
+    body { background-color:#dbeafe; background-image:linear-gradient(135deg,rgba(14,165,233,.40),rgba(59,130,246,.24) 45%,rgba(99,102,241,.32)),url("{% static 'images/login-background-light-tech.jpg' %}"); background-position:center; background-size:cover; background-attachment:fixed; min-height:100vh; position:relative; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.22; background-image:linear-gradient(rgba(14,116,144,.20) 1px,transparent 1px),linear-gradient(90deg,rgba(14,116,144,.20) 1px,transparent 1px); background-size:46px 46px; mask-image:linear-gradient(to bottom right,black,transparent 78%); }
+    @keyframes authOrbitFloat { 0%,100% { transform:translate3d(0,0,0) rotate(0deg); } 50% { transform:translate3d(-22px,-14px,0) rotate(8deg); } }
+    @keyframes authOrbitPulse { 0%,100% { opacity:.22; transform:scale(1); } 50% { opacity:.48; transform:scale(1.08); } }
+    .auth-orbit { position:fixed; z-index:0; pointer-events:none; border:2px solid rgba(59,130,246,.28); border-radius:999px; box-shadow:0 0 28px rgba(56,189,248,.12), inset 0 0 24px rgba(99,102,241,.08); animation:authOrbitFloat 5s ease-in-out infinite,authOrbitPulse 2.8s ease-in-out infinite; }
+    .auth-orbit::after { content:""; position:absolute; width:9px; height:9px; right:12%; top:18%; border-radius:999px; background:#38bdf8; box-shadow:0 0 14px #38bdf8; }
+    .auth-orbit-one { width:180px; height:180px; left:2vw; top:12vh; animation-delay:-1s; }
+    .auth-orbit-two { width:280px; height:280px; left:10vw; bottom:8vh; border-color:rgba(129,140,248,.22); animation-delay:-4s; }
+    .auth-orbit-three { width:110px; height:110px; left:22vw; top:7vh; border-color:rgba(34,211,238,.24); animation-delay:-6s; }
+    .auth-orbit-four { width:70px; height:70px; left:30vw; bottom:14vh; border-color:rgba(168,85,247,.22); animation-delay:-2s; }
+    @keyframes aiBadgeFloat { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-6px) scale(1.03); } }
+    .ai-badge { animation:aiBadgeFloat 3s ease-in-out infinite; background:linear-gradient(135deg,#0284c7,#4f46e5 50%,#7c3aed); box-shadow:0 8px 24px rgba(14,165,233,.4),0 0 22px rgba(99,102,241,.3); }
+    .glass-card-dark { background:rgba(255,255,255,.78); backdrop-filter:blur(28px); box-shadow:0 25px 60px -15px rgba(15,23,42,.12),0 0 0 1px rgba(255,255,255,.75); }
+    .custom-gradient-btn { background:linear-gradient(135deg,#0284c7 0%,#4f46e5 50%,#7c3aed 100%); box-shadow:0 8px 24px -4px rgba(79,70,229,.45),inset 0 1px 1px rgba(255,255,255,.3); }
+    .custom-gradient-btn:hover { background:linear-gradient(135deg,#0369a1 0%,#4338ca 50%,#6d28d9 100%); }
+    [data-purpose="login-form-wrapper"] label { font-size:.95rem !important; }
+    [data-purpose="login-form-wrapper"] header h2 { font-size:2rem !important; }
+    [data-purpose="login-form-wrapper"] header { margin-bottom:2rem !important; }
+    [data-purpose="login-form-wrapper"] header p { font-size:1.05rem !important; line-height:1.45 !important; margin-top:.75rem !important; }
+    [data-purpose="login-form-wrapper"] input[type="text"], [data-purpose="login-form-wrapper"] input[type="password"] { font-size:1.1rem !important; }
+    [data-purpose="login-form-wrapper"] form { row-gap:1.25rem !important; }
+    [data-purpose="login-form-wrapper"] form label { line-height:1.4 !important; margin-bottom:.55rem !important; }
+    [data-purpose="login-form-wrapper"] form input[type="text"], [data-purpose="login-form-wrapper"] form input[type="password"] { min-height:3rem; line-height:1.5 !important; }
+    [data-purpose="login-form-wrapper"] input[type="checkbox"] + span,
+    [data-purpose="login-form-wrapper"] a,
+    [data-purpose="login-form-wrapper"] footer { font-size:1rem !important; }
+    [data-purpose="login-form-wrapper"] button[type="submit"] { font-size:1.1rem !important; }
+    [data-purpose="login-form-wrapper"] footer { margin-top:2rem !important; }
+    @media (max-width: 767px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      body { padding: 0.75rem !important; background-attachment: scroll; }
+      .auth-orbit { opacity: .18; }
+      .auth-orbit-one { width: 110px; height: 110px; left: -24px; top: 4vh; }
+      .auth-orbit-two { width: 150px; height: 150px; left: auto; right: -40px; bottom: 4vh; }
+      .auth-orbit-three, .auth-orbit-four { display: none; }
+      [data-purpose="auth-container"] { max-width: 100%; overflow: hidden !important; border-radius: 1.25rem; }
+      .ai-badge { top: 0.65rem !important; right: 0.65rem !important; padding: 0.25rem 0.65rem !important; font-size: 0.85rem !important; }
+      [data-purpose="hero-banner"] { min-height: 190px !important; padding: 1rem !important; }
+      [data-purpose="hero-banner"] h1 { font-size: 1.2rem !important; margin-bottom: 0.3rem !important; }
+      [data-purpose="hero-banner"] p { font-size: 0.78rem !important; line-height: 1.4 !important; }
+      [data-purpose="hero-banner"] span { font-size: 0.7rem !important; }
+      [data-purpose="login-form-wrapper"] { padding: 1.25rem 1rem !important; }
+      [data-purpose="login-form-wrapper"] header { margin-bottom: 1rem !important; }
+      [data-purpose="login-form-wrapper"] header h2 { font-size: 1.3rem !important; }
+      [data-purpose="login-form-wrapper"] header p { font-size: 0.8rem !important; margin-top: 0.4rem !important; }
+      [data-purpose="login-form-wrapper"] form { row-gap: 0.85rem !important; }
+      [data-purpose="login-form-wrapper"] label { font-size: 0.75rem !important; }
+      [data-purpose="login-form-wrapper"] input[type="text"],
+      [data-purpose="login-form-wrapper"] input[type="password"] { font-size: 0.9rem !important; min-height: 2.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      [data-purpose="login-form-wrapper"] input[type="checkbox"] + span,
+      [data-purpose="login-form-wrapper"] a,
+      [data-purpose="login-form-wrapper"] footer,
+      [data-purpose="login-form-wrapper"] span.text-xs { font-size: 0.78rem !important; }
+      [data-purpose="login-form-wrapper"] button[type="submit"] { font-size: 0.88rem !important; padding-top: 0.65rem; padding-bottom: 0.65rem; }
+      [data-purpose="login-form-wrapper"] footer { margin-top: 1rem !important; }
+      aside { font-size: 0.72rem !important; margin-top: 0.75rem !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased text-slate-100 flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 min-h-screen overflow-x-hidden selection:bg-purple-500/30">
+  <div class="auth-orbit auth-orbit-one" aria-hidden="true"></div>
+  <div class="auth-orbit auth-orbit-two" aria-hidden="true"></div>
+  <div class="auth-orbit auth-orbit-three" aria-hidden="true"></div>
+  <div class="auth-orbit auth-orbit-four" aria-hidden="true"></div>
+  <main class="w-full max-w-5xl rounded-3xl glass-card-dark overflow-visible grid grid-cols-1 lg:grid-cols-12 relative z-10 my-auto border border-white/80" data-purpose="auth-container">
+    <div class="ai-badge absolute z-30 -top-8 -right-6 inline-flex items-center gap-2 rounded-[999px] px-5 py-2 text-2xl font-extrabold tracking-wide text-white ring-2 ring-white/45" aria-label="AI powered"><span class="text-cyan-100 text-lg">✦</span><span>AI</span></div>
+    
+    <!-- Hero Banner bên trái: Màu sắc công nghệ Cyan-Indigo đồng bộ 100% với nền web -->
+    <section class="lg:col-span-5 relative p-6 md:p-8 flex flex-col justify-between overflow-hidden min-h-[500px] lg:min-h-[640px] border-b lg:border-b-0 lg:border-r border-white/40 rounded-t-3xl lg:rounded-tr-none lg:rounded-l-3xl" data-purpose="hero-banner" style="background: linear-gradient(145deg, #0284c7 0%, #1e40af 45%, #312e81 100%);">
+      <div class="absolute inset-0 z-0">
+        <img alt="NexusAI Automation Testing Illustration" class="w-full h-full object-cover object-center" src="{% static 'images/auth-hero-illustration.png' %}" onerror="this.onerror=null; this.src='{% static 'images/auth-hero-illustration.jpg' %}';">
+        <div class="absolute inset-0 bg-gradient-to-tr from-indigo-950/70 via-sky-900/35 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
+      </div>
+      
+      <div class="relative z-10 flex items-center justify-between">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 border border-white/40 backdrop-blur-md shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-cyan-300 animate-pulse"></span>
+          <span class="text-xs font-bold tracking-wider text-cyan-100 uppercase">AI Automation</span>
+        </span>
+        <span class="text-xs font-semibold text-white/80 px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-sm border border-white/10">v2.4 Ready</span>
+      </div>
+      
+      <div class="relative z-10 mt-auto pt-8">
+        <div class="p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 text-center shadow-lg">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2.5 drop-shadow-sm">Kiểm thử thông minh</h1>
+          <p class="text-slate-100 text-xs sm:text-sm leading-relaxed max-w-xs mx-auto drop-shadow-xs font-medium">Tự động tạo và thực thi Test Case cho website với AI và Playwright.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột Form Đăng Nhập bên phải -->
+    <section class="lg:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-center" style="background:rgba(255,255,255,.65);backdrop-filter:blur(20px)" data-purpose="login-form-wrapper">
+      <header class="text-center mb-6"><div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-600 via-indigo-600 to-purple-600 text-white shadow-lg mb-3.5 border border-white/60"><span class="text-2xl">✦</span></div><h2 class="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">Đăng Nhập Tài Khoản</h2><p class="text-xs sm:text-[13px] text-slate-500 mt-1.5 max-w-md mx-auto">Truy cập nền tảng kiểm thử web tự động hóa bằng AI với Gemini 3.5 Flash-Lite và Playwright</p></header>
+      <form class="space-y-4 max-w-md mx-auto w-full" method="POST" action="{% url 'auth' %}" data-purpose="auth-form">
+        {% csrf_token %}<input type="hidden" name="action" value="login">
+        {% if auth_error %}
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">{{ auth_error }}</div>
+        {% endif %}
+        <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="email">Tên Đăng Nhập Hoặc Email</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">✉</span><input class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500" id="email" name="email" placeholder="admin hoặc admin@example.com" type="text" value="" required></div></div>
+        <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="password">Mật Khẩu</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">🔒</span><input class="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500 tracking-wider" id="password" name="password" placeholder="••••••••" type="password" value="" required><button aria-label="Hiện/ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3.5 text-slate-400 hover:text-sky-600" id="togglePassword" type="button">◉</button></div></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1"><label class="flex items-center gap-2 cursor-pointer"><input checked class="w-4 h-4 rounded text-sky-600" name="remember" type="checkbox"><span class="text-xs font-medium text-slate-600">Ghi nhớ phiên đăng nhập</span></label><span class="text-xs text-slate-400">Tài khoản cấp bởi Quản trị viên</span></div>
+        <button class="w-full mt-2 py-3 px-5 custom-gradient-btn text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" type="submit">Đăng Nhập Hệ Thống <span>→</span></button>
+      </form>
+      <footer class="mt-6 text-center text-xs text-slate-400">Hệ thống kiểm thử tự động nội bộ. Liên hệ Quản trị viên để được cấp quyền truy cập.</footer>
+    </section>
+  </main>
+  <aside class="mt-4 text-center text-xs text-slate-500 font-medium">Bản quyền © 2025 <span class="font-semibold text-slate-700">NexusAI</span>. Tự động hóa kiểm thử thế hệ mới.</aside>
+  <script>
+    const passwordInput = document.getElementById('password');
+    document.getElementById('togglePassword').addEventListener('click', () => { passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password'; });
+  </script>
+</body>
+</html>

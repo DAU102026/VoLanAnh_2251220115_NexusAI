@@ -1,0 +1,421 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản Lý Dự Án - NexusAI{% endblock %}
+{% block breadcrumb %}Quản Lý Dự Án{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- ==================================================================== -->
+    <!-- 1. HEADER BAR                                                        -->
+    <!-- ==================================================================== -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div>
+            <h1 style="font-size: 25px !important; line-height: 1.25 !important;" class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                Quản Lý Dự Án Kiểm Thử
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Quản lý ứng dụng web mục tiêu, cấu hình tài khoản test mã hóa AES-256 và chính sách lưu trữ an toàn.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                <button type="button" id="btnProjData" onclick="setProjectViewMode(false)"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>Dữ liệu</span>
+                </button>
+                <button type="button" id="btnProjEmpty" onclick="setProjectViewMode(true)"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Rỗng</span>
+                </button>
+            </div>
+            <button onclick="document.getElementById('modalCreateProject').classList.remove('hidden'); document.getElementById('modalCreateProject').classList.add('flex');"
+                class="flex items-center gap-2 px-4 py-2 rounded-xl btn-gradient text-xs font-semibold shadow-xs transition active:scale-95">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tạo Dự Án Mới</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 2. SEARCH & FILTER TABS (Bao gồm Tab Thùng Rác 30 Ngày)                -->
+    <!-- ==================================================================== -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- Filter Tabs -->
+        <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium select-none">
+            <button onclick="switchProjectTab('ACTIVE')" id="tab-btn-ACTIVE" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5">
+                <i data-lucide="folder-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>Đang Hoạt Động ({{ projects.count }})</span>
+            </button>
+            <button onclick="switchProjectTab('TRASH')" id="tab-btn-TRASH" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-500"></i>
+                <span>Thùng Rác (1 - Xóa mềm 30 ngày)</span>
+            </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative max-w-xs w-full">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="projectSearchInput" oninput="searchProjects()" placeholder="Tìm theo tên dự án, domain..."
+                class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 font-medium">
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 3. ACTIVE PROJECTS GRID                                              -->
+    <!-- ==================================================================== -->
+    <div id="activeProjectsSection" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="projectsGrid">
+
+            {% for p in projects %}
+            {% cycle 'border-t-4 border-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/25 to-white/90' 'border-t-4 border-purple-500 bg-gradient-to-br from-white/95 via-purple-50/25 to-white/90' 'border-t-4 border-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/25 to-white/90' as card_theme silent %}
+            <div class="project-card glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between space-y-4 relative overflow-hidden group border border-slate-200 {{ card_theme }}"
+                data-name="{{ p.name|lower }} {{ p.url|lower }}" id="proj-card-{{ p.id }}">
+
+                <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-md">
+                                {{ p.name|slice:":2"|upper }}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-display font-bold text-[14px] text-slate-900 truncate" title="{{ p.name }}">{{ p.name }}</h3>
+                                <a href="{{ p.url }}" target="_blank" class="font-mono text-xs text-indigo-600 hover:underline inline-flex items-center gap-1 mt-0.5 max-w-full whitespace-nowrap" title="{{ p.url }}">
+                                    <span class="truncate whitespace-nowrap">{{ p.url }}</span>
+                                    <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Hoạt động
+                        </span>
+                    </div>
+
+                    <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {{ p.description|default:"Bộ kiểm thử giao diện và quy trình tự động hóa E2E theo tiêu chuẩn Playwright Chromium." }}
+                    </p>
+
+                    <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-white/80 border border-slate-200 text-[11px] text-slate-600">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Bảo vệ an toàn SSRF</span>
+                        </span>
+                        <span class="font-mono text-[10px] text-indigo-700 font-bold">Mã hóa AES-256</span>
+                    </div>
+                </div>
+
+                <!-- Stats & Footer Actions -->
+                <div class="pt-3 border-t border-slate-100 flex flex-col gap-3">
+                    <div class="grid grid-cols-2 gap-2 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                            <span class="text-[10px] text-indigo-500 block font-bold uppercase tracking-wider">KỊCH BẢN</span>
+                            <strong class="text-sm font-extrabold text-indigo-900">{{ p.test_cases.count }} Tests</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-purple-50/70 border border-purple-100">
+                            <span class="text-[10px] text-purple-500 block font-bold uppercase tracking-wider">PHIÊN CHẠY</span>
+                            <strong class="text-sm font-extrabold text-purple-900">{{ p.executions.count }} Runs</strong>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <!-- Nút Chuyển vào thùng rác mở modal xác nhận xóa mềm -->
+                        <button type="button" data-id="{{ p.id }}" data-name="{{ p.name }}" onclick="openSoftDeleteModal(this.dataset.id, this.dataset.name)"
+                            class="text-xs text-rose-500 hover:text-rose-700 font-semibold hover:underline flex items-center gap-1 transition" title="Chuyển vào thùng rác">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Thùng rác</span>
+                        </button>
+
+                        <div class="flex items-center gap-1.5">
+                            <a href="{% url 'ai_generator' %}?project={{ p.id }}&url={{ p.url|urlencode }}" class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition active:scale-95 shadow-2xs" title="Quét & Sinh AI">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </a>
+                            <a href="{% url 'realtime_runner' %}" class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95 shadow-2xs" title="Chạy Test">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                            </a>
+                            <a href="{% url 'project_detail' p.id %}" class="px-3.5 py-1.5 rounded-xl btn-gradient text-white text-xs font-bold transition active:scale-95 shadow-xs flex items-center gap-1">
+                                <span>Chi tiết</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div id="projectEmptyStatePlaceholder" class="col-span-full py-16 text-center bg-white rounded-2xl border border-slate-200 p-8 shadow-xs space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center mb-2 shadow-2xs">
+                    <i data-lucide="folder-plus" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-display font-bold text-slate-900 text-lg">Chưa có dự án nào</h3>
+                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">Không gian làm việc hiện tại chưa có dự án kiểm thử nào. Bấm nút bên dưới để tạo dự án đầu tiên và bắt đầu quét DOM sinh test case AI.</p>
+                <div class="pt-2">
+                    <button onclick="openCreateProjectModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-gradient text-xs font-bold shadow-md shadow-indigo-500/20 active:scale-95 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>+ Tạo Dự Án Mới Ngay</span>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+
+
+
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 4. TRASH CAN SECTION (Nội dung tab Thùng Rác theo nhận xét lần 5)     -->
+    <!-- ==================================================================== -->
+    <div id="trashProjectsSection" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-rose-50/40">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                        <i data-lucide="trash" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-900">Danh Sách Dự Án Đã Xóa Mềm (Chờ Dọn Dẹp)</h3>
+                        <p class="text-xs text-slate-500">Các dự án được lưu trữ trong 30 ngày trước khi bị xóa vĩnh viễn. Có thể khôi phục bất kỳ lúc nào.</p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                    Chính sách xóa mềm 30 ngày
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
+                        <tr>
+                            <th class="p-3.5">TÊN DỰ ÁN</th>
+                            <th class="p-3.5">URL MỤC TIÊU</th>
+                            <th class="p-3.5">NGÀY CHUYỂN THÙNG RÁC</th>
+                            <th class="p-3.5">THỜI GIAN CÒN LẠI</th>
+                            <th class="p-3.5 text-right">THAO TÁC</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100" id="trashTableBody">
+                        {% for tp in trashed_projects %}
+                        <tr class="hover:bg-slate-50" id="trash-item-{{ tp.id }}">
+                            <td class="p-3.5 font-bold text-slate-900 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                <span>{{ tp.name }}</span>
+                            </td>
+                            <td class="p-3.5 font-mono text-slate-600">{{ tp.url }}</td>
+                            <td class="p-3.5 text-slate-500">{{ tp.updated_at|date:"d/m/Y" }}</td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold font-mono text-[11px]">
+                                    Đang lưu trữ
+                                </span>
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button type="button" data-id="{{ tp.id }}" data-name="{{ tp.name }}" onclick="restoreProject(this.dataset.id, this.dataset.name)" class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200 transition">
+                                    Khôi phục
+                                </button>
+                                <button type="button" data-id="{{ tp.id }}" data-name="{{ tp.name }}" onclick="openHardDeleteModal(this.dataset.name, this.dataset.id)" class="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg border border-rose-200 transition">
+                                    Xóa Vĩnh Viễn
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="p-8 text-center text-slate-400 text-xs">Thùng rác hiện đang trống.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 5. MODAL 1: XÁC NHẬN XÓA MỀM (Chuyển vào thùng rác)                 -->
+    <!-- ==================================================================== -->
+    <div id="modalSoftDelete" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div class="text-center space-y-1">
+                <h3 class="font-bold text-base text-slate-900">Chuyển Dự Án Vào Thùng Rác?</h3>
+                <p class="text-xs text-slate-500 leading-relaxed" id="softDeleteDesc">
+                    Dự án sẽ được chuyển vào Thùng Rác và lưu trữ an toàn trong <strong>30 ngày</strong>. Bạn có thể khôi phục lại bất kỳ lúc nào.
+                </p>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeSoftDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition">
+                    Hủy bỏ
+                </button>
+                <button type="button" id="btnConfirmSoftDelete" onclick="executeSoftDelete()" class="px-4 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-semibold shadow-xs transition">
+                    Xác Nhận Chuyển Vào Thùng Rác
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 6. MODAL 2: XÓA CỨNG (Phải gõ lại chính xác tên dự án)               -->
+    <!-- ==================================================================== -->
+    <div id="modalHardDelete" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full bg-white rounded-2xl shadow-2xl border border-rose-200 p-6 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+            </div>
+            <div class="text-center space-y-1">
+                <h3 class="font-bold text-base text-slate-900">Xác Nhận Xóa Vĩnh Viễn (Xóa Cứng)</h3>
+                <p class="text-xs text-rose-600 font-medium">
+                    Hành động này KHÔNG THỂ HOÀN TÁC. Toàn bộ kịch bản và lịch sử chạy sẽ bị xóa khỏi cơ sở dữ liệu.
+                </p>
+            </div>
+            <div class="space-y-2 pt-1 text-xs">
+                <label class="block font-semibold text-slate-700">
+                    Vui lòng gõ lại tên dự án: <span class="font-mono text-rose-700 font-bold" id="hardDeleteTargetName">—</span>
+                </label>
+                <input type="text" id="hardDeleteInputConfirm" oninput="checkHardDeleteMatch()" placeholder="Nhập chính xác tên dự án..."
+                    class="w-full p-2.5 border border-slate-300 rounded-xl font-medium text-slate-900 outline-none focus:border-rose-500">
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeHardDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition">
+                    Hủy bỏ
+                </button>
+                <button type="button" id="btnConfirmHardDelete" disabled onclick="executeHardDelete()" class="px-4 py-2 rounded-xl bg-rose-300 text-white cursor-not-allowed text-xs font-semibold transition">
+                    Xóa Vĩnh Viễn Khỏi CSDL
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentDeleteTargetId = null;
+    let currentDeleteTargetName = '';
+
+    function switchProjectTab(tab) {
+        const btnActive = document.getElementById('tab-btn-ACTIVE');
+        const btnTrash = document.getElementById('tab-btn-TRASH');
+        const secActive = document.getElementById('activeProjectsSection');
+        const secTrash = document.getElementById('trashProjectsSection');
+
+        if (tab === 'ACTIVE') {
+            btnActive.className = "px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5";
+            btnTrash.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+            secActive.classList.remove('hidden');
+            secTrash.classList.add('hidden');
+        } else {
+            btnTrash.className = "px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5";
+            btnActive.className = "px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+            secTrash.classList.remove('hidden');
+            secActive.classList.add('hidden');
+        }
+    }
+
+    function searchProjects() {
+        const query = document.getElementById('projectSearchInput').value.toLowerCase().trim();
+        const cards = document.querySelectorAll('.project-card');
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name') || '';
+            if (name.includes(query)) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    // Modal xóa mềm
+    function openSoftDeleteModal(id, name) {
+        currentDeleteTargetId = id;
+        currentDeleteTargetName = name;
+        document.getElementById('softDeleteDesc').innerHTML = `Bạn có chắc muốn chuyển dự án <strong>${escapeHtml(name)}</strong> vào Thùng Rác? Dự án sẽ được lưu trữ an toàn trong <strong>30 ngày</strong> trước khi dọn dẹp.`;
+        document.getElementById('modalSoftDelete').classList.remove('hidden');
+    }
+
+    function closeSoftDeleteModal() {
+        document.getElementById('modalSoftDelete').classList.add('hidden');
+    }
+
+    function executeSoftDelete() {
+        closeSoftDeleteModal();
+        if (currentDeleteTargetId) {
+            fetch(`/projects/${currentDeleteTargetId}/delete/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            }).then(() => window.location.reload());
+        }
+    }
+
+    // Modal xóa cứng
+    function openHardDeleteModal(name, id) {
+        currentDeleteTargetId = id || currentDeleteTargetId;
+        currentDeleteTargetName = name;
+        document.getElementById('hardDeleteTargetName').innerText = name;
+        document.getElementById('hardDeleteInputConfirm').value = '';
+        checkHardDeleteMatch();
+        document.getElementById('modalHardDelete').classList.remove('hidden');
+    }
+
+    function closeHardDeleteModal() {
+        document.getElementById('modalHardDelete').classList.add('hidden');
+    }
+
+    function checkHardDeleteMatch() {
+        const input = document.getElementById('hardDeleteInputConfirm').value.trim();
+        const btn = document.getElementById('btnConfirmHardDelete');
+        if (input === currentDeleteTargetName) {
+            btn.disabled = false;
+            btn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer text-xs font-semibold shadow-xs transition";
+        } else {
+            btn.disabled = true;
+            btn.className = "px-4 py-2 rounded-xl bg-rose-300 text-white cursor-not-allowed text-xs font-semibold transition";
+        }
+    }
+
+    function executeHardDelete() {
+        closeHardDeleteModal();
+        if (currentDeleteTargetId) {
+            fetch(`/projects/${currentDeleteTargetId}/hard-delete/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            }).then(() => window.location.reload());
+        }
+    }
+
+    function restoreProject(id, name) {
+        fetch(`/projects/${id}/restore/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        }).then(() => window.location.reload());
+    }
+
+    let isProjectEmpty = false;
+    function setProjectViewMode(empty) {
+        isProjectEmpty = empty;
+        const btnData = document.getElementById('btnProjData');
+        const btnEmpty = document.getElementById('btnProjEmpty');
+        const cards = document.querySelectorAll('.project-card');
+        const emptyPlaceholder = document.getElementById('projectEmptyStatePlaceholder');
+
+        if (empty) {
+            if (btnEmpty && btnData) {
+                btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+                btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+            }
+            cards.forEach(c => c.style.display = 'none');
+            if (emptyPlaceholder) emptyPlaceholder.classList.remove('hidden');
+        } else {
+            if (btnEmpty && btnData) {
+                btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+                btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+            }
+            cards.forEach(c => c.style.display = '');
+            if (emptyPlaceholder) emptyPlaceholder.classList.add('hidden');
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+</script>
+{% endblock %}

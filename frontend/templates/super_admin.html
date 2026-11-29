@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+
+{% block title %}Trung Tâm Quản Trị Hệ Thống - NexusAI{% endblock %}
+{% block breadcrumb %}Quản Trị Hệ Thống{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER BANNER -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
+          class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Trung Tâm Quản Trị Hệ Thống</h1>
+        <span
+          class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+          Quản Trị Viên (Admin)
+        </span>
+      </div>
+      <p class="text-xs text-slate-500">Giám sát tổng quan tài nguyên hệ thống, các không gian dự án kiểm thử và tiến
+        trình worker nền.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- View Mode Switch: Có dữ liệu / Rỗng -->
+      <div
+        class="inline-flex items-center p-1 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs">
+        <button type="button" onclick="setAdminViewMode(false)" id="btnAdmModeData"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Dữ liệu</span>
+        </button>
+        <button type="button" onclick="setAdminViewMode(true)" id="btnAdmModeEmpty"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
+          <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+          <span>Rỗng</span>
+        </button>
+      </div>
+
+      <a href="{% url 'settings' %}"
+        class="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-xs transition">
+        <i data-lucide="settings" class="w-4 h-4 text-slate-500"></i>
+        <span>Cấu Hình Hạ Tầng</span>
+      </a>
+      <button
+        onclick="document.getElementById('modalCreateProject').classList.remove('hidden'); document.getElementById('modalCreateProject').classList.add('flex');"
+        class="flex items-center gap-2 px-4 py-2 btn-gradient text-white rounded-xl text-xs font-semibold shadow-xs transition active:scale-95">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Tạo Dự Án Mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI SUMMARY CARDS (4 METRICS: 4 Dự án, 5 Users, 24 TestCases, 12 TestRuns) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="adminKpiCards">
+    <!-- Workspaces -->
+    <div
+      class="glass-card glass-card-hover rounded-2xl p-5 space-y-2 border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/20 to-white/90 shadow-md group animate-fade-in-up"
+      style="animation-delay: 80ms;">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">KHÔNG GIAN DỰ ÁN</span>
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+          <i data-lucide="folder" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-extrabold text-slate-900 counter-value"
+          data-value="{{ total_projects|default:'0' }}">{{ total_projects|default:"0" }}</span>
+        <span class="text-xs text-slate-400 font-medium">dự án</span>
+      </div>
+      <span class="text-xs text-indigo-700 font-semibold block">Không gian kiểm thử độc lập</span>
+    </div>
+
+    <!-- Users -->
+    <div
+      class="glass-card glass-card-hover rounded-2xl p-5 space-y-2 border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/20 to-white/90 shadow-md group animate-fade-in-up"
+      style="animation-delay: 160ms;">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">NGƯỜI DÙNG HỆ THỐNG</span>
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shadow-md shadow-purple-500/25 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+          <i data-lucide="users" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-extrabold text-purple-700 counter-value"
+          data-value="{{ total_users|default:'0' }}">{{ total_users|default:"0" }}</span>
+        <span class="text-xs text-slate-400 font-medium">tài khoản</span>
+      </div>
+      <span class="text-xs text-purple-700 font-semibold block">Đã cấp quyền truy cập</span>
+    </div>
+
+    <!-- Test Cases -->
+    <div
+      class="glass-card glass-card-hover rounded-2xl p-5 space-y-2 border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/20 to-white/90 shadow-md group animate-fade-in-up"
+      style="animation-delay: 240ms;">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">KỊCH BẢN KIỂM THỬ</span>
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-extrabold text-emerald-700 counter-value"
+          data-value="{{ total_tests }}">{{ total_tests }}</span>
+        <span class="text-xs text-slate-400 font-medium">kịch bản</span>
+      </div>
+      <span class="text-xs text-emerald-700 font-semibold block">{{ active_tests_count }} Chính thức / {{
+        draft_tests_count }} Nháp</span>
+    </div>
+
+    <!-- Executions -->
+    <div
+      class="glass-card glass-card-hover rounded-2xl p-5 space-y-2 border-t-4 border-t-amber-500 bg-gradient-to-br from-white/95 via-amber-50/20 to-white/90 shadow-md group animate-fade-in-up"
+      style="animation-delay: 320ms;">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG LẦN THỰC THI</span>
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+          <i data-lucide="play" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-extrabold text-amber-700 counter-value"
+          data-value="{{ total_runs_count }}">{{ total_runs_count }}</span>
+        <span class="text-xs text-slate-400 font-medium">phiên chạy</span>
+      </div>
+      <span class="text-xs text-amber-700 font-semibold block">{{ completed_runs_count }} Hoàn thành • {{
+        failed_runs_count }} Lỗi • {{ cancelled_runs_count }} Hủy</span>
+    </div>
+  </div>
+
+  <!-- CLUSTER HEALTH & WORKSPACES (2 COLUMNS) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT: WORKSPACES STATUS (7 COLS) -->
+    <div class="lg:col-span-7 glass-card overflow-hidden flex flex-col" id="adminProjectsCard">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600"></i>
+          <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="text-sm font-bold text-slate-900">
+            Danh Sách Không Gian Dự Án</h2>
+        </div>
+        <a href="{% url 'projects' %}" class="text-xs font-semibold text-indigo-600 hover:underline">
+          Xem tất cả &rarr;
+        </a>
+      </div>
+
+      <div class="overflow-x-auto" id="adminProjectsTableContainer">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">TÊN DỰ ÁN</th>
+              <th class="py-3 px-4">URL MỤC TIÊU</th>
+              <th class="py-3 px-4 text-center">SỐ KỊCH BẢN</th>
+              <th class="py-3 px-4 text-right">QUẢN TRỊ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            {% for p in projects %}
+            <tr class="hover:bg-slate-50/60 transition">
+              <td class="py-3.5 px-4 font-semibold text-slate-900">
+                <a href="{% url 'project_detail' p.id %}" class="hover:text-indigo-600 transition">
+                  {{ p.name }}
+                </a>
+              </td>
+              <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">{{ p.url }}</td>
+              <td class="py-3.5 px-4 text-center font-mono font-bold text-indigo-600">
+                {{ p.test_cases.count }}
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <a href="{% url 'project_detail' p.id %}"
+                  class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition">
+                  Chi tiết
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="py-10 text-center text-slate-400 text-xs">
+                Chưa có dự án nào trong hệ thống.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Trạng thái rỗng (ẩn mặc định, kích hoạt qua nút Rỗng) -->
+      <div id="adminProjectsEmpty" class="hidden p-8 text-center bg-white space-y-2">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+          <i data-lucide="folder-x" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs font-bold text-slate-700">Chưa có dự án nào</div>
+        <p class="text-[11px] text-slate-400">Không gian kiểm thử chưa ghi nhận dự án nào được tạo.</p>
+      </div>
+    </div>
+
+
+    <div class="lg:col-span-5 glass-card overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2">
+          <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+          <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="text-sm font-bold text-slate-900">
+            Giám Sát Dịch Vụ Hạ Tầng</h2>
+        </div>
+        <span
+          class="text-[11px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+          Hoạt Động Ổn Định
+        </span>
+      </div>
+
+      <div class="p-4 space-y-3 flex-1 text-xs">
+        <!-- Worker Status -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">ThreadPoolExecutor Workers</span>
+              <span class="text-[11px] text-slate-400">Giới hạn {{ max_concurrent_runs|default:4 }} luồng Playwright &bull; Timeout 300s</span>
+            </div>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {{ active_runs_count|default:0 }}/{{ max_concurrent_runs|default:4 }} Đang chạy
+          </span>
+        </div>
+
+        <!-- DB-Backed Queue & Cancel State -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">Hàng Đợi Tác Vụ CSDL</span>
+              <span class="text-[11px] text-slate-400">Trạng thái &amp; tín hiệu hủy lưu bền vững DB</span>
+            </div>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {{ queued_runs_count|default:0 }} Đang chờ
+          </span>
+        </div>
+
+        <!-- Database Engine -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+              <i data-lucide="database" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">Cơ Sở Dữ Liệu ({{ db_engine_label|default:"TiDB Cloud Starter" }})</span>
+              <span class="text-[11px] text-slate-400">TiDB Cloud Starter (MySQL 8.0 Compatible) &bull; TLS Bền Vững</span>
+            </div>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Ổn Định
+          </span>
+        </div>
+
+        <!-- AI Engine -->
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <span class="font-bold text-slate-800 block">Google Gemini API</span>
+              <span class="text-[11px] text-slate-400">{{ gemini_model|default:"gemini-3.5-flash-lite" }} + {{ gemini_fallback_models|length|default:4 }} mô hình dự phòng</span>
+            </div>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Sẵn Sàng
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function setAdminViewMode(empty) {
+    const tableContainer = document.getElementById('adminProjectsTableContainer');
+    const emptyContainer = document.getElementById('adminProjectsEmpty');
+    const btnData = document.getElementById('btnAdmModeData');
+    const btnEmpty = document.getElementById('btnAdmModeEmpty');
+
+    if (empty) {
+      tableContainer.classList.add('hidden');
+      emptyContainer.classList.remove('hidden');
+      btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+      btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+    } else {
+      tableContainer.classList.remove('hidden');
+      emptyContainer.classList.add('hidden');
+      btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+      btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+    }
+    if (window.lucide) lucide.createIcons();
+  }
+</script>
+{% endblock %}

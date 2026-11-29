@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+
+{% block title %}Cài Đặt Hệ Thống & Hạ Tầng - NexusAI{% endblock %}
+{% block breadcrumb %}Cài Đặt Hệ Thống{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER & TITLE -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <h1 style="font-size: 25px !important; line-height: 1.25 !important;" class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Cài Đặt Hệ Thống & Hạ Tầng</h1>
+      <p class="text-xs text-slate-500">Giám sát trạng thái dịch vụ, cấu hình mô hình AI Gemini và bộ lọc an toàn SSRF.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2.5">
+      <button onclick="runClusterHealthcheck()" id="btnHealthcheck" class="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 text-xs font-semibold shadow-xs transition active:scale-95">
+        <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+        <span>Kiểm Tra Dịch Vụ Hệ Thống</span>
+      </button>
+      <button onclick="saveSettings()" class="flex items-center gap-2 px-4 py-2 btn-gradient text-white rounded-xl text-xs font-semibold shadow-xs transition active:scale-95">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        <span>Lưu Cấu Hình</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CLUSTER INFRASTRUCTURE OVERVIEW (4 SERVICE CARDS) -->
+  <div class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 style="font-size: 19px !important; line-height: 1.3 !important;" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <i data-lucide="server" class="w-4 h-4 text-indigo-600"></i>
+        <span>Hạ Tầng Dịch Vụ Cốt Lõi</span>
+      </h2>
+      <span class="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Hệ thống trực tuyến</span>
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+      <!-- 1. Playwright Engine -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Động Cơ Playwright</h3>
+              <span class="text-[11px] text-slate-400">Headless Chromium</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            SẴN SÀNG
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Phiên bản:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">1.40+ (Python)</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Thời gian chờ (Timeout):</span>
+            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">10 giây</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Tiến trình chạy song song:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Tối đa 4 Worker</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Google Gemini AI -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Mô Hình AI</h3>
+              <span class="text-[11px] text-slate-400">Google Gemini + Fallback</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {% if gemini_key_configured %}HOẠT ĐỘNG{% else %}CHƯA CẤU HÌNH{% endif %}
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Mô hình chính:</span>
+            <span class="font-mono text-purple-700 font-semibold whitespace-nowrap">{{ gemini_model|default:"gemini-3.5-flash-lite" }}</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600 gap-2">
+            <span class="whitespace-nowrap">Dự phòng:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap" title="Thứ tự dự phòng: {{ gemini_fallback_models|join:' → ' }}">{% with fb=gemini_fallback_models|slice:"1:3" %}{% for m in fb %}{{ m|cut:"gemini-" }}{% if not forloop.last %} → {% endif %}{% endfor %}{% endwith %}</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Định dạng phản hồi:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">Pydantic JSON Schema</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Hàng đợi & Trạng thái CSDL (DB-Backed Queue) -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Hàng Đợi Tác Vụ CSDL</h3>
+              <span class="text-[11px] text-slate-400">DB-Backed State &amp; Cancel</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            BỀN VỮNG
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Lưu trạng thái &amp; hủy:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">CSDL ({{ db_engine_label|default:"TiDB Cloud Starter" }})</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Phiên đang chạy / chờ:</span>
+            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">{{ active_runs_count|default:0 }} RUNNING / {{ queued_runs_count|default:0 }} QUEUED</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Phục hồi khi restart:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Tự động đối soát DB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Luồng thực thi nền ThreadPoolExecutor -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">ThreadPoolExecutor</h3>
+              <span class="text-[11px] text-slate-400">Đa luồng Python tích hợp</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            SẴN SÀNG
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Giới hạn đồng thời:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ max_concurrent_runs|default:4 }} TestRun / {{ max_concurrent_ai_jobs|default:2 }} AI Job</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Động cơ điều phối:</span>
+            <span class="font-mono text-amber-700 font-semibold whitespace-nowrap">Python ThreadPool (Async)</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Timeout &amp; Nút hủy:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">{{ test_run_timeout|default:300 }}s Run / {{ ai_job_timeout|default:180 }}s AI</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Database ORM -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <i data-lucide="database" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Cơ Sở Dữ Liệu</h3>
+              <span class="text-[11px] text-slate-400">{{ db_engine_label|default:"TiDB Cloud Starter (MySQL 8.0)" }}</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            KẾT NỐI TỐT
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Hệ quản trị hiện tại:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ db_engine_label|default:"TiDB Cloud Starter" }} (ACID)</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Mã hóa tài khoản kiểm thử:</span>
+            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">Fernet AES-256</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Chế độ kết nối:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">TLS Bền vững (VERIFY_IDENTITY)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Vùng an toàn bảo mật / SSRF Filter -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Bộ Lọc SSRF</h3>
+              <span class="text-[11px] text-slate-400">Vùng cách ly bảo mật</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            ĐÃ BẢO VỆ
+          </span>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Chặn IP Loopback/Nội bộ:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Đã kích hoạt</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Whitelist kiểm tra:</span>
+            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">Quy tắc tên miền</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span class="whitespace-nowrap">Chống DNS Rebinding:</span>
+            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Đã chặn</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SSRF WHITELIST & SECRETS CONFIGURATION (2 COLUMNS) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- LEFT: SSRF WHITELIST FILTER -->
+    <div class="glass-card p-6 rounded-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+          <i data-lucide="shield" class="w-4 h-4 text-indigo-600"></i>
+          <span>Bộ Lọc Domain SSRF Whitelist</span>
+        </h3>
+        <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[11px] font-mono border border-slate-200">
+          Chỉ Hostname Nội Bộ
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Danh sách hostname nội bộ / service mạng riêng được phép kiểm thử. Các website công khai (như SauceDemo, the-internet, DemoQA) không cần khai báo tại đây. Nhập danh sách hostname (không bao gồm giao thức http:// hay https://).
+      </p>
+
+      <div class="space-y-2">
+        <label class="font-semibold text-slate-700 uppercase tracking-wider text-[11px] block">
+          DANH SÁCH HOSTNAME NỘI BỘ ĐƯỢC PHÉP (MỖI HOSTNAME 1 DÒNG)
+        </label>
+        <textarea id="ssrf_whitelist" rows="3" 
+                  class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-800 leading-relaxed outline-none focus:bg-white focus:border-indigo-500 transition" placeholder="web-demo-app.internal">web-demo-app.internal</textarea>
+      </div>
+
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+        <span class="text-slate-600 font-medium">Bảo vệ dải IP riêng tư (Chặn truy cập trái phép)</span>
+        <span class="text-emerald-600 font-semibold flex items-center gap-1">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> Đang kích hoạt
+        </span>
+      </div>
+    </div>
+
+    <!-- RIGHT: AI SECRETS & ENVIRONMENT CONFIGURATION -->
+    <div class="glass-card p-6 rounded-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+          <i data-lucide="key" class="w-4 h-4 text-purple-600"></i>
+          <span>Trạng Thái Cấu Hình Bảo Mật (.env)</span>
+        </h3>
+        <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[11px] font-mono border border-emerald-200 font-medium">
+          Bảo mật nâng cao
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Theo yêu cầu bảo mật, các khóa bí mật hệ thống và API key không được lưu trữ hoặc hiển thị trên giao diện người dùng mà chỉ được nạp trực tiếp từ biến môi trường máy chủ (.env).
+      </p>
+
+      <!-- Gemini API Key Status -->
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-slate-800 text-xs">Khóa Google Gemini API Key</div>
+            <div class="text-[11px] text-slate-500">Dùng cho tính năng sinh kịch bản và đánh giá AI</div>
+          </div>
+          <div class="text-right">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 {% if gemini_key_configured %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %} rounded-lg text-xs font-semibold">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: {{ gemini_key_configured|yesno:"Có,Chưa" }}
+            </span>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-slate-800 text-xs">Khóa Bí Mật Hệ Thống (Django Secret Key)</div>
+            <div class="text-[11px] text-slate-500">Dùng cho mã hóa phiên và CSRF token</div>
+          </div>
+          <div class="text-right">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 {% if secret_key_configured %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %} rounded-lg text-xs font-semibold">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Đã cấu hình trong .env: {{ secret_key_configured|yesno:"Có,Chưa" }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playwright Timeout Configuration -->
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Thời gian chờ tối đa cho mỗi bước / phiên chạy:</span>
+          <span class="font-mono text-indigo-700 font-semibold">10s / bước &bull; {{ test_run_timeout|default:300 }}s / TestRun</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Chụp ảnh màn hình khi có lỗi:</span>
+          <span class="font-mono text-slate-700 font-medium">Bật (Chỉ chụp khi thất bại)</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+async function runClusterHealthcheck() {
+  const btn = document.getElementById('btnHealthcheck');
+  btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-indigo-600"></i> <span>Đang kiểm tra kết nối...</span>';
+  if (window.lucide) lucide.createIcons();
+
+  try {
+    const resp = await fetch('/api/health/');
+    const d = await resp.json();
+    if (!resp.ok) {
+      throw new Error(d.error || `HTTP ${resp.status}`);
+    }
+    btn.innerHTML = d.success
+      ? '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i> <span>Hệ thống trực tuyến 100%</span>'
+      : '<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> <span>Cảnh báo dịch vụ</span>';
+    if (window.lucide) lucide.createIcons();
+    alert(
+      `✅ KẾT QUẢ KIỂM TRA HẠ TẦNG THẬT (/api/health/):\n` +
+      `- CSDL (${d.database.engine}): ${d.database.ok ? 'Kết nối OK' : 'LỖI'}\n` +
+      `- Playwright Chromium: ${d.playwright.ok ? 'Sẵn sàng' : 'Chưa cài'}\n` +
+      `- Gemini AI (${d.gemini.model}): ${d.gemini.configured ? 'Đã cấu hình .env' : 'Thiếu GEMINI_API_KEY'}\n` +
+      `- Chuỗi dự phòng AI: ${(d.gemini.fallback_models || []).join(' -> ')}\n` +
+      `- Thực thi nền: ${d.worker.engine} (Max ${d.worker.max_concurrent_runs} TestRun / ${d.worker.max_concurrent_ai_jobs} AI Job, Timeout ${d.worker.test_run_timeout_seconds}s)\n` +
+      `- SSRF Whitelist: ${d.ssrf_whitelist_count} domain nội bộ`
+    );
+  } catch (err) {
+    btn.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i> <span>Kiểm tra thất bại</span>';
+    if (window.lucide) lucide.createIcons();
+    alert('❌ Lỗi kiểm tra hạ tầng: ' + err.message);
+  }
+}
+
+function saveSettings() {
+  alert("ℹ️ Theo chuẩn bảo mật FR-8.3, cấu hình biến môi trường (.env) và SSRF Whitelist nằm ở settings.py/.env ở chế độ chỉ đọc trên giao diện.");
+}
+</script>
+{% endblock %}

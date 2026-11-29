@@ -1,0 +1,678 @@
+{% extends 'base.html' %}
+
+{% block title %}Bảng Điều Khiển Tổng Quan - NexusAI{% endblock %}
+{% block breadcrumb %}Bảng Điều Khiển Tổng Quan{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- ==================================================================== -->
+    <!-- 1. PAGE HEADER & AI HERO BANNER                                      -->
+    <!-- ==================================================================== -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
+                    class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                    Bảng Điều Khiển Tổng Quan
+                </h1>
+                <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Trình thực thi v2.4
+                </span>
+                <span title="Dữ liệu nền khởi tạo gồm người dùng, dự án và kịch bản viết tay; kết quả chạy và job AI do hệ thống chạy thật sinh ra"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    Dữ liệu nền (Seed)
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                Theo dõi chỉ số kiểm thử, tiến độ hồi quy và hiệu năng AI theo chuẩn tự động hóa
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0 flex-nowrap">
+            <!-- View Mode Switch: Có dữ liệu / Rỗng (Thiết kế Segmented Control chuẩn UI/UX) -->
+            <div
+                class="inline-flex items-center p-1 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs">
+                <button type="button" onclick="setDashboardViewMode(false)" id="btnDashModeData"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>Dữ liệu</span>
+                </button>
+                <button type="button" onclick="setDashboardViewMode(true)" id="btnDashModeEmpty"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+                    <span>Rỗng</span>
+                </button>
+            </div>
+
+            <a href="{% url 'ai_generator' %}"
+                class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold shadow-xs transition active:scale-95 whitespace-nowrap">
+                <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
+                <span>Sinh Kịch Bản AI</span>
+            </a>
+            <a href="{% url 'realtime_runner' %}"
+                class="flex items-center gap-2 px-4 py-2 rounded-xl btn-gradient text-white text-xs font-semibold shadow-md shadow-indigo-500/20 transition active:scale-95 whitespace-nowrap">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
+                <span>Khởi Chạy Test Mới</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- AI HERO BANNER (3D Vibrant Indigo/Violet Tech Glassmorphism - Chuẩn Màu Brand Web) -->
+    <div style="background: linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 30%, #DDD6FE 65%, #C4B5FD 100%); border: 1.5px solid rgba(199, 210, 254, 0.9); box-shadow: inset 0 2px 4px 0 rgba(255, 255, 255, 0.95); isolation: isolate;"
+        class="rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+        <!-- 3D Ambient Glowing Spheres (Gọn gàng trong khung, không lem xuống dưới) -->
+        <div class="absolute right-12 -top-12 w-64 h-64 rounded-full bg-white/60 blur-2xl pointer-events-none"></div>
+        <div class="absolute right-36 top-4 w-56 h-56 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute left-10 -top-10 w-48 h-48 rounded-full bg-white/70 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col gap-4">
+            <!-- Top Row: Status Badges (Left) & Quick Action Buttons (Right) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- 3D Status Badges Row (Minimalist Tech Chips) -->
+                <div class="dashboard-status-row flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+                    <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
+                        class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md hover:bg-white transition-all shadow-sm cursor-default"
+                        title="Mô hình AI: Gemini 3.5 Flash-Lite">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>Gemini 3.5 Flash-Lite</span>
+                    </span>
+                    <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
+                        class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md hover:bg-white transition-all shadow-sm cursor-default"
+                        title="Công cụ thực thi: Playwright Chromium">
+                        <span
+                            class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span>
+                        <span>Playwright</span>
+                    </span>
+                    <span style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
+                        class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-indigo-950 border border-indigo-100/90 backdrop-blur-md hover:bg-white transition-all shadow-sm cursor-default"
+                        title="Bảo mật: Bộ lọc chống tấn công SSRF & Mạng nội bộ">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>SSRF Guard</span>
+                    </span>
+                </div>
+
+                <!-- 3D Action Buttons: Khung nút bấm rộng rãi, màu sắc chuẩn phong cách công nghệ web -->
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <a href="{% url 'realtime_runner' %}" style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);"
+                        class="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-sm font-bold flex items-center justify-center gap-2.5 transition active:scale-95 active:translate-y-0.5 whitespace-nowrap border border-white/25">
+                        <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+                        <span>Chạy kiểm thử</span>
+                    </a>
+                    <a href="{% url 'ai_generator' %}" style="box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95);"
+                        class="px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 border border-sky-200/90 text-sm font-bold flex items-center justify-center gap-2.5 transition active:scale-95 active:translate-y-0.5 whitespace-nowrap">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-sky-600"></i>
+                        <span>Quét DOM & Sinh AI</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Title & Subtitle (Full-width, 1 Line) -->
+            <div class="space-y-1 pt-1 min-w-0">
+                <h2 style="font-size: clamp(1.39rem, 1.73vw, 1.84rem) !important; line-height: 1.25 !important; text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);"
+                    class="text-xl md:text-2xl font-display font-extrabold tracking-tight text-slate-900"
+                    id="dashHeroTitle">
+                    Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI
+                </h2>
+                <p style="text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);"
+                    class="text-xs sm:text-[13px] text-slate-700 font-semibold leading-normal sm:whitespace-nowrap sm:truncate min-w-0"
+                    id="dashHeroSub">
+                    Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm
+                    thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 2. 5 STAT METRIC CARDS (5 Thẻ KPI Thống Nhất)                  -->
+    <!-- ==================================================================== -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+
+        <!-- Card 1: Tổng số dự án -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG SỐ DỰ ÁN</span>
+                    <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="dashKpiProjects">{{ total_projects }}</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/20">
+                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span class="text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/60 flex items-center gap-1 text-xs whitespace-nowrap"
+                    id="dashKpiProjectsSub">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> {{ total_projects }} Dự án mẫu
+                </span>
+                <a href="{% url 'projects' %}" class="text-indigo-600 hover:underline font-bold text-xs whitespace-nowrap">Chi tiết &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 2: Tổng kịch bản -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG KỊCH BẢN</span>
+                    <div class="text-3xl font-display font-extrabold text-purple-700 mt-1" id="dashKpiTests">{{ total_tests }}</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-500/20">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span
+                    class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiTestsSub">{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp</span>
+                <a href="{% url 'testcases' %}" class="text-purple-600 hover:underline font-bold text-xs whitespace-nowrap">Xem DS &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 3: Tổng phiên chạy -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-blue-500 bg-gradient-to-br from-white/95 via-blue-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span
+                        class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỔNG PHIÊN CHẠY</span>
+                    <div class="text-3xl font-display font-extrabold text-blue-700 mt-1" id="dashKpiRuns">{{ total_runs_count }}</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/20">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span
+                    class="text-blue-700 font-semibold px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiRunsSub">{{ completed_runs_count }} Đạt / {{ failed_runs_count }} Lỗi</span>
+                <a href="{% url 'history' %}" class="text-blue-600 hover:underline font-bold text-xs whitespace-nowrap">Lịch sử &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 4: Tỷ lệ Đạt trung bình -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/20 to-white/90 shadow-xs">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ ĐẠT TB</span>
+                    <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="dashKpiPassRate">{{ pass_rate }}%</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span
+                    class="text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiPassRateSub" title="Phiên gần nhất đạt {{ latest_pass_rate }}% ({{ passed_tests }} Đạt / {{ failed_tests }} Lỗi)">Mới nhất: {{ latest_pass_rate }}%</span>
+                <a href="{% url 'analytics' %}" class="text-emerald-600 hover:underline font-bold text-xs whitespace-nowrap">Thống kê &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 5: Tỷ lệ duyệt AI -->
+        <div
+            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-rose-500 bg-gradient-to-br from-white/95 via-rose-50/20 to-white/90 shadow-sm">
+            <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ DUYỆT AI</span>
+                    <div class="text-3xl font-display font-extrabold text-rose-600 mt-1" id="dashKpiAiAccept">{{ ai_accept_rate }}%</div>
+                </div>
+                <div
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-500/20">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+                <span
+                    class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-xs whitespace-nowrap"
+                    id="dashKpiAiAcceptSub">{{ active_tests_count }}/{{ total_tests }} Đã duyệt</span>
+                <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold text-xs whitespace-nowrap">Màn duyệt &rarr;</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 3. CHARTS GRID (Đường Xu Hướng 10 Phiên + Donut + Phân Bổ Mức Nghiêm Trọng) -->
+    <!-- ==================================================================== -->
+    <!-- DATA CHARTS CONTAINER (Ẩn khi rỗng) -->
+    <div id="dashChartsDataContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 {% if total_runs_count == 0 %}hidden{% endif %}">
+
+        <!-- Left 7 cols: Đường xu hướng 10 phiên chạy gần nhất  -->
+        <div class="lg:col-span-7 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 flex-nowrap">
+                <div class="min-w-0">
+                    <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
+                        class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Đường Xu Hướng Tỷ
+                        Lệ Đạt (10 Phiên Gần Nhất)</h2>
+                    <p class="text-[11px] text-slate-400 truncate">Theo dõi tiến trình độ tin cậy và tỷ lệ Pass qua đúng
+                        10 phiên TestRun gần nhất</p>
+                </div>
+                <div class="shrink-0 flex items-center gap-2">
+                    <span
+                        class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đạt TB 10 phiên: {{ trend_avg_pass_rate }}%
+                    </span>
+                </div>
+            </div>
+
+            <div class="h-64 md:h-72 w-full relative">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Right 5 cols: Donut Phiên Gần Nhất  & Phân Bổ 4 Mức Nghiêm Trọng  -->
+        <div class="lg:col-span-5 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-nowrap">
+                <div class="min-w-0">
+                    <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
+                        class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Kết Quả Phiên Gần
+                        Nhất</h2>
+                    <p class="text-[11px] text-slate-400">{{ latest_total }} Kịch bản (Phiên #001)</p>
+                </div>
+                <span
+                    class="whitespace-nowrap shrink-0 text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                    {{ latest_pass_rate }}% Đạt
+                </span>
+            </div>
+
+            <!-- Donut Chart -->
+            <div class="h-44 relative flex items-center justify-center">
+                <canvas id="distributionDonut"></canvas>
+            </div>
+
+            <!-- Chú thích đếm số test case theo chuẩn hệ thống -->
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                <div class="p-2 bg-emerald-50 rounded-xl border border-emerald-200">
+                    <span class="text-[11px] font-mono text-emerald-800 block font-bold">THÀNH CÔNG</span>
+                    <strong class="text-sm font-bold text-emerald-700">{{ passed_tests }}</strong>
+                </div>
+                <div class="p-2 bg-rose-50 rounded-xl border border-rose-200">
+                    <span class="text-[11px] font-mono text-rose-800 block font-bold">THẤT BẠI</span>
+                    <strong class="text-sm font-bold text-rose-700">{{ failed_tests }}</strong>
+                </div>
+                <div class="p-2 bg-amber-50 rounded-xl border border-amber-200">
+                    <span class="text-[11px] font-mono text-amber-800 block font-bold">SỰ CỐ</span>
+                    <strong class="text-sm font-bold text-amber-700">{{ error_tests }}</strong>
+                </div>
+            </div>
+
+            <!-- Phân bổ mức độ nghiêm trọng đủ 4 cấp (Critical, High, Medium, Low ) -->
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between text-slate-700 font-bold text-[11px] uppercase">
+                    <span>Phân Bổ Độ Nghiêm Trọng</span>
+                    <span class="font-mono text-slate-500">{{ total_tests }} Tests</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-[11px]">
+                    <div class="p-1.5 bg-rose-100/60 rounded border border-rose-200">
+                        <span class="text-rose-700 font-bold block">Critical</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ crit }}</span>
+                    </div>
+                    <div class="p-1.5 bg-amber-100/60 rounded border border-amber-200">
+                        <span class="text-amber-800 font-bold block">High</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ high }}</span>
+                    </div>
+                    <div class="p-1.5 bg-blue-100/60 rounded border border-blue-200">
+                        <span class="text-blue-700 font-bold block">Medium</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ med }}</span>
+                    </div>
+                    <div class="p-1.5 bg-slate-200/60 rounded border border-slate-300">
+                        <span class="text-slate-700 font-bold block">Low</span>
+                        <span class="font-mono text-slate-800 font-semibold">{{ low }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- EMPTY CHARTS CONTAINER (Hiện khi dự án mới chưa có dữ liệu) -->
+    <div id="dashChartsEmptyContainer"
+        class="glass-card rounded-3xl p-12 text-center border border-slate-200 bg-white {% if total_runs_count > 0 %}hidden{% endif %}">
+        <div class="max-w-md mx-auto space-y-4">
+            <div
+                class="w-16 h-16 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner border border-indigo-100">
+                <i data-lucide="bar-chart-2" class="w-8 h-8"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="font-display font-extrabold text-base text-slate-900">Chưa Có Dữ Liệu Thực Thi
+                </h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Hệ thống chưa ghi nhận phiên TestRun nào. Các biểu đồ xu hướng, donut tỷ lệ đạt và
+                    phân bổ mức độ nghiêm trọng sẽ tự động kích hoạt sau khi bạn hoàn tất phiên chạy đầu tiên.
+                </p>
+            </div>
+            <div class="flex items-center justify-center gap-2.5 pt-2 flex-nowrap">
+                <a href="{% url 'ai_generator' %}"
+                    class="whitespace-nowrap shrink-0 px-4 py-2 rounded-xl btn-gradient text-xs font-semibold shadow-xs transition active:scale-95 flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span class="whitespace-nowrap">Quét DOM & Sinh AI</span>
+                </a>
+                <a href="{% url 'realtime_runner' %}"
+                    class="whitespace-nowrap shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="play" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span class="whitespace-nowrap">Khởi Chạy Test Mới</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 4. RECENT TEST RUNS TABLE                                            -->
+    <!-- ==================================================================== -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
+                        class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Các Phiên Chạy
+                        Kiểm Thử Gần Nhất</h2>
+                    <p class="text-xs text-slate-400">Kết quả thực thi tự động Playwright theo chuẩn TestRun
+                        (QUEUED/RUNNING/COMPLETED/FAILED)</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{% url 'history' %}"
+                    class="px-3 py-1.5 bg-white hover:bg-slate-50 text-indigo-600 font-semibold text-xs rounded-xl border border-slate-200 shadow-xs transition">
+                    Xem Tất Cả Lịch Sử &rarr;
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table id="recent-runs-table" class="w-full table-fixed min-w-[1060px] text-left text-xs">
+                <colgroup>
+                    <col style="width: 22%;">
+                    <col style="width: 23%;">
+                    <col style="width: 13%;">
+                    <col style="width: 15%;">
+                    <col style="width: 8%;">
+                    <col style="width: 9%;">
+                    <col style="width: 10%;">
+                </colgroup>
+                <thead
+                    class="bg-slate-50/90 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200/80">
+                    <tr>
+                        <th class="py-3 px-4">MÃ PHIÊN CHẠY</th>
+                        <th class="py-3 px-4">DỰ ÁN / URL MỤC TIÊU</th>
+                        <th class="py-3 px-4">TRẠNG THÁI TESTRUN</th>
+                        <th class="py-3 px-4">KẾT QUẢ PASS</th>
+                        <th class="py-3 px-4 text-center">THỜI LƯỢNG</th>
+                        <th class="py-3 px-4 text-right pr-4">THỜI GIAN</th>
+                        <th class="py-3 px-4 text-right pr-4">THAO TÁC</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    {% for r in recent_runs %}
+                    <tr class="hover:bg-slate-50/60 transition dash-run-row {% if r.status == 'FAILED' %}bg-rose-50/20{% elif r.status == 'CANCELLED' %}bg-slate-50/40{% endif %}">
+                        <td class="py-3.5 px-4 font-mono font-semibold whitespace-nowrap {% if r.status == 'FAILED' %}text-rose-600{% elif r.status == 'CANCELLED' %}text-slate-600{% else %}text-indigo-700{% endif %}">
+                            <a href="{% url 'reports' %}{% if r.id %}?run_id={{ r.id }}{% endif %}" class="hover:underline block truncate" title="{{ r.code }}">
+                                {{ r.code }}
+                            </a>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-slate-900 block text-xs truncate" title="{{ r.project_name }}">{{ r.project_name }}</span>
+                            <span class="text-[11px] font-mono text-slate-400 block truncate" title="{{ r.project_url }}">{{ r.project_url }}</span>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            {% if r.status == 'COMPLETED' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                                <i data-lucide="check" class="w-3 h-3"></i> COMPLETED
+                            </span>
+                            {% elif r.status == 'FAILED' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200 font-mono">
+                                <i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> FAILED
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 font-mono">
+                                <i data-lucide="ban" class="w-3 h-3 text-slate-500"></i> {{ r.status }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="w-16 h-1.5 {% if r.status == 'FAILED' %}bg-rose-100{% elif r.status == 'CANCELLED' %}bg-slate-200{% elif r.pass_pct >= 90 %}bg-emerald-100{% else %}bg-amber-100{% endif %} rounded-full overflow-hidden shrink-0">
+                                    <div class="h-full {% if r.status == 'FAILED' %}bg-rose-500{% elif r.status == 'CANCELLED' %}bg-slate-500{% elif r.pass_pct >= 90 %}bg-emerald-500{% else %}bg-amber-500{% endif %} rounded-full dash-progress-bar" data-width="{{ r.pass_pct }}"></div>
+                                </div>
+                                {% if r.status == 'FAILED' %}
+                                <div class="leading-tight">
+                                    <span class="font-mono text-[11px] font-bold text-rose-700 block">{{ r.passed_tests }} / {{ r.total_tests }}</span>
+                                    <span class="text-[10px] text-rose-600 font-medium whitespace-nowrap block">(Lỗi hạ tầng)</span>
+                                </div>
+                                {% elif r.status == 'CANCELLED' %}
+                                <div class="leading-tight">
+                                    <span class="font-mono text-[11px] font-bold text-slate-700 block">{{ r.passed_tests }} / {{ r.total_tests }}</span>
+                                    <span class="text-[10px] text-slate-500 font-medium whitespace-nowrap block">(Hủy bỏ)</span>
+                                </div>
+                                {% else %}
+                                <span class="font-mono text-[11px] font-semibold {% if r.pass_pct >= 90 %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ r.passed_tests }} / {{ r.total_tests }} ({{ r.pass_pct }}%)</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-medium text-slate-700 text-center whitespace-nowrap">{{ r.duration }}s</td>
+                        <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap text-right pr-4">{{ r.executed_at|date:"H:i d/m" }}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap pr-4">
+                            {% if r.status == 'FAILED' %}
+                            <a href="{% url 'reports' %}{% if r.id %}?run_id={{ r.id }}{% endif %}" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition shadow-xs">
+                                Xem Lỗi
+                            </a>
+                            {% else %}
+                            <a href="{% url 'reports' %}{% if r.id %}?run_id={{ r.id }}{% endif %}" class="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                                Báo Cáo
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr id="dashRunsEmptyRow">
+                        <td colspan="7" class="py-12 text-center bg-white">
+                            <div class="max-w-sm mx-auto space-y-2">
+                                <i data-lucide="inbox" class="w-8 h-8 text-slate-300 mx-auto"></i>
+                                <span class="font-bold text-slate-700 block text-xs">Chưa có phiên chạy nào gần đây</span>
+                                <span class="text-slate-400 text-[11px] block">Hệ thống sẽ liệt kê các đợt thực thi TestRun mới nhất tại đây.</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let isDashEmpty = false;
+
+    function setDashboardViewMode(isEmpty) {
+        isDashEmpty = isEmpty;
+        const chartsData = document.getElementById('dashChartsDataContainer');
+        const chartsEmpty = document.getElementById('dashChartsEmptyContainer');
+        const runsRows = document.querySelectorAll('.dash-run-row');
+        const runsEmptyRow = document.getElementById('dashRunsEmptyRow');
+
+        const btnData = document.getElementById('btnDashModeData');
+        const btnEmpty = document.getElementById('btnDashModeEmpty');
+
+        const kpiProjects = document.getElementById('dashKpiProjects');
+        const kpiProjectsSub = document.getElementById('dashKpiProjectsSub');
+        const kpiTests = document.getElementById('dashKpiTests');
+        const kpiTestsSub = document.getElementById('dashKpiTestsSub');
+        const kpiRuns = document.getElementById('dashKpiRuns');
+        const kpiRunsSub = document.getElementById('dashKpiRunsSub');
+        const kpiPassRate = document.getElementById('dashKpiPassRate');
+        const kpiPassRateSub = document.getElementById('dashKpiPassRateSub');
+        const kpiAiAccept = document.getElementById('dashKpiAiAccept');
+        const kpiAiAcceptSub = document.getElementById('dashKpiAiAcceptSub');
+
+        const heroTitle = document.getElementById('dashHeroTitle');
+        const heroSub = document.getElementById('dashHeroSub');
+
+        if (isEmpty) {
+            // Style active tab Empty
+            if (btnEmpty && btnData) {
+                btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+                btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+            }
+
+            chartsData.classList.add('hidden');
+            chartsEmpty.classList.remove('hidden');
+            runsRows.forEach(r => r.classList.add('hidden'));
+            runsEmptyRow.classList.remove('hidden');
+
+            if (kpiProjects) kpiProjects.textContent = '0';
+            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<span class="text-slate-400">Chưa tạo dự án</span>';
+            if (kpiTests) kpiTests.textContent = '0';
+            if (kpiTestsSub) kpiTestsSub.textContent = '0 Duyệt / 0 Nháp';
+            if (kpiRuns) kpiRuns.textContent = '0';
+            if (kpiRunsSub) kpiRunsSub.textContent = '0 Phiên chạy';
+            if (kpiPassRate) kpiPassRate.textContent = '0.0%';
+            if (kpiPassRateSub) kpiPassRateSub.textContent = 'Chưa có phiên chạy';
+            if (kpiAiAccept) kpiAiAccept.textContent = '0.0%';
+            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '0/0 kịch bản';
+
+            heroTitle.textContent = 'Khởi Tạo Kiểm Thử E2E';
+            heroSub.textContent = 'Chưa có kịch bản kiểm thử. Quét URL ứng dụng để AI tự động phân tích DOM và sinh kịch bản đầu tiên.';
+        } else {
+            // Style active tab Data
+            if (btnEmpty && btnData) {
+                btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+                btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+            }
+
+            chartsData.classList.remove('hidden');
+            chartsEmpty.classList.add('hidden');
+            runsRows.forEach(r => r.classList.remove('hidden'));
+            runsEmptyRow.classList.add('hidden');
+
+            if (kpiProjects) kpiProjects.textContent = '{{ total_projects }}';
+            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i> {{ total_projects }} Dự án mẫu';
+            if (kpiTests) kpiTests.textContent = '{{ total_tests }}';
+            if (kpiTestsSub) kpiTestsSub.textContent = '{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp';
+            if (kpiRuns) kpiRuns.textContent = '{{ total_runs_count }}';
+            if (kpiRunsSub) kpiRunsSub.textContent = '{{ completed_runs_count }} Đạt / {{ failed_runs_count }} Lỗi';
+            if (kpiPassRate) kpiPassRate.textContent = '{{ pass_rate }}%';
+            if (kpiPassRateSub) kpiPassRateSub.textContent = 'Mới nhất: {{ latest_pass_rate }}%';
+            if (kpiAiAccept) kpiAiAccept.textContent = '{{ ai_accept_rate }}%';
+            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '{{ active_tests_count }}/{{ total_tests }} Đã duyệt';
+
+            heroTitle.textContent = 'Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI';
+            heroSub.textContent = 'Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.';
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleDashboardEmptyState() {
+        setDashboardViewMode(!isDashEmpty);
+    }
+
+    // Tự động kích hoạt khi có tham số URL ?empty=1 hoặc phím tắt Alt+E
+    window.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('empty') === '1' || params.get('empty') === 'true') {
+            toggleDashboardEmptyState();
+        }
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.altKey && (e.key === 'e' || e.key === 'E')) {
+            toggleDashboardEmptyState();
+        }
+    });
+
+    // Đường Xu Hướng 10 Phiên Chạy Gần Nhất (Không PENDING)
+    const ctxTrend = document.getElementById('trendChart').getContext('2d');
+    const gradIndigo = ctxTrend.createLinearGradient(0, 0, 0, 260);
+    gradIndigo.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
+    gradIndigo.addColorStop(1, 'rgba(99, 102, 241, 0.00)');
+
+    new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+            labels: JSON.parse('{{ trend_labels_json|escapejs }}' || '[]'),
+            datasets: [
+                {
+                    label: 'Tỷ Lệ Đạt (%)',
+                    data: JSON.parse('{{ trend_pass_rates_json|escapejs }}' || '[]'),
+                    borderColor: '#6366F1',
+                    borderWidth: 3,
+                    backgroundColor: gradIndigo,
+                    fill: true,
+                    tension: 0.35,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: '#6366F1',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'Inter', size: 12 }, color: '#475569' }
+                }
+            },
+            scales: {
+                y: {
+                    min: 70,
+                    max: 100,
+                    ticks: { callback: v => v + '%' }
+                }
+            }
+        }
+    });
+
+    // Donut Phân Bổ Kết Quả Phiên Gần Nhất 
+    const ctxDonut = document.getElementById('distributionDonut').getContext('2d');
+    new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: {
+            labels: ['Đạt ({{ passed_tests }})', 'Lỗi ({{ failed_tests }})', 'Sự cố ({{ error_tests }})'],
+            datasets: [{
+                data: [Number('{{ passed_tests }}') || 0, Number('{{ failed_tests }}') || 0, Number('{{ error_tests }}') || 0],
+                backgroundColor: ['#10B981', '#F43F5E', '#F59E0B'],
+                borderWidth: 3,
+                borderColor: '#FFFFFF',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+
+    // Cập nhật thanh tiến độ % không bị lỗi linter CSS
+    document.querySelectorAll('.dash-progress-bar').forEach(el => {
+        const w = el.getAttribute('data-width');
+        if (w !== null) el.style.width = w + '%';
+    });
+</script>
+{% endblock %}

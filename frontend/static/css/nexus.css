@@ -1,0 +1,272 @@
+/* ==========================================================================
+   NexusAI 2.4 - Enterprise QA Design System & High-Contrast Bold Styles
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,700&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Primary High-Vibrancy Palette */
+  --color-primary: #4F46E5;
+  --color-primary-hover: #4338CA;
+  --color-primary-light: #EEF2FF;
+  
+  /* Background gradients */
+  --bg-app: linear-gradient(135deg, #F1F0FA 0%, #EEECF8 45%, #E6EAF8 100%);
+  --sidebar-bg: rgba(255, 255, 255, 0.98);
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --card-bg: #FFFFFF;
+  --card-border: #94A3B8; /* Slate 400 - Đậm viền rõ nét */
+  --card-border-hover: #4F46E5;
+  
+  /* High Contrast Text Colors (Đậm, Rõ nét, Không mờ nhạt) */
+  --text-main: #0F172A;     /* Slate 900 */
+  --text-body: #1E293B;     /* Slate 800 */
+  --text-muted: #334155;    /* Slate 700 - Đậm hơn */
+  --text-subtle: #475569;   /* Slate 600 */
+
+  /* Rich Vibrant Shadows */
+  --shadow-bento: 0 4px 14px -1px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+  --shadow-hover: 0 16px 32px -4px rgba(79, 70, 229, 0.22), 0 6px 14px -2px rgba(15, 23, 42, 0.10);
+  --shadow-glow-indigo: 0 0 25px rgba(99, 102, 241, 0.40);
+  --shadow-glow-emerald: 0 0 25px rgba(16, 185, 129, 0.40);
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-app);
+  color: var(--text-body);
+  font-size: 16px; /* Tăng cỡ chữ chuẩn toàn hệ thống từ 15px lên 16px */
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Nâng cấp toàn diện các thang chữ nhỏ (Eliminate tiny text across all pages) */
+.text-xs {
+  font-size: 0.85rem !important; /* ~13.6px thay vì 12px nhỏ li ti */
+  line-height: 1.45 !important;
+}
+
+.text-sm {
+  font-size: 0.96rem !important; /* ~15.4px thay vì 14px */
+  line-height: 1.55 !important;
+}
+
+.text-base {
+  font-size: 1.05rem !important; /* ~16.8px */
+  line-height: 1.6 !important;
+}
+
+/* Tăng font chữ và độ đậm rõ nét cho tiêu đề bảng và dữ liệu bảng */
+table th {
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+}
+
+table td {
+  font-size: 0.92rem !important;
+}
+
+/* Tăng font chữ các nhãn badge và thẻ tag */
+.badge, 
+span[class*="rounded-full"] {
+  font-size: 0.82rem !important;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: #64748B;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* ==========================================================================
+   GLOBAL BOLD FRAMES & HIGH-CONTRAST BORDERS (ĐẬM KHUNG RÕ RỆT TOÀN BỘ CÁC TRANG)
+   ========================================================================== */
+
+/* 1. ĐẬM KHUNG TOÀN BỘ CÁC THẺ CARD & PANEL TRÊN MỌI TRANG */
+.glass-panel,
+.bento-card {
+  border: 2px solid #CBD5E1 !important; /* Khung viền đậm 2px rõ nét */
+  background-color: #FFFFFF !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Hover hiệu ứng nổi cho toàn bộ các card */
+.bento-card:hover,
+.glass-panel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -4px rgba(79, 70, 229, 0.18) !important;
+  border-color: #818CF8 !important;
+}
+
+/* 2. ĐẬM KHUNG RIÊNG TỪNG MÀU CHO CÁC THẺ KPI TRÊN TOÀN BỘ CÁC TRANG */
+.vivid-card-blue, 
+div.vivid-card-blue,
+.pastel-blue {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%) !important;
+  border: 2.5px solid #0284C7 !important; /* Viền xanh Cyan đậm 2.5px */
+  box-shadow: 0 8px 24px -3px rgba(2, 132, 199, 0.22) !important;
+}
+
+.vivid-card-purple, 
+div.vivid-card-purple,
+.pastel-purple {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF5FF 100%) !important;
+  border: 2.5px solid #9333EA !important; /* Viền tím đậm 2.5px */
+  box-shadow: 0 8px 24px -3px rgba(147, 51, 234, 0.22) !important;
+}
+
+.vivid-card-amber, 
+div.vivid-card-amber,
+.pastel-amber {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%) !important;
+  border: 2.5px solid #D97706 !important; /* Viền cam hổ phách đậm 2.5px */
+  box-shadow: 0 8px 24px -3px rgba(217, 119, 6, 0.22) !important;
+}
+
+.vivid-card-green, 
+div.vivid-card-green,
+.pastel-green {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%) !important;
+  border: 2.5px solid #059669 !important; /* Viền xanh lục bảo đậm 2.5px */
+  box-shadow: 0 8px 24px -3px rgba(5, 150, 105, 0.22) !important;
+}
+
+.vivid-card-rose, 
+div.vivid-card-rose,
+.pastel-rose {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF1F2 100%) !important;
+  border: 2.5px solid #E11D48 !important; /* Viền đỏ hồng đậm 2.5px */
+  box-shadow: 0 8px 24px -3px rgba(225, 29, 72, 0.22) !important;
+}
+
+/* 3. ĐẬM KHUNG ẢNH CHỤP MÀN HÌNH (SCREENSHOTS) */
+.screenshot-frame,
+.screenshot-img,
+[data-screenshot],
+div.screenshot-container,
+div.screenshot-box img,
+img.screenshot,
+.modal img {
+  border: 3.5px solid #1E293B !important; /* Viền khung đen than Slate 800 siêu đậm */
+  border-radius: 16px !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.35), 0 6px 14px -2px rgba(15, 23, 42, 0.20) !important;
+  background-color: #0F172A !important;
+  display: block;
+}
+
+/* 4. ĐẬM KHUNG CÁC BẢNG DỮ LIỆU (TABLES) TOÀN BỘ CÁC TRANG */
+.glass-panel table, 
+div.overflow-x-auto, 
+div.overflow-hidden:has(table) {
+  border: 2px solid #CBD5E1 !important;
+  border-radius: 16px !important;
+}
+table thead tr {
+  border-bottom: 2.5px solid #94A3B8 !important;
+  background-color: #F1F5F9 !important;
+}
+table thead th {
+  color: #0F172A !important;
+  font-weight: 900 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.05em;
+  padding: 14px 16px !important;
+}
+table tbody tr {
+  border-bottom: 1.5px solid #E2E8F0 !important;
+}
+table tbody td {
+  color: #0F172A !important;
+  font-size: 14.5px !important;
+  padding: 14px 16px !important;
+}
+table tbody tr:hover td {
+  background-color: #F8FAFC !important;
+}
+
+/* 5. ĐẬM KHUNG THANH ĐIỀU HƯỚNG VÀ HEADER */
+aside.glass-sidebar {
+  border-right: 2.5px solid #CBD5E1 !important;
+}
+header.glass-header {
+  border-bottom: 2.5px solid #CBD5E1 !important;
+}
+
+/* 6. ĐẬM KHUNG CÁC Ô NHẬP LIỆU (INPUT, SELECT) */
+input, select, textarea {
+  border: 2px solid #94A3B8 !important;
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+  color: #0F172A !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #4F46E5 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25) !important;
+}
+
+/* 7. NÚT GRADIENT & BADGE ĐẬM SẮC NÉT */
+.btn-gradient {
+  background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #8B5CF6 100%);
+  color: #FFFFFF !important;
+  font-weight: 900;
+  border: 1.5px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 6px 20px -2px rgba(79, 70, 229, 0.45);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-gradient:hover {
+  background: linear-gradient(135deg, #4338CA 0%, #4F46E5 50%, #7C3AED 100%);
+  box-shadow: 0 10px 26px -2px rgba(79, 70, 229, 0.60);
+  transform: translateY(-2px);
+}
+
+/* Active Sidebar Navigation Item - Siêu nổi bật */
+.nav-link-active {
+  border-left: 5px solid #4F46E5 !important;
+  background: linear-gradient(90deg, rgba(79, 70, 229, 0.18) 0%, rgba(147, 51, 234, 0.10) 100%) !important;
+  color: #1E1B4B !important;
+  font-weight: 900 !important;
+  font-size: 15px !important;
+  border-radius: 0 14px 14px 0 !important;
+  border-top: 1.5px solid #C7D2FE !important;
+  border-bottom: 1.5px solid #C7D2FE !important;
+  border-right: 1.5px solid #C7D2FE !important;
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.20) !important;
+}
+
+.nav-link-active svg {
+  color: #4F46E5 !important;
+  filter: drop-shadow(0 2px 6px rgba(79, 70, 229, 0.4));
+}
+
+/* Pulsing Indicators */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+}
+.pulse-green {
+  animation: pulseGlow 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}

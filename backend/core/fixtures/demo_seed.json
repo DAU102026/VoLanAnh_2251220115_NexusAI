@@ -1,0 +1,2296 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 31,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$XwRzt2cIXY9Gg911XBlxuP$246GQyD+1Xe+/TdLngjrap+GnH5hIZpftIHm1Hg1CAQ=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "admin",
+      "first_name": "Võ Lan",
+      "last_name": "Anh",
+      "email": "admin@example.com",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-11-11T08:17:35.000Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 32,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$wewbE6NTWYwfb8OJJI1IdZ$4xd6cUxOt3l3ylZB/AwyYU9D58Lt/dpJRAGdPAgSsKM=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "qalead",
+      "first_name": "Trần Minh",
+      "last_name": "Quân",
+      "email": "quan@example.com",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-11-11T08:17:35.000Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 33,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$BYso2nEhmnhodk9X1Zu9fh$CUQ4eZyJCibgf3gzsNaDltICA0hJxpgYmEwFKuwCYCQ=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "qa_engineer",
+      "first_name": "Lê Hoàng",
+      "last_name": "Nam",
+      "email": "nam@example.com",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-11-11T08:17:35.000Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 34,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$fVFTgcp4B6oKPRd66uipEM$7rtyRf4PzW2mj1ID++IGlYHdxEWnYN0ncuGm9jzVAck=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "developer",
+      "first_name": "Phạm Đức",
+      "last_name": "Duy",
+      "email": "duy@example.com",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-11-11T08:17:35.000Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 35,
+    "fields": {
+      "password": "pbkdf2_sha256$600000$yExUwdn8PT9FD0vmDhoX6E$lvfvrHkMROqdY7+dotUi+A+tfAWc/0GViMbAzVdAqCc=",
+      "last_login": null,
+      "is_superuser": false,
+      "username": "viewer",
+      "first_name": "Nguyễn Thu",
+      "last_name": "Hà",
+      "email": "ha@example.com",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2026-11-11T08:17:35.000Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "core.userprofile",
+    "pk": 31,
+    "fields": {
+      "user": 31,
+      "role": "admin",
+      "created_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.userprofile",
+    "pk": 32,
+    "fields": {
+      "user": 32,
+      "role": "user",
+      "created_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.userprofile",
+    "pk": 33,
+    "fields": {
+      "user": 33,
+      "role": "user",
+      "created_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.userprofile",
+    "pk": 34,
+    "fields": {
+      "user": 34,
+      "role": "user",
+      "created_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.userprofile",
+    "pk": 35,
+    "fields": {
+      "user": 35,
+      "role": "user",
+      "created_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.project",
+    "pk": 34,
+    "fields": {
+      "name": "NexusAI Web Demo Nội Bộ",
+      "url": "http://web-demo-app.internal",
+      "description": "Môi trường Web ứng dụng nội bộ thử nghiệm quy trình đăng nhập, biểu mẫu người dùng và phân quyền kiểm thử sandbox.",
+      "owner": 31,
+      "test_credentials": "",
+      "is_deleted": false,
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
+      "tc_seq_counter": 0
+    }
+  },
+  {
+    "model": "core.project",
+    "pk": 35,
+    "fields": {
+      "name": "SauceDemo E-Commerce Core",
+      "url": "https://www.saucedemo.com",
+      "description": "Bộ kịch bản kiểm thử E2E tự động hóa luồng Đăng nhập, Duyệt danh mục, Giỏ hàng và Thanh toán trên nền tảng SauceDemo.",
+      "owner": 31,
+      "test_credentials": "gAAAAABrBo-25fA8ycNvnSGjcwU6YE3u_T_r-ZAmpz-o_hmU5ZpdgTw7xP4pASlit0_mIsyZIva6gDz8iCNRcUru9LG2SxFMspRyNEcvR1_giRXajOyLObf0AOIzjN6D0nlkLCxBcXKRMNUmcwDy_easxBuncepw1g==",
+      "is_deleted": false,
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
+      "tc_seq_counter": 18
+    }
+  },
+  {
+    "model": "core.project",
+    "pk": 36,
+    "fields": {
+      "name": "The Internet Herokuapp",
+      "url": "https://the-internet.herokuapp.com",
+      "description": "Hệ thống kiểm thử xác thực và phân quyền The Internet Herokuapp.",
+      "owner": 32,
+      "test_credentials": "",
+      "is_deleted": false,
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
+      "tc_seq_counter": 0
+    }
+  },
+  {
+    "model": "core.project",
+    "pk": 37,
+    "fields": {
+      "name": "DemoQA Automation Practice",
+      "url": "https://demoqa.com",
+      "description": "Bộ kiểm thử tự động giao diện và biểu mẫu phức tạp DemoQA.",
+      "owner": 33,
+      "test_credentials": "",
+      "is_deleted": false,
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
+      "tc_seq_counter": 0
+    }
+  },
+  {
+    "model": "core.project",
+    "pk": 38,
+    "fields": {
+      "name": "SauceDemo Mobile Staging (Lưu Trữ Cũ)",
+      "url": "https://m.saucedemo.com",
+      "description": "Phiên bản môi trường kiểm thử cũ đã hoàn thành chu kỳ và được chuyển vào Thùng Rác để dọn dẹp không gian dự án.",
+      "owner": 31,
+      "test_credentials": "",
+      "is_deleted": true,
+      "created_at": "2026-11-11T08:17:35.000Z",
+      "updated_at": "2026-11-11T08:17:35.000Z",
+      "tc_seq_counter": 0
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 111,
+    "fields": {
+      "project": 34,
+      "user": 31,
+      "role": "OWNER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 112,
+    "fields": {
+      "project": 34,
+      "user": 32,
+      "role": "QA_LEAD",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 113,
+    "fields": {
+      "project": 34,
+      "user": 33,
+      "role": "QA_ENGINEER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 114,
+    "fields": {
+      "project": 34,
+      "user": 34,
+      "role": "DEVELOPER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 115,
+    "fields": {
+      "project": 34,
+      "user": 35,
+      "role": "VIEWER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 116,
+    "fields": {
+      "project": 35,
+      "user": 31,
+      "role": "OWNER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 117,
+    "fields": {
+      "project": 35,
+      "user": 32,
+      "role": "QA_LEAD",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 118,
+    "fields": {
+      "project": 35,
+      "user": 33,
+      "role": "QA_ENGINEER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 119,
+    "fields": {
+      "project": 35,
+      "user": 34,
+      "role": "DEVELOPER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 120,
+    "fields": {
+      "project": 35,
+      "user": 35,
+      "role": "VIEWER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 121,
+    "fields": {
+      "project": 36,
+      "user": 31,
+      "role": "OWNER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 122,
+    "fields": {
+      "project": 36,
+      "user": 32,
+      "role": "QA_LEAD",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 123,
+    "fields": {
+      "project": 36,
+      "user": 33,
+      "role": "QA_ENGINEER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 124,
+    "fields": {
+      "project": 36,
+      "user": 34,
+      "role": "DEVELOPER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 125,
+    "fields": {
+      "project": 36,
+      "user": 35,
+      "role": "VIEWER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 126,
+    "fields": {
+      "project": 37,
+      "user": 31,
+      "role": "OWNER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 127,
+    "fields": {
+      "project": 37,
+      "user": 32,
+      "role": "QA_LEAD",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 128,
+    "fields": {
+      "project": 37,
+      "user": 33,
+      "role": "QA_ENGINEER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 129,
+    "fields": {
+      "project": 37,
+      "user": 34,
+      "role": "DEVELOPER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.projectmember",
+    "pk": 130,
+    "fields": {
+      "project": 37,
+      "user": 35,
+      "role": "VIEWER",
+      "joined_at": "2026-11-11T08:17:35.000Z"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 151,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập thành công với tài khoản tiêu chuẩn",
+      "description": "Luồng đăng nhập E2E: Mở trang chủ SauceDemo -> điền tài khoản {{username}} -> điền mật khẩu {{password}} -> bấm nút Login -> kiểm tra chuyển hướng thành công đến /inventory.html",
+      "severity": "CRITICAL",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 1,
+      "code": "TC-001"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 152,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập thất bại khi để trống mật khẩu",
+      "description": "Kiểm tra xác thực biên đăng nhập: Điền username hợp lệ nhưng để trống trường password -> bấm Login -> kiểm tra thông báo lỗi hiển thị rõ ràng",
+      "severity": "HIGH",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 2,
+      "code": "TC-002"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 153,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập thất bại với tài khoản bị khóa locked_out_user",
+      "description": "Xác thực hành vi xử lý tài khoản bị khóa: Nhập locked_out_user -> nhập mật khẩu -> bấm Login -> kiểm tra thông báo khóa tài khoản",
+      "severity": "CRITICAL",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 3,
+      "code": "TC-003"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 154,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập, thêm sản phẩm Backpack & kiểm tra giỏ hàng",
+      "description": "Luồng tương tác mua hàng E2E: Mở SauceDemo -> đăng nhập tài khoản tiêu chuẩn -> bấm thêm Backpack -> nhấp giỏ hàng -> xác nhận sản phẩm đã nằm trong giỏ",
+      "severity": "CRITICAL",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 4,
+      "code": "TC-004"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 155,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập, chọn hàng và hoàn tất Checkout đặt hàng thành công",
+      "description": "Toàn bộ chu trình mua hàng thương mại điện tử từ đăng nhập, thêm giỏ hàng, điền thông tin người nhận hàng, thanh toán đến màn xác nhận hoàn tất thành công",
+      "severity": "CRITICAL",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 5,
+      "code": "TC-005"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 156,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập, Checkout thất bại khi để trống mã bưu chính",
+      "description": "Kiểm thử validation form thông tin thanh toán: Không điền Postal Code và kiểm tra thông báo lỗi 'Error: Postal Code is required'",
+      "severity": "HIGH",
+      "priority": "P2",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 6,
+      "code": "TC-006"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 157,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập và xóa sản phẩm khỏi giỏ hàng từ trang danh mục",
+      "description": "Kiểm tra chức năng hủy chọn sản phẩm: Bấm Thêm vào giỏ sau đó bấm nút Xóa ngay tại thẻ sản phẩm danh mục",
+      "severity": "MEDIUM",
+      "priority": "P2",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 7,
+      "code": "TC-007"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 158,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng nhập, thêm nhiều sản phẩm và kiểm tra bộ đếm số lượng giỏ hàng",
+      "description": "Thêm liên tiếp 2 sản phẩm khác nhau (Backpack và Bike Light) -> kiểm tra badge số đếm của icon giỏ hàng cập nhật đúng thành 2",
+      "severity": "MEDIUM",
+      "priority": "P2",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 8,
+      "code": "TC-008"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 159,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Sắp xếp danh mục theo giá tăng dần (Price low to high)",
+      "description": "Đăng nhập hệ thống -> mở dropdown bộ lọc sắp xếp sản phẩm -> chọn tùy chọn 'Price (low to high)' -> kiểm tra giá trị option đã được chọn là lohi",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 9,
+      "code": "TC-009"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 160,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Sắp xếp danh mục theo giá giảm dần (Price high to low)",
+      "description": "Đăng nhập hệ thống -> chọn tùy chọn sắp xếp 'Price (high to low)' -> kiểm tra giá trị đã chọn là hilo",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 10,
+      "code": "TC-010"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 161,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Sắp xếp danh mục theo tên từ Z đến A",
+      "description": "Đăng nhập -> kiểm tra bộ lọc tên nghịch đảo: Chọn option 'Name (Z to A)' và xác thực giá trị đã chọn là za",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 11,
+      "code": "TC-011"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 162,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Mở menu trượt điều hướng Sidebar bên trái màn hình",
+      "description": "Đăng nhập -> nhấp icon burger menu ở góc trên bên trái -> xác thực sidebar mở ra và nút Logout hiển thị",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 12,
+      "code": "TC-012"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 163,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Điều hướng về trang Tất cả sản phẩm All Items từ Sidebar",
+      "description": "Đăng nhập -> mở sidebar -> nhấp vào liên kết 'All Items' -> xác thực vẫn giữ vững tại trang /inventory.html",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 13,
+      "code": "TC-013"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 164,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Khôi phục trạng thái ứng dụng Reset App State từ Sidebar",
+      "description": "Đăng nhập -> mở menu điều hướng -> nhấp nút Reset App State để đưa giỏ hàng và danh mục về mặc định ban đầu",
+      "severity": "LOW",
+      "priority": "P3",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 14,
+      "code": "TC-014"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 165,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Xem chi tiết thông tin sản phẩm Sauce Labs Fleece Jacket",
+      "description": "Đăng nhập -> nhấp vào tiêu đề sản phẩm Sauce Labs Fleece Jacket -> kiểm tra chuyển hướng đến trang chi tiết /inventory-item.html?id=5 và giá hiển thị $49.99",
+      "severity": "MEDIUM",
+      "priority": "P2",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 15,
+      "code": "TC-015"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 166,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Quay lại danh mục sản phẩm bằng nút Back to products",
+      "description": "Đăng nhập -> vào trang chi tiết sản phẩm -> nhấp nút Back to products -> xác thực hệ thống điều hướng quay trở lại trang danh mục /inventory.html",
+      "severity": "MEDIUM",
+      "priority": "P2",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 16,
+      "code": "TC-016"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 167,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Đăng xuất khỏi hệ thống từ thanh điều hướng Logout",
+      "description": "Đăng nhập -> mở Sidebar -> nhấp Logout -> kiểm tra phiên làm việc kết thúc và quay lại trang chủ đăng nhập https://www.saucedemo.com/",
+      "severity": "HIGH",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 17,
+      "code": "TC-017"
+    }
+  },
+  {
+    "model": "core.testcase",
+    "pk": 168,
+    "fields": {
+      "project": 35,
+      "generation_job": null,
+      "name": "Chặn truy cập trực tiếp vào inventory khi chưa đăng nhập",
+      "description": "Kiểm tra bảo mật phân quyền URL: Mở trực tiếp /inventory.html khi chưa có phiên đăng nhập -> xác thực hệ thống chặn và hiện lỗi Epic sadface",
+      "severity": "HIGH",
+      "priority": "P1",
+      "is_ai_generated": false,
+      "status": "ACTIVE",
+      "created_at": "2026-11-11T08:18:00.000Z",
+      "updated_at": "2026-11-11T08:18:00.000Z",
+      "project_seq": 18,
+      "code": "TC-018"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 470,
+    "fields": {
+      "test_case": 151,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Điều hướng đến trang đăng nhập SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 471,
+    "fields": {
+      "test_case": 151,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản tiêu chuẩn vào ô username"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 472,
+    "fields": {
+      "test_case": 151,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu kiểm thử bảo mật"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 473,
+    "fields": {
+      "test_case": 151,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Nhấp nút Login và xác thực URL đích chứa /inventory.html"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 474,
+    "fields": {
+      "test_case": 152,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 475,
+    "fields": {
+      "test_case": 152,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 476,
+    "fields": {
+      "test_case": 152,
+      "step_order": 3,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Epic sadface: Password is required",
+      "expected_error_message": "",
+      "description": "Bấm Login và kiểm tra thông báo lỗi yêu cầu password"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 477,
+    "fields": {
+      "test_case": 153,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 478,
+    "fields": {
+      "test_case": 153,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "locked_out_user",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tên tài khoản bị khóa"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 479,
+    "fields": {
+      "test_case": 153,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 480,
+    "fields": {
+      "test_case": 153,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Epic sadface: Sorry, this user has been locked out.",
+      "expected_error_message": "",
+      "description": "Kiểm tra thông báo tài khoản bị khóa"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 481,
+    "fields": {
+      "test_case": 154,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 482,
+    "fields": {
+      "test_case": 154,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản tiêu chuẩn"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 483,
+    "fields": {
+      "test_case": 154,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu kiểm thử"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 484,
+    "fields": {
+      "test_case": 154,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Bấm đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 485,
+    "fields": {
+      "test_case": 154,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_equals",
+      "expected_value": "Remove",
+      "expected_error_message": "",
+      "description": "Thêm Sauce Labs Backpack vào giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 486,
+    "fields": {
+      "test_case": 154,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": ".shopping_cart_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/cart.html",
+      "expected_error_message": "",
+      "description": "Điều hướng vào trang giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 487,
+    "fields": {
+      "test_case": 154,
+      "step_order": 7,
+      "action_type": "wait_for_selector",
+      "target_selector": ".cart_item",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Sauce Labs Backpack",
+      "expected_error_message": "",
+      "description": "Xác nhận sản phẩm đã có mặt trong giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 488,
+    "fields": {
+      "test_case": 155,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Khởi tạo luồng mua hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 489,
+    "fields": {
+      "test_case": 155,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 490,
+    "fields": {
+      "test_case": 155,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 491,
+    "fields": {
+      "test_case": 155,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập hệ thống"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 492,
+    "fields": {
+      "test_case": 155,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_equals",
+      "expected_value": "Remove",
+      "expected_error_message": "",
+      "description": "Thêm sản phẩm"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 493,
+    "fields": {
+      "test_case": 155,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": ".shopping_cart_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/cart.html",
+      "expected_error_message": "",
+      "description": "Mở giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 494,
+    "fields": {
+      "test_case": 155,
+      "step_order": 7,
+      "action_type": "click",
+      "target_selector": "[data-test=\"checkout\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/checkout-step-one.html",
+      "expected_error_message": "",
+      "description": "Tiến hành Checkout"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 495,
+    "fields": {
+      "test_case": 155,
+      "step_order": 8,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"firstName\"]",
+      "input_value": "John",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Điền Tên người nhận"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 496,
+    "fields": {
+      "test_case": 155,
+      "step_order": 9,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"lastName\"]",
+      "input_value": "Doe",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Điền Họ người nhận"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 497,
+    "fields": {
+      "test_case": 155,
+      "step_order": 10,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"postalCode\"]",
+      "input_value": "70000",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Điền Mã bưu chính"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 498,
+    "fields": {
+      "test_case": 155,
+      "step_order": 11,
+      "action_type": "click",
+      "target_selector": "[data-test=\"continue\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/checkout-step-two.html",
+      "expected_error_message": "",
+      "description": "Bấm Continue sang xác nhận đơn"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 499,
+    "fields": {
+      "test_case": 155,
+      "step_order": 12,
+      "action_type": "click",
+      "target_selector": "[data-test=\"finish\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Thank you for your order!",
+      "expected_error_message": "",
+      "description": "Hoàn tất đơn hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 500,
+    "fields": {
+      "test_case": 156,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang chủ"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 501,
+    "fields": {
+      "test_case": 156,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập user"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 502,
+    "fields": {
+      "test_case": 156,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập password"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 503,
+    "fields": {
+      "test_case": 156,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 504,
+    "fields": {
+      "test_case": 156,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_equals",
+      "expected_value": "Remove",
+      "expected_error_message": "",
+      "description": "Thêm sản phẩm"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 505,
+    "fields": {
+      "test_case": 156,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": ".shopping_cart_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/cart.html",
+      "expected_error_message": "",
+      "description": "Mở giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 506,
+    "fields": {
+      "test_case": 156,
+      "step_order": 7,
+      "action_type": "click",
+      "target_selector": "[data-test=\"checkout\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/checkout-step-one.html",
+      "expected_error_message": "",
+      "description": "Bấm Checkout"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 507,
+    "fields": {
+      "test_case": 156,
+      "step_order": 8,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"firstName\"]",
+      "input_value": "John",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Điền Tên"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 508,
+    "fields": {
+      "test_case": 156,
+      "step_order": 9,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"lastName\"]",
+      "input_value": "Doe",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Điền Họ"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 509,
+    "fields": {
+      "test_case": 156,
+      "step_order": 10,
+      "action_type": "click",
+      "target_selector": "[data-test=\"continue\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Error: Postal Code is required",
+      "expected_error_message": "",
+      "description": "Kiểm tra thông báo lỗi thiếu Postal Code"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 510,
+    "fields": {
+      "test_case": 157,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 511,
+    "fields": {
+      "test_case": 157,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập user"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 512,
+    "fields": {
+      "test_case": 157,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 513,
+    "fields": {
+      "test_case": 157,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 514,
+    "fields": {
+      "test_case": 157,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_equals",
+      "expected_value": "Remove",
+      "expected_error_message": "",
+      "description": "Thêm sản phẩm"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 515,
+    "fields": {
+      "test_case": 157,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "[data-test=\"remove-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_equals",
+      "expected_value": "Add to cart",
+      "expected_error_message": "",
+      "description": "Xóa sản phẩm và nút chuyển lại Add to cart"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 516,
+    "fields": {
+      "test_case": 158,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 517,
+    "fields": {
+      "test_case": 158,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 518,
+    "fields": {
+      "test_case": 158,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 519,
+    "fields": {
+      "test_case": 158,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập hệ thống"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 520,
+    "fields": {
+      "test_case": 158,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-backpack\"]",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Thêm sản phẩm 1"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 521,
+    "fields": {
+      "test_case": 158,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "[data-test=\"add-to-cart-sauce-labs-bike-light\"]",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "2",
+      "expected_error_message": "",
+      "description": "Thêm sản phẩm 2 và kiểm tra số đếm badge giỏ hàng"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 522,
+    "fields": {
+      "test_case": 159,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 523,
+    "fields": {
+      "test_case": 159,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản tiêu chuẩn"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 524,
+    "fields": {
+      "test_case": 159,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu kiểm thử"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 525,
+    "fields": {
+      "test_case": 159,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập vào trang danh mục sản phẩm"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 526,
+    "fields": {
+      "test_case": 159,
+      "step_order": 5,
+      "action_type": "select_option",
+      "target_selector": "[data-test=\"product-sort-container\"]",
+      "input_value": "lohi",
+      "assertion_type": "assert_value_equals",
+      "expected_value": "lohi",
+      "expected_error_message": "",
+      "description": "Chọn bộ lọc sắp xếp giá tăng dần"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 527,
+    "fields": {
+      "test_case": 160,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang chủ"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 528,
+    "fields": {
+      "test_case": 160,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 529,
+    "fields": {
+      "test_case": 160,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 530,
+    "fields": {
+      "test_case": 160,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 531,
+    "fields": {
+      "test_case": 160,
+      "step_order": 5,
+      "action_type": "select_option",
+      "target_selector": "[data-test=\"product-sort-container\"]",
+      "input_value": "hilo",
+      "assertion_type": "assert_value_equals",
+      "expected_value": "hilo",
+      "expected_error_message": "",
+      "description": "Chọn sắp xếp giá giảm dần"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 532,
+    "fields": {
+      "test_case": 161,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 533,
+    "fields": {
+      "test_case": 161,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập username"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 534,
+    "fields": {
+      "test_case": 161,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập password"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 535,
+    "fields": {
+      "test_case": 161,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 536,
+    "fields": {
+      "test_case": 161,
+      "step_order": 5,
+      "action_type": "select_option",
+      "target_selector": "[data-test=\"product-sort-container\"]",
+      "input_value": "za",
+      "assertion_type": "assert_value_equals",
+      "expected_value": "za",
+      "expected_error_message": "",
+      "description": "Chọn sắp xếp tên Z đến A"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 537,
+    "fields": {
+      "test_case": 162,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 538,
+    "fields": {
+      "test_case": 162,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 539,
+    "fields": {
+      "test_case": 162,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 540,
+    "fields": {
+      "test_case": 162,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 541,
+    "fields": {
+      "test_case": 162,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#react-burger-menu-btn",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhấp mở burger menu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 542,
+    "fields": {
+      "test_case": 162,
+      "step_order": 6,
+      "action_type": "wait_for_selector",
+      "target_selector": "#logout_sidebar_link",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Logout",
+      "expected_error_message": "",
+      "description": "Kiểm tra nút Logout xuất hiện trong menu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 543,
+    "fields": {
+      "test_case": 163,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 544,
+    "fields": {
+      "test_case": 163,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 545,
+    "fields": {
+      "test_case": 163,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 546,
+    "fields": {
+      "test_case": 163,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 547,
+    "fields": {
+      "test_case": 163,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#react-burger-menu-btn",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Mở sidebar"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 548,
+    "fields": {
+      "test_case": 163,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "#inventory_sidebar_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Nhấp All Items và kiểm tra URL"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 549,
+    "fields": {
+      "test_case": 164,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 550,
+    "fields": {
+      "test_case": 164,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 551,
+    "fields": {
+      "test_case": 164,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 552,
+    "fields": {
+      "test_case": 164,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 553,
+    "fields": {
+      "test_case": 164,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#react-burger-menu-btn",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Mở sidebar"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 554,
+    "fields": {
+      "test_case": 164,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "#reset_sidebar_link",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhấp nút Reset App State"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 555,
+    "fields": {
+      "test_case": 165,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 556,
+    "fields": {
+      "test_case": 165,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 557,
+    "fields": {
+      "test_case": 165,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 558,
+    "fields": {
+      "test_case": 165,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 559,
+    "fields": {
+      "test_case": 165,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#item_5_title_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory-item.html?id=5",
+      "expected_error_message": "",
+      "description": "Nhấp xem chi tiết áo Fleece Jacket"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 560,
+    "fields": {
+      "test_case": 165,
+      "step_order": 6,
+      "action_type": "wait_for_selector",
+      "target_selector": ".inventory_details_price",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "$49.99",
+      "expected_error_message": "",
+      "description": "Xác nhận giá tiền sản phẩm là $49.99"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 561,
+    "fields": {
+      "test_case": 166,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang SauceDemo"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 562,
+    "fields": {
+      "test_case": 166,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 563,
+    "fields": {
+      "test_case": 166,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 564,
+    "fields": {
+      "test_case": 166,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 565,
+    "fields": {
+      "test_case": 166,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#item_5_title_link",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory-item.html?id=5",
+      "expected_error_message": "",
+      "description": "Xem chi tiết"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 566,
+    "fields": {
+      "test_case": 166,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "[data-test=\"back-to-products\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Nhấp nút quay lại danh mục"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 567,
+    "fields": {
+      "test_case": 167,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Mở trang đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 568,
+    "fields": {
+      "test_case": 167,
+      "step_order": 2,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"username\"]",
+      "input_value": "{{username}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập tài khoản"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 569,
+    "fields": {
+      "test_case": 167,
+      "step_order": 3,
+      "action_type": "fill",
+      "target_selector": "[data-test=\"password\"]",
+      "input_value": "{{password}}",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Nhập mật khẩu"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 570,
+    "fields": {
+      "test_case": 167,
+      "step_order": 4,
+      "action_type": "click",
+      "target_selector": "[data-test=\"login-button\"]",
+      "input_value": "",
+      "assertion_type": "assert_url_contains",
+      "expected_value": "/inventory.html",
+      "expected_error_message": "",
+      "description": "Đăng nhập"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 571,
+    "fields": {
+      "test_case": 167,
+      "step_order": 5,
+      "action_type": "click",
+      "target_selector": "#react-burger-menu-btn",
+      "input_value": "",
+      "assertion_type": "assert_visible",
+      "expected_value": "",
+      "expected_error_message": "",
+      "description": "Mở thanh điều hướng sidebar"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 572,
+    "fields": {
+      "test_case": 167,
+      "step_order": 6,
+      "action_type": "click",
+      "target_selector": "#logout_sidebar_link",
+      "input_value": "",
+      "assertion_type": "assert_url_equals",
+      "expected_value": "https://www.saucedemo.com/",
+      "expected_error_message": "",
+      "description": "Bấm Logout và xác thực điều hướng về trang chủ"
+    }
+  },
+  {
+    "model": "core.teststep",
+    "pk": 573,
+    "fields": {
+      "test_case": 168,
+      "step_order": 1,
+      "action_type": "navigate",
+      "target_selector": "https://www.saucedemo.com/inventory.html",
+      "input_value": "",
+      "assertion_type": "assert_text_contains",
+      "expected_value": "Epic sadface: You can only access '/inventory.html' when you are logged in.",
+      "expected_error_message": "",
+      "description": "Cố gắng truy cập trái phép vào trang inventory"
+    }
+  }
+]

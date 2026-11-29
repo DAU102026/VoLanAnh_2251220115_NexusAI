@@ -1,0 +1,43 @@
+services:
+  # Web Service (Django 5.1 + Gunicorn Threads + WhiteNoise + ThreadPoolExecutor)
+  - type: web
+    name: nexusai-web
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn backend.nexus_ai.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: "/opt/render/project/src/.playwright-browsers"
+      # Chuỗi kết nối TiDB Cloud Starter (MySQL 8.0 compatible) bền vững (VD: mysql://user:pass@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/nexus_ai?ssl-mode=VERIFY_IDENTITY)
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: FERNET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-3.5-flash-lite"
+      - key: GEMINI_FALLBACK_MODELS
+        value: "gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash,gemini-2.0-flash"
+      - key: MAX_CONCURRENT_TEST_RUNS
+        value: "4"
+      - key: MAX_CONCURRENT_AI_JOBS
+        value: "2"
+      - key: TEST_RUN_TIMEOUT_SECONDS
+        value: "300"
+      - key: TEST_CASE_TIMEOUT_SECONDS
+        value: "45"
+      - key: AI_JOB_TIMEOUT_SECONDS
+        value: "180"
+      - key: SSRF_ALLOWED_HOSTS
+        value: "web-demo-app.internal"

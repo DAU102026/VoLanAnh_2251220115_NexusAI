@@ -1,0 +1,767 @@
+{% extends 'base.html' %}
+{% block title %}Quét DOM & Sinh Kịch Bản AI - NexusAI{% endblock %}
+{% block breadcrumb %}Quét DOM & Sinh Kịch Bản AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- ==================================================================== -->
+    <!-- 1. HEADER BAR (Chuẩn thiết kế NexusAI - Không viền khung đen/tím)    -->
+    <!-- ==================================================================== -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div class="space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center gap-1 shadow-2xs">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
+                    Trí Tuệ Nhân Tạo Sinh Kịch Bản (HITL)
+                </span>
+                <span
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-mono">
+                    Gemini 3.5 Flash-Lite
+                </span>
+            </div>
+            <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
+                class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                Quét DOM & Sinh Kịch Bản AI
+            </h1>
+            <p class="text-xs text-slate-500">
+                Thu thập cây DOM động qua Playwright Chromium và tự động sinh kịch bản kiểm thử E2E với mô hình Google
+                Gemini 3.5 Flash-Lite.
+            </p>
+        </div>
+
+        <!-- Quick Action: Chuyển sang màn duyệt -->
+        <div class="shrink-0 flex items-center gap-3">
+            <a href="{% url 'ai_review' %}"
+                class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/90 text-xs font-bold transition flex items-center gap-2 shadow-2xs">
+                <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
+                <span>Màn Duyệt Kịch Bản ({{ draft_count|default:0 }} Chờ Duyệt)</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- MAIN FORM: SCAN CONFIGURATION -->
+    <div class="glass-card rounded-2xl p-6 space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+                <div
+                    class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm">Cấu Hình Quét & Tham Số Sinh Test AI</h3>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleErrorSimPanel()"
+                    class="text-xs text-rose-600 hover:text-rose-700 font-semibold px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50/50 hover:bg-rose-50 transition flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                    <span>Xem Mô Phỏng Các Trạng Thái Lỗi</span>
+                </button>
+                <span
+                    class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Gemini 3.5 Flash-Lite
+                </span>
+            </div>
+        </div>
+
+        <!-- SIMULATE ERROR STATES (Nhận xét mục 4: SSRF 400, Timeout, AI schema retry, Quota 429) -->
+        <div id="errorSimPanel"
+            class="hidden p-4 rounded-xl border border-rose-200 bg-rose-50/40 space-y-3 transition-all">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-rose-900 uppercase tracking-wide flex items-center gap-1.5">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
+                    Bản Xem Thử Các Trạng Thái Lỗi AI (Mô Phỏng Thực Tế)
+                </span>
+                <span class="text-[11px] text-slate-500">Mỗi trạng thái nêu rõ hành động người dùng cần làm tiếp</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                <button type="button" onclick="showSpecificError('ssrf')"
+                    class="p-2.5 rounded-lg bg-white border border-rose-200 hover:border-rose-400 text-left space-y-1 shadow-2xs transition">
+                    <div class="font-bold text-rose-700">1. URL bị chặn (SSRF 400)</div>
+                    <div class="text-[11px] text-slate-500">Báo ngay khi bấm nút quét</div>
+                </button>
+                <button type="button" onclick="showSpecificError('timeout')"
+                    class="p-2.5 rounded-lg bg-white border border-rose-200 hover:border-rose-400 text-left space-y-1 shadow-2xs transition">
+                    <div class="font-bold text-amber-700">2. Quá thời gian quét DOM</div>
+                    <div class="text-[11px] text-slate-500">Trang web không phản hồi (>10s)</div>
+                </button>
+                <button type="button" onclick="showSpecificError('schema')"
+                    class="p-2.5 rounded-lg bg-white border border-rose-200 hover:border-rose-400 text-left space-y-1 shadow-2xs transition">
+                    <div class="font-bold text-purple-700">3. AI sai Schema (Thử 1/2)</div>
+                    <div class="text-[11px] text-slate-500">Thử lại tối đa 2 lần rồi FAILED</div>
+                </button>
+                <button type="button" onclick="showSpecificError('quota')"
+                    class="p-2.5 rounded-lg bg-white border border-rose-200 hover:border-rose-400 text-left space-y-1 shadow-2xs transition">
+                    <div class="font-bold text-slate-700">4. Gemini Quota 429</div>
+                    <div class="text-[11px] text-slate-500">Hết quota cuộc gọi API Gemini</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- ERROR NOTIFICATION BANNER (Hiển thị khi phát sinh lỗi) -->
+        <div id="errorBanner"
+            class="hidden p-4 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-900 space-y-2 transition-all">
+            <div class="flex items-start gap-3">
+                <div
+                    class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <i id="errorIcon" data-lucide="alert-octagon" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1 flex-1">
+                    <div class="flex items-center justify-between">
+                        <h4 id="errorTitle" class="font-bold text-sm text-rose-800">Lỗi Thực Thi</h4>
+                        <span id="errorCodeBadge"
+                            class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-200 text-rose-800">ERROR</span>
+                    </div>
+                    <p id="errorMessage" class="text-xs text-rose-700 leading-relaxed">Nội dung lỗi chi tiết sẽ hiển thị
+                        ở đây.</p>
+                    <div class="p-2.5 rounded-lg bg-white/80 border border-rose-200 text-xs space-y-1">
+                        <span class="font-bold text-rose-900 block">Hành động khắc phục đề xuất:</span>
+                        <p id="errorAction" class="text-slate-700 text-xs">Vui lòng kiểm tra lại cấu hình hoặc thử lại
+                            sau.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form id="scanForm" onsubmit="handleStartScan(event)" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                <!-- Dự án -->
+                <div class="md:col-span-5 space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        Dự án Kiểm thử
+                    </label>
+                    <select id="projectSelect" name="project_id" onchange="onProjectSelectChange()"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 text-xs focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-2xs transition">
+                        {% for proj in all_projects %}
+                        <option value="{{ proj.id }}" data-url="{{ proj.url }}" {% if proj.id == active_project.id %}selected{% endif %}>
+                            {{ proj.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- URL Mục tiêu -->
+                <div class="md:col-span-7 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                            URL Mục tiêu (Playwright Chromium)
+                        </label>
+                        <span class="text-[11px] text-emerald-600 font-mono flex items-center gap-1 font-semibold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Kiểm tra SSRF tự động
+                        </span>
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="globe" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                        <input type="url" id="targetUrlInput" name="target_url" required
+                            value="{{ active_project.url|default:'' }}"
+                            placeholder="https://example.com"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white font-mono text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 shadow-2xs transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameters Grid (3 cột thông số: AI Model, Giới hạn DOM, Chuẩn Selector) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div
+                    class="p-3 rounded-xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 to-white space-y-1 shadow-2xs">
+                    <span class="text-[11px] font-bold text-indigo-500 block uppercase tracking-wider">MÔ HÌNH SUY LUẬN
+                        AI</span>
+                    <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Google Gemini 3.5 Flash-Lite</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Thời gian phản hồi nhanh ≤ 25 giây</p>
+                </div>
+
+                <div
+                    class="p-3 rounded-xl border border-purple-200/70 bg-gradient-to-br from-purple-50/80 to-white space-y-1 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-purple-500 block uppercase tracking-wider">GIỚI HẠN PHẦN
+                            TỬ DOM</span>
+                        <button type="button" onclick="openDomElementsModal()"
+                            class="text-[10px] text-purple-700 font-bold hover:underline">Xem {{ scanned_elements|length|default:0 }} phần tử &rarr;</button>
+                    </div>
+                    <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <i data-lucide="layers" class="w-4 h-4 text-purple-600"></i>
+                        <span>{{ scanned_elements|length|default:0 }} / 30 phần tử trích xuất</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Đã quét: {{ scanned_elements|length|default:0 }} phần tử tương tác từ DOM thật</p>
+                </div>
+
+                <div
+                    class="p-3 rounded-xl border border-teal-200/70 bg-gradient-to-br from-teal-50/80 to-white space-y-1 shadow-2xs">
+                    <span class="text-[11px] font-bold text-teal-600 block uppercase tracking-wider">ƯU TIÊN
+                        SELECTOR</span>
+                    <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
+                        <span>data-test &gt; id &gt; name</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Ưu tiên bộ chọn bền vững theo thứ tự chuẩn</p>
+                </div>
+            </div>
+
+            <!-- Trigger Button -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 flex-wrap gap-4">
+                <span class="text-xs text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i>
+                    Playwright Headless mở DOM, trích xuất selector và gửi Gemini tạo kịch bản
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openDomElementsModal()"
+                        class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 font-semibold text-slate-700 transition">
+                        <span>Danh Sách {{ scanned_elements|length|default:0 }} Phần Tử Đã Quét</span>
+                    </button>
+                    <button type="submit" id="btnStartScan"
+                        class="flex items-center gap-2 px-6 py-2.5 rounded-xl btn-gradient font-bold transition active:scale-95 shadow-md shadow-purple-500/30">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                        <span id="btnStartScanText">Bắt đầu Quét DOM & Sinh Test</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- LIVE SCAN PROGRESS -->
+        <div id="scanProgressCard"
+            class="hidden p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white space-y-4 shadow-xl border border-indigo-900/50">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="scanSpinner"
+                        class="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center">
+                        <i data-lucide="loader-2" class="w-5 h-5 text-purple-300 animate-spin"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-sm text-white">Tiến trình Sinh Test Tự Động</h4>
+                            <span id="scanStatusBadge"
+                                class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                ĐANG CHẠY
+                            </span>
+                        </div>
+                        <p id="scanStatusDesc" class="text-xs text-purple-200/80">Khởi tạo Playwright Chromium headless
+                            và điều hướng URL mục tiêu...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <span id="scanElapsedTime" class="text-lg font-mono font-bold text-emerald-400">0.0s</span>
+                        <span class="text-xs text-slate-400 block">Timeout tối đa 180s</span>
+                    </div>
+                    <button type="button" id="btnCancelScan" onclick="cancelAiScan()"
+                        class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-bold transition flex items-center gap-1.5">
+                        <i data-lucide="octagon" class="w-3.5 h-3.5 text-rose-300"></i>
+                        <span>Hủy Quét AI</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between text-xs text-slate-300 font-mono">
+                    <span id="scanStepRatio">Bước 1/4 (Khởi tạo)</span>
+                    <span id="scanPercent">25%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div id="scanProgressBar"
+                        class="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-300"
+                        style="width: 25%"></div>
+                </div>
+            </div>
+
+            <!-- RESULT SUMMARY CARD -->
+            <div id="scanResultSummary"
+                class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+                        Hoàn tất sinh kịch bản thành công!
+                    </span>
+                    <a href="{% url 'ai_review' %}"
+                        class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs transition flex items-center gap-1">
+                        <span>Sang Màn Kiểm Duyệt</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                    <div class="p-2 rounded bg-white/5 border border-white/10">
+                        <span class="text-slate-400 text-[10px] block">DOM TƯƠNG TÁC</span>
+                        <span class="font-bold text-white">10 phần tử</span>
+                    </div>
+                    <div class="p-2 rounded bg-white/5 border border-white/10">
+                        <span class="text-slate-400 text-[10px] block">AI SINH RA</span>
+                        <span class="font-bold text-purple-300">8 kịch bản</span>
+                    </div>
+                    <div class="p-2 rounded bg-white/5 border border-white/10">
+                        <span class="text-slate-400 text-[10px] block">CẤP 2 CẢNH BÁO</span>
+                        <span class="font-bold text-amber-300" id="cap2FailedSummary">{{ cap2_failed_count|default:0 }} lỗi selector</span>
+                    </div>
+                    <div class="p-2 rounded bg-white/5 border border-white/10">
+                        <span class="text-slate-400 text-[10px] block">LƯU VÀO DRAFT</span>
+                        <span class="font-bold text-emerald-400">8 kịch bản (HITL)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal Output Stream -->
+            <div
+                class="bg-slate-950 rounded-xl p-3 border border-white/10 font-mono text-[11px] text-slate-300 max-h-48 overflow-y-auto space-y-1">
+                <div class="text-slate-500 flex items-center gap-1.5 pb-1 border-b border-white/10">
+                    <i data-lucide="terminal" class="w-3 h-3 text-emerald-400"></i>
+                    <span>Log máy chủ thực thi (Playwright -> Gemini 3.5 Flash-Lite -> Validator 5 cấp)</span>
+                </div>
+                <div id="scanLogConsole" class="space-y-1">
+                    <div class="text-slate-400">&gt; Khởi tạo Playwright Chromium headless engine...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 4. MODAL: DANH SÁCH 10 PHẦN TỬ DOM TƯƠNG TÁC THỰC TẾ TRANG ĐĂNG NHẬP -->
+    <!-- ==================================================================== -->
+    <div id="domElementsModal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+            class="glass-card max-w-[1340px] w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+
+            <!-- Modal Header -->
+            <div
+                class="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 via-white to-purple-50/30">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-purple-500/20">
+                        10
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                            Danh Sách Phần Tử DOM Trang Mục Tiêu
+                        </h3>
+                        <p class="text-xs text-slate-500">Playwright Chromium trích xuất từ {{ active_project.url|default:"—" }}</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDomElementsModal()"
+                    class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Thống kê độ bao phủ trang đăng nhập -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div
+                        class="p-4 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 via-white to-purple-50/30 flex items-start justify-between shadow-2xs">
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider block">ĐỘ BAO PHỦ TƯƠNG TÁC FORM</span>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-xl font-black text-indigo-950 font-mono">100.0%</span>
+                                <span class="text-xs text-indigo-600 font-semibold">(3/3 phần tử tương tác)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Bao phủ toàn bộ các tương tác trên form đăng nhập: Username, Password, Nút Login</p>
+                        </div>
+                        <div
+                            class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                            %
+                        </div>
+                    </div>
+                    <div
+                        class="p-4 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50/60 via-white to-pink-50/30 flex items-start justify-between shadow-2xs">
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold text-purple-600 uppercase tracking-wider block">PHẦN TỬ TRÍCH XUẤT TỪ DOM</span>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-xl font-black text-purple-950 font-mono">10 Phần Tử</span>
+                                <span class="text-xs text-purple-600 font-semibold">(Trang Đăng Nhập)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Bao gồm 3 phần tử tương tác chính và 7 phần tử thông tin/cấu trúc/động</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
+                            <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng danh sách 30 phần tử có border, header và padding chuẩn (TABLE-FIXED) -->
+                <div class="border border-slate-200 rounded-2xl shadow-2xs bg-white overflow-hidden">
+                    <table class="w-full text-left border-collapse table-fixed">
+                        <colgroup>
+                            <col style="width: 5%;">
+                            <col style="width: 10%;">
+                            <col style="width: 13.5%;">
+                            <col style="width: 32%;">
+                            <col style="width: 27.5%;">
+                            <col style="width: 12%;">
+                        </colgroup>
+                        <thead
+                            class="bg-slate-50 text-slate-700 text-xs font-bold uppercase tracking-wider border-b border-slate-200 select-none">
+                            <tr>
+                                <th class="py-3 px-2 text-center whitespace-nowrap">STT</th>
+                                <th class="py-3 px-2 text-center whitespace-nowrap">THẺ TAG</th>
+                                <th class="py-3 px-2.5 whitespace-nowrap">LOẠI PHẦN TỬ</th>
+                                <th class="py-3 px-3 whitespace-nowrap">SELECTOR ƯU TIÊN (DATA-TEST &gt; ID &gt; NAME)
+                                </th>
+                                <th class="py-3 px-3 whitespace-nowrap">MÔ TẢ &amp; GIÁ TRỊ TƯƠNG TÁC</th>
+                                <th class="py-3 px-2 text-center whitespace-nowrap">TRẠNG THÁI</th>
+                            </tr>
+                        </thead>
+                                                <tbody class="divide-y divide-slate-100">
+                            {% for el in scanned_elements %}
+                            <tr class="hover:bg-indigo-50/40 transition-colors border-b border-slate-100">
+                                <td class="py-2.5 px-2 text-center font-mono font-bold text-xs text-slate-500 whitespace-nowrap">#{{ forloop.counter|stringformat:"02d" }}</td>
+                                <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="inline-flex items-center justify-center w-20 py-0.5 rounded-lg font-mono text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">&lt;{{ el.tag|default:"element" }}&gt;</span></td>
+                                <td class="py-2.5 px-2.5 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">{{ el.type|default:el.tag|default:"control" }}</span></td>
+                                <td class="py-2.5 px-3"><code class="block truncate font-mono text-[11px] font-bold bg-slate-50 text-indigo-900 border border-slate-200/80 px-2 py-0.5 rounded-md" title="{{ el.selector }}">{{ el.selector }}</code></td>
+                                <td class="py-2.5 px-3"><span class="block truncate text-xs text-slate-700 font-medium" title="{{ el.text|default:el.placeholder|default:el.selector }}">{{ el.text|default:el.placeholder|default:"Phần tử giao diện tương tác" }}</span></td>
+                                <td class="py-2.5 px-2 text-center whitespace-nowrap">
+                                    {% if el.tag == 'input' or el.tag == 'button' or el.tag == 'select' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px] border border-emerald-200"><i data-lucide="check" class="w-3 h-3"></i> Đã gửi AI · Sinh test</span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium text-[10px] border border-slate-200"><i data-lucide="shield" class="w-3 h-3 text-slate-400"></i> Không gửi AI (Thẻ {{ el.tag }})</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="py-12 text-center text-slate-400 text-xs">
+                                    <div class="flex flex-col items-center justify-center space-y-2">
+                                        <i data-lucide="scan" class="w-8 h-8 text-slate-300"></i>
+                                        <p class="font-medium">Chưa có dữ liệu phần tử DOM cho dự án này.</p>
+                                        <p class="text-slate-400 text-[11px]">Nhấn <strong>Bắt đầu quét DOM</strong> ở cột bên trái để Playwright tự động trích xuất các phần tử thực tế trên trang.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i>
+                    Dữ liệu được lưu trữ tự động cùng phiên sinh kịch bản phục vụ tính toán độ bao phủ kiểm thử
+                </span>
+                <button type="button" onclick="closeDomElementsModal()"
+                    class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition active:scale-95">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function onProjectSelectChange() {
+        const select = document.getElementById('projectSelect');
+        const selectedOption = select.options[select.selectedIndex];
+        const url = selectedOption.getAttribute('data-url');
+        if (url) {
+            document.getElementById('targetUrlInput').value = url;
+        }
+    }
+
+    function toggleErrorSimPanel() {
+        const panel = document.getElementById('errorSimPanel');
+        panel.classList.toggle('hidden');
+    }
+
+    function openDomElementsModal() {
+        document.getElementById('domElementsModal').classList.remove('hidden');
+    }
+
+    function closeDomElementsModal() {
+        document.getElementById('domElementsModal').classList.add('hidden');
+    }
+
+    function showSpecificError(type) {
+        const banner = document.getElementById('errorBanner');
+        const progressCard = document.getElementById('scanProgressCard');
+        const badge = document.getElementById('scanStatusBadge');
+        const desc = document.getElementById('scanStatusDesc');
+        const bar = document.getElementById('scanProgressBar');
+        const ratio = document.getElementById('scanStepRatio');
+        const spinner = document.getElementById('scanSpinner');
+        const summary = document.getElementById('scanResultSummary');
+
+        banner.classList.remove('hidden');
+        progressCard.classList.remove('hidden');
+        summary.classList.add('hidden');
+
+        spinner.className = "w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center";
+        spinner.innerHTML = '<i data-lucide="x" class="w-5 h-5 text-rose-400"></i>';
+
+        badge.innerText = "FAILED";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/30";
+
+        const logConsole = document.getElementById('scanLogConsole');
+
+        function addLine(text, colorClass = 'text-slate-300') {
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.innerHTML = text;
+            logConsole.appendChild(line);
+            logConsole.parentElement.scrollTop = logConsole.parentElement.scrollHeight;
+        }
+
+        if (type === 'ssrf') {
+            document.getElementById('errorTitle').innerText = "Lỗi SSRF: Địa chỉ URL bị từ chối truy cập (HTTP 400 Bad Request)";
+            document.getElementById('errorCodeBadge').innerText = "SSRF_BLOCKED";
+            document.getElementById('errorMessage').innerText = "Hệ thống bảo mật phát hiện địa chỉ nội bộ/dải IP cấm (127.0.0.1, 10.x.x.x, 192.168.x.x, crm.internal.corp hoặc localhost). Để bảo vệ hạ tầng máy chủ chấm thi, Playwright từ chối điều hướng.";
+            document.getElementById('errorAction').innerText = "Vui lòng nhập địa chỉ URL public hợp lệ thuộc danh mục kiểm thử cho phép (ví dụ: https://www.saucedemo.com hoặc https://the-internet.herokuapp.com).";
+
+            desc.innerText = "Yêu cầu bị chặn bởi lớp phòng thủ SSRF Protection";
+            ratio.innerText = "Bước 1/4 (Bị từ chối)";
+            bar.style.width = "15%";
+            bar.className = "h-full bg-rose-500 transition-all duration-300";
+
+            logConsole.innerHTML = '';
+            addLine('> [SECURITY GATEWAY] Kiểm tra URL: ' + document.getElementById('targetUrlInput').value);
+            addLine('> [SSRF CHECK] Phát hiện IP/Domain nằm trong dải private hoặc blacklist!', 'text-rose-400 font-bold');
+            addLine('> [ABORT] Playwright hủy kết nối trước khi khởi tạo browser context.', 'text-rose-400');
+        } else if (type === 'timeout') {
+            document.getElementById('errorTitle').innerText = "Lỗi Quá Thời Gian: Playwright Không Thể Thu Thập DOM (>10.0s)";
+            document.getElementById('errorCodeBadge').innerText = "PAGE_TIMEOUT";
+            document.getElementById('errorMessage').innerText = "Trang web mục tiêu phản hồi quá chậm hoặc bị lỗi hạ tầng mạng, vượt ngưỡng giới hạn quét 10 giây.";
+            document.getElementById('errorAction').innerText = "Kiểm tra kết nối Internet, xác minh trang web còn hoạt động hoặc tăng timeout trong mục Cài đặt hệ thống.";
+
+            desc.innerText = "Quá thời gian chờ phản hồi từ máy chủ web đích";
+            ratio.innerText = "Bước 2/4 (Hết thời gian)";
+            bar.style.width = "40%";
+            bar.className = "h-full bg-amber-500 transition-all duration-300";
+
+            logConsole.innerHTML = '';
+            addLine('> [PLAYWRIGHT] Khởi tạo Chromium Headless thành công.');
+            addLine('> [PLAYWRIGHT] Đang chờ sự kiện domcontentloaded từ trang đích...');
+            addLine('> [TIMEOUT] Quá 10.000ms không nhận được phản hồi DOM.', 'text-amber-400 font-bold');
+            addLine('> [ERROR] Hủy phiên quét để giải phóng worker.', 'text-rose-400');
+        } else if (type === 'schema') {
+            document.getElementById('errorTitle').innerText = "Lỗi Cấu Trúc: AI Trả Về JSON Không Khớp Pydantic Schema";
+            document.getElementById('errorCodeBadge').innerText = "AI_SCHEMA_MISMATCH";
+            document.getElementById('errorMessage').innerText = "Mô hình Gemini 3.5 Flash-Lite trả về JSON thiếu trường bắt buộc (thiếu 'selector' hoặc 'action'). Đã kích hoạt cơ chế tự sửa (Self-Correction) thử lại lần 2 nhưng vẫn không đạt chuẩn Pydantic.";
+            document.getElementById('errorAction').innerText = "Hệ thống đã lưu log vi phạm schema. Hãy bấm 'Quét Lại' để sinh phiên bản mới với Prompt gia cố.";
+
+            desc.innerText = "Thử lại lần 2/2 thất bại - Hủy bỏ phiên sinh test";
+            ratio.innerText = "Bước 3/4 (Lỗi định dạng)";
+            bar.style.width = "70%";
+            bar.className = "h-full bg-purple-500 transition-all duration-300";
+
+            logConsole.innerHTML = '';
+            addLine('> [DOM SCAN] Thu thập đủ 10 phần tử DOM từ trang đăng nhập.');
+            addLine('> [GEMINI API] Gửi Prompt Few-Shot tới Gemini 3.5 Flash-Lite...');
+            addLine('> [VALIDATOR] Kiểm định Cấp 1 (Pydantic): Thiếu trường "action" tại kịch bản #3', 'text-amber-400');
+            addLine('> [RETRY] Tự động yêu cầu Gemini sửa lại định dạng (Lần 1/2)...', 'text-indigo-400');
+            addLine('> [VALIDATOR] Lần 2 vẫn không đạt chuẩn JSON Schema -> Đánh dấu FAILED.', 'text-rose-400 font-bold');
+        } else if (type === 'quota') {
+            document.getElementById('errorTitle').innerText = "Lỗi Quota: Vượt Ngưỡng Giới Hạn Gemini 3.5 Flash-Lite (HTTP 429)";
+            document.getElementById('errorCodeBadge').innerText = "QUOTA_EXCEEDED_429";
+            document.getElementById('errorMessage').innerText = "API Key của dự án đã vượt quá ngưỡng Rate Limit (RPM/TPM) của Google Gemini 3.5 Flash-Lite.";
+            document.getElementById('errorAction').innerText = "Vui lòng chờ 30 giây để hạn mức quota phục hồi hoặc đổi sang API Key dự phòng trong Cài Đặt Hệ Thống.";
+
+            desc.innerText = "Gemini API trả về HTTP 429 Too Many Requests";
+            ratio.innerText = "Bước 3/4 (Vượt giới hạn)";
+            bar.style.width = "50%";
+            bar.className = "h-full bg-rose-500 transition-all duration-300";
+
+            logConsole.innerHTML = '';
+            addLine('> [GEMINI API] Gửi payload phân tích cây DOM...');
+            addLine('> [HTTP 429] RESOURCE_EXHAUSTED: Rate limit reached for model gemini-3.5-flash-lite.', 'text-rose-400 font-bold');
+            addLine('> [BACKOFF] Cơ chế Exponential Backoff kích hoạt, phiên tạm dừng.', 'text-slate-400');
+        }
+
+        if (window.lucide) lucide.createIcons();
+    }
+
+    let currentAiJobId = null;
+    let aiPollTimer = null;
+
+    async function cancelAiScan() {
+        if (!currentAiJobId) return;
+        const btnCancel = document.getElementById('btnCancelScan');
+        if (btnCancel) btnCancel.disabled = true;
+        try {
+            const resp = await fetch(`/api/generation-jobs/${currentAiJobId}/cancel/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                if (aiPollTimer) { clearInterval(aiPollTimer); aiPollTimer = null; }
+                document.getElementById('scanStatusBadge').innerText = "CANCELLED";
+                document.getElementById('scanStatusBadge').className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+                document.getElementById('scanStatusDesc').innerText = "Đã hủy tác vụ quét & sinh AI (lưu trạng thái CANCELLED vào CSDL).";
+                document.getElementById('btnStartScan').disabled = false;
+                document.getElementById('btnStartScanText').innerText = "Bắt đầu Quét DOM & Sinh Test";
+                if (btnCancel) btnCancel.classList.add('hidden');
+                const logConsole = document.getElementById('scanLogConsole');
+                logConsole.innerHTML += `<div class="text-rose-400 font-bold">&gt; [CANCELLED] Đã gửi tín hiệu hủy Job #${currentAiJobId} vào CSDL.</div>`;
+            } else {
+                alert(data.error || 'Không thể hủy tác vụ.');
+            }
+        } catch (err) {
+            alert('Lỗi mạng khi hủy tác vụ: ' + err.message);
+        } finally {
+            if (btnCancel) btnCancel.disabled = false;
+        }
+    }
+
+    async function handleStartScan(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnStartScan');
+        const btnText = document.getElementById('btnStartScanText');
+        const btnCancel = document.getElementById('btnCancelScan');
+        const banner = document.getElementById('errorBanner');
+        const progressCard = document.getElementById('scanProgressCard');
+        const badge = document.getElementById('scanStatusBadge');
+        const desc = document.getElementById('scanStatusDesc');
+        const bar = document.getElementById('scanProgressBar');
+        const ratio = document.getElementById('scanStepRatio');
+        const spinner = document.getElementById('scanSpinner');
+        const summary = document.getElementById('scanResultSummary');
+        const logConsole = document.getElementById('scanLogConsole');
+        const elapsed = document.getElementById('scanElapsedTime');
+
+        if (aiPollTimer) { clearInterval(aiPollTimer); aiPollTimer = null; }
+        banner.classList.add('hidden');
+        summary.classList.add('hidden');
+        progressCard.classList.remove('hidden');
+
+        btn.disabled = true;
+        btnText.innerText = "Đang Quét DOM & Sinh...";
+        if (btnCancel) { btnCancel.classList.remove('hidden'); btnCancel.disabled = false; }
+
+        spinner.className = "w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center";
+        spinner.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 text-purple-300 animate-spin"></i>';
+
+        badge.innerText = "QUEUED";
+        badge.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30";
+
+        logConsole.innerHTML = '';
+
+        function addLine(text, colorClass = 'text-slate-300') {
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.innerHTML = text;
+            logConsole.appendChild(line);
+            logConsole.parentElement.scrollTop = logConsole.parentElement.scrollHeight;
+        }
+
+        let seconds = 0;
+        const timer = setInterval(() => {
+            seconds += 0.2;
+            elapsed.innerText = seconds.toFixed(1) + "s";
+        }, 200);
+
+        const targetUrl = document.getElementById('targetUrlInput').value.trim();
+        const projectId = document.getElementById('projectSelect').value;
+
+        try {
+            addLine('> [THREAD WORKER] Khởi tạo tác vụ nền & kiểm tra an ninh SSRF...');
+            desc.innerText = "Đang đẩy job vào ThreadPoolExecutor (trạng thái lưu CSDL)...";
+            ratio.innerText = "Bước 1/4 (QUEUED)";
+            bar.style.width = "20%";
+
+            const resp = await fetch('/api/ai-generate/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: targetUrl, project_id: projectId, async: true })
+            });
+            const data = await resp.json();
+
+            if (!resp.ok || !data.success) {
+                throw new Error(data.error || 'Lỗi không xác định khi sinh test AI.');
+            }
+
+            currentAiJobId = data.job_id;
+            addLine(`> [DB QUEUE] Đã tạo AIGenerationJob #${currentAiJobId} (${data.status}). Đang polling tiến độ...`, 'text-indigo-300');
+
+            let lastStatus = '';
+            aiPollTimer = setInterval(async () => {
+                try {
+                    const stResp = await fetch(`/api/generation-jobs/${currentAiJobId}/status/`);
+                    if (!stResp.ok) return;
+                    const job = await stResp.json();
+
+                    if (job.status !== lastStatus) {
+                        lastStatus = job.status;
+                        badge.innerText = job.status;
+                        if (job.status === 'CRAWLING') {
+                            ratio.innerText = "Bước 2/4 (CRAWLING DOM)";
+                            bar.style.width = "45%";
+                            desc.innerText = "Playwright Chromium đang cào phần tử tương tác từ trang đích...";
+                            addLine(`> [PLAYWRIGHT] Đang cào DOM từ ${targetUrl}...`, 'text-sky-300');
+                        } else if (job.status === 'GENERATING') {
+                            ratio.innerText = "Bước 3/4 (GENERATING AI)";
+                            bar.style.width = "75%";
+                            desc.innerText = "Đang gọi Gemini AI (kèm chuỗi mô hình dự phòng & Pydantic Validator)...";
+                            addLine(`> [GEMINI AI] Đang sinh kịch bản E2E chuẩn JSON Schema...`, 'text-purple-300');
+                        }
+                    }
+
+                    if (job.status === 'COMPLETED') {
+                        clearInterval(aiPollTimer); aiPollTimer = null;
+                        clearInterval(timer);
+                        if (btnCancel) btnCancel.classList.add('hidden');
+
+                        const sumEl = document.getElementById('cap2FailedSummary');
+                        if (sumEl) sumEl.textContent = `${job.cap2_failed_count || 0} lỗi selector`;
+
+                        addLine(`> [DOM SCANNER] Đã trích xuất ${job.scanned_count || 0} phần tử từ ${targetUrl}.`, 'text-indigo-300 font-bold');
+                        addLine(`> [AI MODEL: ${job.model_name}] Prompt: ${job.prompt_tokens || 0}, Completion: ${job.completion_tokens || 0}, Tổng: ${job.total_tokens || 0} tokens.`, 'text-purple-300');
+                        addLine(`> [KIỂM ĐỊNH 5 CẤP] Đã lưu ${job.generated_count || 0} kịch bản DRAFT (Cấp 2 cảnh báo: ${job.cap2_failed_count || 0} lỗi selector).`, 'text-amber-300 font-bold');
+                        addLine('> [COMPLETED] Sẵn sàng tại màn hình Kiểm duyệt.', 'text-emerald-400 font-bold');
+
+                        elapsed.innerText = `${job.duration || seconds.toFixed(1)}s`;
+                        badge.innerText = "COMPLETED";
+                        badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200";
+                        desc.innerText = "Hoàn tất sinh test từ AI! Đã lưu vào CSDL.";
+                        ratio.innerText = "Bước 4/4 (COMPLETED)";
+                        bar.style.width = "100%";
+                        btn.disabled = false;
+                        btnText.innerText = "Quét Lại";
+                        summary.classList.remove('hidden');
+                        if (window.lucide) lucide.createIcons();
+                    } else if (job.status === 'FAILED' || job.status === 'CANCELLED') {
+                        clearInterval(aiPollTimer); aiPollTimer = null;
+                        clearInterval(timer);
+                        if (btnCancel) btnCancel.classList.add('hidden');
+
+                        elapsed.innerText = `${job.duration || seconds.toFixed(1)}s`;
+                        badge.innerText = job.status;
+                        badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+                        desc.innerText = job.status === 'CANCELLED' ? "Tác vụ đã bị hủy bởi người dùng." : "Quá trình quét hoặc gọi Gemini API thất bại.";
+                        ratio.innerText = job.status;
+                        bar.style.width = "100%";
+                        btn.disabled = false;
+                        btnText.innerText = "Thử Lại";
+                        addLine(`> [${job.status}] ${job.error_message || 'Đã dừng.'}`, 'text-rose-400 font-bold');
+                        if (job.status === 'FAILED') {
+                            document.getElementById('errorMessage').textContent = job.error_message || 'Lỗi xử lý AI';
+                            banner.classList.remove('hidden');
+                        }
+                        if (window.lucide) lucide.createIcons();
+                    }
+                } catch (pollErr) {}
+            }, 1200);
+
+        } catch (err) {
+            clearInterval(timer);
+            if (btnCancel) btnCancel.classList.add('hidden');
+            elapsed.innerText = seconds.toFixed(1) + "s";
+            badge.innerText = "FAILED";
+            badge.className = "px-2.5 py-0.5 rounded-md font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200";
+            desc.innerText = "Quá trình quét hoặc gọi Gemini API thất bại.";
+            ratio.innerText = "Dừng do lỗi";
+            bar.style.width = "100%";
+            btn.disabled = false;
+            btnText.innerText = "Thử Lại";
+            addLine(`> [ERROR] ${err.message}`, 'text-rose-400 font-bold');
+            document.getElementById('errorMessage').textContent = err.message;
+            banner.classList.remove('hidden');
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+</script>
+{% endblock %}

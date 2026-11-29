@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản Lý Tài Khoản & Phân Quyền - NexusAI{% endblock %}
+{% block breadcrumb %}Tài Khoản & Quản trị tài khoản{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- TOP HEADER -->
+  <div class="pb-4 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
+        class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">Tài Khoản & Phân Quyền </h1>
+      <p class="text-xs text-slate-500">Quản trị danh sách người dùng, vai trò hệ thống (Admin / User) và trạng thái
+        truy cập.</p>
+    </div>
+
+    <!-- Actions & Segmented Control -->
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+        <button type="button" id="btnIamData" onclick="setIamViewMode(false)"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Dữ liệu</span>
+        </button>
+        <button type="button" id="btnIamEmpty" onclick="setIamViewMode(true)"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150">
+          <i data-lucide="inbox" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>Rỗng</span>
+        </button>
+      </div>
+      <button type="button" onclick="openCreateUserModal()"
+        class="flex items-center gap-2 px-4 py-2 btn-gradient text-white text-xs font-semibold rounded-xl shadow-xs transition active:scale-95">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
+        <span>Thêm Người Dùng</span>
+      </button>
+    </div>
+  </div>
+
+  {% if iam_error %}
+  <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+    {{ iam_error }}
+  </div>
+  {% endif %}
+
+  <!-- STATS OVERVIEW CARDS (4 KPI METRICS) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TỔNG TÀI KHOẢN</span>
+        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <i data-lucide="users" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-slate-900 counter-value"
+          data-value="{{ total_members|default:'0' }}">{{ total_members|default:"0" }}</span>
+        <span class="text-xs text-slate-400">thành viên</span>
+      </div>
+      <span class="text-xs text-indigo-600 font-medium">Tài khoản trong CSDL</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">QUẢN TRỊ VIÊN (ADMIN)</span>
+        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-purple-700 counter-value"
+          data-value="{{ admin_count|default:'0' }}">{{ admin_count|default:"0" }}</span>
+        <span class="text-xs text-slate-400">Admin</span>
+      </div>
+      <span class="text-xs text-purple-600 font-medium">Quản trị toàn quyền hệ thống</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">NGƯỜI DÙNG (USER)</span>
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-emerald-700 counter-value"
+          data-value="{{ user_count|default:'0' }}">{{ user_count|default:"0" }}</span>
+        <span class="text-xs text-slate-400">User</span>
+      </div>
+      <span class="text-xs text-emerald-600 font-medium">Kiểm thử viên & Người dùng</span>
+    </div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">TRẠNG THÁI HOẠT ĐỘNG</span>
+        <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-3xl font-display font-bold text-teal-700 counter-value"
+          data-value="{{ active_count|default:'0' }}">{{ active_count|default:"0" }}</span>
+        <span class="text-xs text-slate-400">kích hoạt</span>
+      </div>
+      <span class="text-xs text-teal-600 font-medium">100% tài khoản sẵn sàng</span>
+    </div>
+  </div>
+
+  <!-- TABLE OF USERS -->
+  <div class="glass-card rounded-2xl overflow-hidden">
+    <div
+      class="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/60">
+      <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
+        class="text-sm font-display font-bold text-slate-900 flex items-center gap-2">
+        <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+        <span>Danh Sách Người Dùng Trong Hệ Thống</span>
+      </h2>
+      <div class="relative w-full md:w-64">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+        <input type="text" id="iamSearchInput" oninput="searchIamTable()" placeholder="Tìm theo tên, email..."
+          class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 outline-none transition" />
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4">NGƯỜI DÙNG</th>
+            <th class="py-3 px-4">EMAIL</th>
+            <th class="py-3 px-4">VAI TRÒ (ROLE)</th>
+            <th class="py-3 px-4">TRẠNG THÁI</th>
+            <th class="py-3 px-4">NGÀY THAM GIA</th>
+            <th class="py-3 px-4 text-right">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-slate-700" id="iamTableBody">
+          {% for m in members %}
+          <tr class="hover:bg-slate-50/60 transition iam-row"
+            data-search="{{ m.username|lower }} {{ m.email|lower }} {{ m.get_full_name|lower }}">
+            <td class="py-3.5 px-4 font-medium text-slate-900 flex items-center gap-2.5">
+              <div
+                class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                {{ m.first_name|first|upper }}{{ m.last_name|first|upper }}
+              </div>
+              <div>
+                <span class="font-bold text-slate-900 block">{{ m.get_full_name|default:m.username }}</span>
+                <span class="text-[11px] text-slate-400 font-mono">@{{ m.username }}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 font-mono text-slate-600">{{ m.email|default:"—" }}</td>
+            <td class="py-3.5 px-4">
+              {% if m.profile.role == 'admin' or m.is_superuser %}
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                <i data-lucide="shield" class="w-3 h-3"></i> Admin
+              </span>
+              {% else %}
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <i data-lucide="user" class="w-3 h-3"></i> User
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4">
+              {% if m.is_active %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đang hoạt động
+              </span>
+              {% else %}
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                Khóa
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-slate-500">{{ m.date_joined|date:"d/m/Y H:i" }}</td>
+            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+              <form method="POST" action="{% url 'iam' %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_role">
+                <input type="hidden" name="user_id" value="{{ m.id }}">
+                <button type="submit"
+                  class="px-2.5 py-1 bg-white hover:bg-indigo-50 border border-slate-200 rounded-lg text-xs font-semibold text-indigo-700 transition shadow-xs">
+                  Đổi Role
+                </button>
+              </form>
+              <form method="POST" action="{% url 'iam' %}" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_active">
+                <input type="hidden" name="user_id" value="{{ m.id }}">
+                <button type="submit"
+                  class="px-2.5 py-1 bg-white hover:bg-rose-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition shadow-xs">
+                  {% if m.is_active %}Khóa{% else %}Mở khóa{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          <tr id="iamEmptyRow" class="{% if members %}hidden{% endif %}">
+            <td colspan="6" class="py-12 text-center text-slate-400">
+              <div
+                class="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-2">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <div class="font-semibold text-slate-700 text-sm">Chưa có người dùng nào</div>
+              <p class="text-xs text-slate-400 mt-0.5">Hệ thống chưa ghi nhận tài khoản hoặc đã được lọc rỗng.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let isIamEmpty = false;
+
+  function setIamViewMode(empty) {
+    isIamEmpty = empty;
+    const btnData = document.getElementById('btnIamData');
+    const btnEmpty = document.getElementById('btnIamEmpty');
+    const rows = document.querySelectorAll('.iam-row');
+    const emptyRow = document.getElementById('iamEmptyRow');
+
+    if (empty) {
+      if (btnEmpty && btnData) {
+        btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+        btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+      }
+      rows.forEach(r => r.style.display = 'none');
+      if (emptyRow) emptyRow.classList.remove('hidden');
+    } else {
+      if (btnEmpty && btnData) {
+        btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs transition duration-150";
+        btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
+      }
+      rows.forEach(r => r.style.display = '');
+      if (emptyRow) emptyRow.classList.add('hidden');
+    }
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function searchIamTable() {
+    if (isIamEmpty) return;
+    const query = document.getElementById('iamSearchInput').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.iam-row');
+    rows.forEach(r => {
+      const text = r.getAttribute('data-search') || '';
+      if (text.includes(query)) {
+        r.style.display = '';
+      } else {
+        r.style.display = 'none';
+      }
+    });
+  }
+
+  function openCreateUserModal() {
+    document.getElementById('modalCreateUser').classList.remove('hidden');
+  }
+  function closeCreateUserModal() {
+    document.getElementById('modalCreateUser').classList.add('hidden');
+  }
+</script>
+
+<!-- MODAL THÊM NGƯỜI DÙNG IAM -->
+<div id="modalCreateUser" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="glass-card max-w-md w-full bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 class="font-bold text-base text-slate-900">Tạo Tài Khoản Người Dùng Mới</h3>
+      <button type="button" onclick="closeCreateUserModal()" class="p-1 text-slate-400 hover:text-slate-700">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form method="POST" action="{% url 'iam' %}" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_user">
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Username *</label>
+        <input type="text" name="username" required placeholder="vd: qa_tester" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Email *</label>
+        <input type="email" name="email" required placeholder="tester@example.com" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Họ và Tên</label>
+        <input type="text" name="full_name" placeholder="Nguyễn Văn A" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Mật khẩu (tối thiểu 6 ký tự) *</label>
+        <input type="password" name="password" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 uppercase mb-1">Vai trò Hệ thống</label>
+        <select name="role" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 font-semibold">
+          <option value="user" selected>User (Kiểm thử / Thành viên)</option>
+          <option value="admin">Admin (Quản trị toàn hệ thống)</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold">Hủy</button>
+        <button type="submit" class="px-4 py-2 rounded-xl btn-gradient text-white font-bold">Tạo Tài Khoản</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
