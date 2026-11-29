@@ -148,7 +148,7 @@
             <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
                 <span class="text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/60 flex items-center gap-1 text-xs whitespace-nowrap"
                     id="dashKpiProjectsSub">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> {{ total_projects }} Dự án mẫu
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> {{ total_projects }} Dự án hoạt động
                 </span>
                 <a href="{% url 'projects' %}" class="text-indigo-600 hover:underline font-bold text-xs whitespace-nowrap">Chi tiết &rarr;</a>
             </div>
@@ -239,7 +239,7 @@
             <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
                 <span
                     class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-xs whitespace-nowrap"
-                    id="dashKpiAiAcceptSub">{{ active_tests_count }}/{{ total_tests }} Đã duyệt</span>
+                    id="dashKpiAiAcceptSub">{{ approved_ai_tests|default:0 }}/{{ total_ai_tests|default:0 }} Đã duyệt</span>
                 <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold text-xs whitespace-nowrap">Màn duyệt &rarr;</a>
             </div>
         </div>
@@ -282,7 +282,7 @@
                     <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
                         class="font-display font-bold text-slate-900 tracking-tight whitespace-nowrap">Kết Quả Phiên Gần
                         Nhất</h2>
-                    <p class="text-[11px] text-slate-400">{{ latest_total }} Kịch bản (Phiên #001)</p>
+                    <p class="text-[11px] text-slate-400">{{ latest_total }} Kịch bản ({{ latest_run_code|default:"Chưa có phiên" }})</p>
                 </div>
                 <span
                     class="whitespace-nowrap shrink-0 text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
@@ -566,7 +566,7 @@
             runsEmptyRow.classList.add('hidden');
 
             if (kpiProjects) kpiProjects.textContent = '{{ total_projects }}';
-            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i> {{ total_projects }} Dự án mẫu';
+            if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i> {{ total_projects }} Dự án hoạt động';
             if (kpiTests) kpiTests.textContent = '{{ total_tests }}';
             if (kpiTestsSub) kpiTestsSub.textContent = '{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp';
             if (kpiRuns) kpiRuns.textContent = '{{ total_runs_count }}';
@@ -574,7 +574,7 @@
             if (kpiPassRate) kpiPassRate.textContent = '{{ pass_rate }}%';
             if (kpiPassRateSub) kpiPassRateSub.textContent = 'Mới nhất: {{ latest_pass_rate }}%';
             if (kpiAiAccept) kpiAiAccept.textContent = '{{ ai_accept_rate }}%';
-            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '{{ active_tests_count }}/{{ total_tests }} Đã duyệt';
+            if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '{{ approved_ai_tests|default:0 }}/{{ total_ai_tests|default:0 }} Đã duyệt';
 
             heroTitle.textContent = 'Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI';
             heroSub.textContent = 'Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.';
