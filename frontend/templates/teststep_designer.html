@@ -574,8 +574,8 @@
     }
   }
 
-  // Toàn bộ dữ liệu 25 Test Cases và các bước kiểm thử Playwright
-  const ALL_TEST_CASES = {{ testcases_json|safe }};
+  // Toàn bộ dữ liệu Test Cases và các bước kiểm thử Playwright
+  const ALL_TEST_CASES = JSON.parse('{{ testcases_json|escapejs }}' || '[]');
 
   function renderStepsTable(steps) {
     const tbody = document.getElementById('stepsTableBody');
