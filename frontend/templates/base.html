@@ -109,7 +109,7 @@
 
         @media (min-width: 1024px) {
             .app-workspace-main {
-                transform: translateX(-3vw) !important;
+                transform: translateX(-1vw) !important;
             }
         }
 
@@ -290,11 +290,69 @@
                 inset 0 -3px 6px rgba(99, 102, 241, 0.08);
         }
 
+        /* 3D Pastel Left Sidebar & Topbar Harmonization */
+        #sidebar {
+            background: linear-gradient(180deg, rgba(246, 249, 255, 0.91) 0%, rgba(237, 243, 255, 0.87) 52%, rgba(242, 237, 255, 0.89) 100%) !important;
+            backdrop-filter: blur(22px) saturate(150%);
+            -webkit-backdrop-filter: blur(22px) saturate(150%);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.92) !important;
+            box-shadow:
+                10px 0 32px -12px rgba(79, 70, 229, 0.16),
+                4px 0 12px -4px rgba(15, 23, 42, 0.05),
+                inset -1px 0 0 rgba(199, 210, 254, 0.65),
+                inset 0 2px 1px rgba(255, 255, 255, 0.95) !important;
+        }
+
+        #sidebar > div:first-child > div:first-child {
+            border-bottom-color: rgba(199, 210, 254, 0.55) !important;
+        }
+
+        #sidebar .btn-gradient {
+            box-shadow:
+                0 10px 20px -6px rgba(99, 102, 241, 0.45),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
+                inset 0 -3px 0 rgba(49, 46, 129, 0.22);
+        }
+
+        #sidebar nav a:not(.sidebar-item-active):hover {
+            background: rgba(255, 255, 255, 0.78) !important;
+            box-shadow:
+                0 6px 14px -6px rgba(99, 102, 241, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+
+        #sidebar > div:last-child {
+            background: transparent !important;
+            border-top-color: rgba(199, 210, 254, 0.55) !important;
+        }
+
+        #sidebar > div:last-child > div {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(235, 241, 255, 0.85)) !important;
+            border: 1px solid rgba(255, 255, 255, 0.94) !important;
+            border-bottom: 3px solid rgba(190, 204, 252, 0.8) !important;
+            box-shadow:
+                0 8px 18px -6px rgba(79, 70, 229, 0.14),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.95) !important;
+        }
+
+        #sidebar + div > header {
+            background: linear-gradient(90deg, rgba(247, 250, 255, 0.88) 0%, rgba(241, 246, 255, 0.85) 55%, rgba(245, 241, 255, 0.87) 100%) !important;
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.9) !important;
+            box-shadow:
+                0 8px 24px -10px rgba(79, 70, 229, 0.14),
+                inset 0 -1px 0 rgba(199, 210, 254, 0.55) !important;
+        }
+
         /* Vibrant Active Navigation Item */
         .sidebar-item-active {
             background: linear-gradient(135deg, #4F46E5 0%, #6366F1 50%, #7C3AED 100%) !important;
             color: #FFFFFF !important;
-            box-shadow: 0 8px 20px -3px rgba(79, 70, 229, 0.45) !important;
+            box-shadow:
+                0 8px 18px -4px rgba(79, 70, 229, 0.45),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+                inset 0 -2px 4px rgba(49, 46, 129, 0.25) !important;
             font-weight: 600 !important;
         }
 
@@ -449,7 +507,7 @@
 
         .robot-corner-image {
             position: absolute;
-            right: -1.6vw;
+            right: -3vw;
             bottom: 0.35rem;
             width: clamp(205px, 20.5vw, 325px);
             aspect-ratio: 1 / 1;
