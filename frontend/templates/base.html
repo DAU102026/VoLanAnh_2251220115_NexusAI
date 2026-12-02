@@ -220,10 +220,74 @@
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
+        /* Global 3D Pastel Card Elevation for all workspace screens (excluding modal dialogs) */
+        main .glass-card:where(:not(.max-w-md):not(.max-w-lg):not([class*="max-w-[1340px]"])),
+        main #filterSearchSection {
+            background: linear-gradient(155deg, rgba(252, 253, 255, 0.94) 0%, rgba(239, 244, 255, 0.90) 58%, rgba(243, 238, 255, 0.88) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-left: 1.5px solid rgba(255, 255, 255, 0.94);
+            border-right: 1.5px solid rgba(255, 255, 255, 0.94);
+            border-bottom: 4px solid rgba(190, 204, 252, 0.82);
+            box-shadow:
+                0 15px 30px -10px rgba(79, 70, 229, 0.15),
+                0 6px 12px -4px rgba(15, 23, 42, 0.07),
+                inset 0 2px 1px rgba(255, 255, 255, 0.96),
+                inset 0 -3px 6px rgba(99, 102, 241, 0.06);
+        }
+
+        main .glass-card:where(:not(.border-t-4):not(.max-w-md):not(.max-w-lg):not([class*="max-w-[1340px]"])),
+        main #filterSearchSection {
+            border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+        }
+
+        main .glass-card.border-t-4:where(:not(.max-w-md):not(.max-w-lg):not([class*="max-w-[1340px]"])) {
+            border-top-width: 4px;
+        }
+
+        /* Harmonized pastel tints matching each card's color accent across pages */
+        main .glass-card:where(.border-t-indigo-500, .border-indigo-500) {
+            background: linear-gradient(145deg, rgba(247, 249, 255, 0.95) 0%, rgba(235, 240, 255, 0.92) 60%, rgba(224, 231, 255, 0.92) 100%);
+            border-bottom-color: rgba(165, 180, 252, 0.85);
+        }
+
+        main .glass-card:where(.border-t-purple-500, .border-purple-500) {
+            background: linear-gradient(145deg, rgba(252, 247, 255, 0.95) 0%, rgba(244, 235, 255, 0.92) 60%, rgba(237, 225, 255, 0.92) 100%);
+            border-bottom-color: rgba(216, 180, 254, 0.85);
+        }
+
+        main .glass-card:where(.border-t-blue-500, .border-t-cyan-500) {
+            background: linear-gradient(145deg, rgba(244, 250, 255, 0.95) 0%, rgba(228, 243, 255, 0.92) 60%, rgba(219, 238, 254, 0.92) 100%);
+            border-bottom-color: rgba(147, 197, 253, 0.85);
+        }
+
+        main .glass-card:where(.border-t-emerald-500, .border-emerald-500) {
+            background: linear-gradient(145deg, rgba(243, 252, 248, 0.95) 0%, rgba(227, 248, 239, 0.92) 60%, rgba(213, 244, 231, 0.92) 100%);
+            border-bottom-color: rgba(110, 231, 183, 0.82);
+        }
+
+        main .glass-card:where(.border-t-amber-500, [class*="bg-amber-50"]) {
+            background: linear-gradient(145deg, rgba(255, 251, 242, 0.95) 0%, rgba(254, 244, 219, 0.92) 60%, rgba(254, 236, 198, 0.92) 100%);
+            border-bottom-color: rgba(252, 211, 77, 0.8);
+        }
+
+        main .glass-card:where(.border-t-rose-500, .border-rose-200, [class*="bg-rose-50"]) {
+            background: linear-gradient(145deg, rgba(255, 246, 248, 0.95) 0%, rgba(255, 234, 240, 0.92) 60%, rgba(255, 224, 233, 0.92) 100%);
+            border-bottom-color: rgba(253, 164, 175, 0.82);
+        }
+
+        main .glass-card.border-t-slate-400 {
+            background: linear-gradient(145deg, rgba(248, 250, 255, 0.95) 0%, rgba(238, 242, 249, 0.92) 60%, rgba(229, 235, 246, 0.92) 100%);
+            border-bottom-color: rgba(186, 198, 219, 0.85);
+        }
+
         .glass-card-hover:hover {
             transform: translateY(-4px) scale(1.006);
-            box-shadow: 0 22px 38px -6px rgba(99, 102, 241, 0.18), 0 8px 18px -2px rgba(15, 23, 42, 0.08);
-            border-color: rgba(165, 180, 252, 0.9);
+            box-shadow:
+                0 22px 38px -6px rgba(99, 102, 241, 0.22),
+                0 10px 18px -2px rgba(15, 23, 42, 0.1),
+                inset 0 2px 1px rgba(255, 255, 255, 1),
+                inset 0 -3px 6px rgba(99, 102, 241, 0.08);
         }
 
         /* Vibrant Active Navigation Item */
@@ -360,47 +424,65 @@
             background: #94A3B8;
         }
 
-        /* Animated robotics / AI ambient background. It stays behind all content. */
+        /* Background ảnh HD mới và mascot 3D góc phải — không thay đổi bố cục/thẻ khác */
         .robot-background {
             position: fixed;
             inset: 0;
             z-index: 0;
             pointer-events: none;
             overflow: hidden;
-            opacity: 0.96;
-            filter: contrast(1.08) saturate(1.12);
-            background:
-                linear-gradient(115deg, rgba(238, 242, 255, 0.94), rgba(224, 231, 255, 0.82) 48%, rgba(207, 250, 254, 0.78)),
-                linear-gradient(rgba(99, 102, 241, 0.055) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(99, 102, 241, 0.055) 1px, transparent 1px),
-                radial-gradient(circle at 50% 45%, rgba(59, 130, 246, 0.08), transparent 36%);
-            background-size: cover, 42px 42px, 42px 42px, 100% 100%;
+            opacity: 1;
+            filter: contrast(1.06) saturate(1.12);
+            background: url("{% static 'images/dashboard-ai-bg.jpg' %}") right bottom / cover no-repeat;
             mask-image: none;
-            /* Keep the large background still; only the small mascot orbits. */
             animation: none;
         }
 
-        /* The source image has a white backdrop; multiply blending removes its visible rectangle. */
+        .ambient-mesh,
+        .robot-background::before,
+        .robot-background::after,
+        .background-tech-ring,
+        .robot-figure,
+        .robot-node {
+            display: none !important;
+        }
+
         .robot-corner-image {
             position: absolute;
-            inset: 0;
+            right: -1.6vw;
+            bottom: 0.35rem;
+            width: clamp(205px, 20.5vw, 325px);
+            aspect-ratio: 1 / 1;
             pointer-events: none;
-            opacity: 0.82;
-            background: url("{% static 'images/robot-cutout.png' %}") calc(100% + 1vw) bottom / 17% auto no-repeat;
-            filter: contrast(1.18) saturate(1.16) brightness(1.04);
-            animation: robotCornerFloat 7s ease-in-out infinite;
-            transform-origin: right bottom;
+            opacity: 1;
+            background: url("{% static 'images/robot-cutout.png' %}") right bottom / contain no-repeat;
+            filter: drop-shadow(0 18px 26px rgba(30, 58, 138, 0.24)) drop-shadow(0 6px 12px rgba(6, 182, 212, 0.22));
+            animation: robotCornerFloat 6s ease-in-out infinite;
+            transform-origin: center bottom;
+            will-change: transform;
+        }
+
+        .robot-corner-image::after {
+            content: "";
+            position: absolute;
+            left: 18%;
+            right: 18%;
+            bottom: 2px;
+            height: 16px;
+            border-radius: 9999px;
+            background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.26) 0%, rgba(30, 58, 138, 0.14) 48%, transparent 75%);
+            z-index: -1;
         }
 
         @keyframes robotCornerFloat {
 
             0%,
             100% {
-                transform: translate3d(0, 0, 0) rotate(0deg);
+                transform: perspective(900px) translate3d(0, 0, 0) rotateY(-4deg) rotateZ(0deg);
             }
 
             50% {
-                transform: translate3d(-8px, -12px, 0) rotate(-1deg);
+                transform: perspective(900px) translate3d(-4px, -11px, 18px) rotateY(4deg) rotateZ(-1.2deg);
             }
         }
 

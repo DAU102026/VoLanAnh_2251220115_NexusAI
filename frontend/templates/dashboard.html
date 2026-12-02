@@ -4,6 +4,88 @@
 {% block breadcrumb %}Bảng Điều Khiển Tổng Quan{% endblock %}
 
 {% block content %}
+<style>
+    /* 3D Pastel Cards & Panels (Scoped to Dashboard only) */
+    .kpi-card-3d {
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        border-bottom: 4px solid rgba(199, 210, 254, 0.85);
+        box-shadow:
+            0 14px 26px -10px rgba(79, 70, 229, 0.16),
+            0 6px 12px -4px rgba(15, 23, 42, 0.08),
+            inset 0 2px 1px rgba(255, 255, 255, 0.96),
+            inset 0 -3px 6px rgba(99, 102, 241, 0.07);
+        transform: translateY(0);
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .kpi-card-3d:hover {
+        transform: translateY(-4px);
+        box-shadow:
+            0 22px 34px -10px rgba(79, 70, 229, 0.24),
+            0 10px 18px -4px rgba(15, 23, 42, 0.11),
+            inset 0 2px 1px rgba(255, 255, 255, 1),
+            inset 0 -3px 6px rgba(99, 102, 241, 0.10);
+    }
+
+    .kpi-card-3d > div:first-child > div:last-child {
+        box-shadow:
+            0 8px 14px -4px rgba(79, 70, 229, 0.28),
+            inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+            inset 0 -2px 3px rgba(15, 23, 42, 0.14);
+    }
+
+    .kpi-pastel-indigo {
+        background: linear-gradient(145deg, rgba(247, 249, 255, 0.95) 0%, rgba(235, 240, 255, 0.92) 60%, rgba(224, 231, 255, 0.92) 100%);
+        border-bottom-color: rgba(165, 180, 252, 0.85);
+    }
+
+    .kpi-pastel-purple {
+        background: linear-gradient(145deg, rgba(252, 247, 255, 0.95) 0%, rgba(244, 235, 255, 0.92) 60%, rgba(237, 225, 255, 0.92) 100%);
+        border-bottom-color: rgba(216, 180, 254, 0.85);
+    }
+
+    .kpi-pastel-blue {
+        background: linear-gradient(145deg, rgba(244, 250, 255, 0.95) 0%, rgba(228, 243, 255, 0.92) 60%, rgba(219, 238, 254, 0.92) 100%);
+        border-bottom-color: rgba(147, 197, 253, 0.85);
+    }
+
+    .kpi-pastel-emerald {
+        background: linear-gradient(145deg, rgba(243, 252, 248, 0.95) 0%, rgba(227, 248, 239, 0.92) 60%, rgba(213, 244, 231, 0.92) 100%);
+        border-bottom-color: rgba(110, 231, 183, 0.82);
+    }
+
+    .kpi-pastel-rose {
+        background: linear-gradient(145deg, rgba(255, 246, 248, 0.95) 0%, rgba(255, 234, 240, 0.92) 60%, rgba(255, 224, 233, 0.92) 100%);
+        border-bottom-color: rgba(253, 164, 175, 0.82);
+    }
+
+    .panel-card-3d {
+        border: 1.5px solid rgba(255, 255, 255, 0.92);
+        border-bottom: 4px solid rgba(199, 210, 254, 0.82);
+        box-shadow:
+            0 16px 34px -10px rgba(79, 70, 229, 0.14),
+            0 6px 14px -4px rgba(15, 23, 42, 0.06),
+            inset 0 2px 2px rgba(255, 255, 255, 0.96),
+            inset 0 -4px 8px rgba(99, 102, 241, 0.05);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+
+    .panel-pastel-trend {
+        background: linear-gradient(155deg, rgba(252, 253, 255, 0.93) 0%, rgba(238, 244, 255, 0.88) 55%, rgba(241, 236, 255, 0.86) 100%);
+        border-bottom-color: rgba(180, 198, 252, 0.85);
+    }
+
+    .panel-pastel-donut {
+        background: linear-gradient(155deg, rgba(252, 254, 255, 0.93) 0%, rgba(236, 248, 255, 0.88) 55%, rgba(245, 238, 255, 0.86) 100%);
+        border-bottom-color: rgba(186, 218, 255, 0.85);
+    }
+
+    .panel-pastel-table {
+        background: linear-gradient(160deg, rgba(253, 254, 255, 0.94) 0%, rgba(240, 245, 255, 0.89) 60%, rgba(244, 240, 255, 0.88) 100%);
+        border-bottom-color: rgba(196, 206, 252, 0.85);
+    }
+</style>
 <div class="space-y-6">
 
     <!-- ==================================================================== -->
@@ -60,11 +142,11 @@
     </div>
 
     <!-- AI HERO BANNER (3D Vibrant Indigo/Violet Tech Glassmorphism - Chuẩn Màu Brand Web) -->
-    <div style="background: linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 30%, #DDD6FE 65%, #C4B5FD 100%); border: 1.5px solid rgba(199, 210, 254, 0.9); box-shadow: inset 0 2px 4px 0 rgba(255, 255, 255, 0.95); isolation: isolate;"
+    <div style="background: linear-gradient(135deg, rgba(244, 247, 255, 0.92) 0%, rgba(235, 241, 255, 0.88) 38%, rgba(242, 238, 255, 0.88) 72%, rgba(235, 230, 255, 0.9) 100%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.95); border-bottom: 4px solid rgba(196, 208, 255, 0.9); box-shadow: 0 14px 30px -10px rgba(79, 70, 229, 0.16), 0 6px 12px -4px rgba(15, 23, 42, 0.06), inset 0 2px 4px 0 rgba(255, 255, 255, 0.95); isolation: isolate;"
         class="rounded-3xl p-6 sm:p-7 relative overflow-hidden">
         <!-- 3D Ambient Glowing Spheres (Gọn gàng trong khung, không lem xuống dưới) -->
         <div class="absolute right-12 -top-12 w-64 h-64 rounded-full bg-white/60 blur-2xl pointer-events-none"></div>
-        <div class="absolute right-36 top-4 w-56 h-56 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute right-36 top-4 w-56 h-56 rounded-full bg-indigo-300/15 blur-3xl pointer-events-none"></div>
         <div class="absolute left-10 -top-10 w-48 h-48 rounded-full bg-white/70 blur-2xl pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col gap-4">
@@ -132,7 +214,7 @@
 
         <!-- Card 1: Tổng số dự án -->
         <div
-            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-indigo-500 bg-gradient-to-br from-white/95 via-indigo-50/20 to-white/90 shadow-xs">
+            class="glass-card kpi-card-3d kpi-pastel-indigo p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-indigo-500">
             <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                     <span
@@ -140,13 +222,13 @@
                     <div class="text-3xl font-display font-extrabold text-slate-900 mt-1" id="dashKpiProjects">{{ total_projects }}</div>
                 </div>
                 <div
-                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/20">
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="folder-kanban" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
-                <span class="text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/60 flex items-center gap-1 text-xs whitespace-nowrap"
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-indigo-200/50 text-xs">
+                <span class="text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full bg-white/80 border border-indigo-200/70 flex items-center gap-1 text-xs whitespace-nowrap"
                     id="dashKpiProjectsSub">
                     <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i> {{ total_projects }} Dự án hoạt động
                 </span>
@@ -156,7 +238,7 @@
 
         <!-- Card 2: Tổng kịch bản -->
         <div
-            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-purple-500 bg-gradient-to-br from-white/95 via-purple-50/20 to-white/90 shadow-xs">
+            class="glass-card kpi-card-3d kpi-pastel-purple p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-purple-500">
             <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                     <span
@@ -164,14 +246,14 @@
                     <div class="text-3xl font-display font-extrabold text-purple-700 mt-1" id="dashKpiTests">{{ total_tests }}</div>
                 </div>
                 <div
-                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-purple-500/20">
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="list-checks" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-purple-200/50 text-xs">
                 <span
-                    class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200/60 text-xs whitespace-nowrap"
+                    class="text-purple-700 font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-purple-200/70 text-xs whitespace-nowrap"
                     id="dashKpiTestsSub">{{ active_tests_count }} Duyệt / {{ draft_tests_count }} Nháp</span>
                 <a href="{% url 'testcases' %}" class="text-purple-600 hover:underline font-bold text-xs whitespace-nowrap">Xem DS &rarr;</a>
             </div>
@@ -179,7 +261,7 @@
 
         <!-- Card 3: Tổng phiên chạy -->
         <div
-            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-blue-500 bg-gradient-to-br from-white/95 via-blue-50/20 to-white/90 shadow-xs">
+            class="glass-card kpi-card-3d kpi-pastel-blue p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-blue-500">
             <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                     <span
@@ -187,14 +269,14 @@
                     <div class="text-3xl font-display font-extrabold text-blue-700 mt-1" id="dashKpiRuns">{{ total_runs_count }}</div>
                 </div>
                 <div
-                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-500/20">
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="play-circle" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-blue-200/50 text-xs">
                 <span
-                    class="text-blue-700 font-semibold px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/60 text-xs whitespace-nowrap"
+                    class="text-blue-700 font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-blue-200/70 text-xs whitespace-nowrap"
                     id="dashKpiRunsSub">{{ completed_runs_count }} Đạt / {{ failed_runs_count }} Lỗi</span>
                 <a href="{% url 'history' %}" class="text-blue-600 hover:underline font-bold text-xs whitespace-nowrap">Lịch sử &rarr;</a>
             </div>
@@ -202,21 +284,21 @@
 
         <!-- Card 4: Tỷ lệ Đạt trung bình -->
         <div
-            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-emerald-500 bg-gradient-to-br from-white/95 via-emerald-50/20 to-white/90 shadow-xs">
+            class="glass-card kpi-card-3d kpi-pastel-emerald p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-emerald-500">
             <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                     <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ ĐẠT TB</span>
                     <div class="text-3xl font-display font-extrabold text-emerald-600 mt-1" id="dashKpiPassRate">{{ pass_rate }}%</div>
                 </div>
                 <div
-                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/20">
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-emerald-200/50 text-xs">
                 <span
-                    class="text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-xs whitespace-nowrap"
+                    class="text-emerald-700 font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-emerald-200/70 text-xs whitespace-nowrap"
                     id="dashKpiPassRateSub" title="Phiên gần nhất đạt {{ latest_pass_rate }}% ({{ passed_tests }} Đạt / {{ failed_tests }} Lỗi)">Mới nhất: {{ latest_pass_rate }}%</span>
                 <a href="{% url 'analytics' %}" class="text-emerald-600 hover:underline font-bold text-xs whitespace-nowrap">Thống kê &rarr;</a>
             </div>
@@ -224,21 +306,21 @@
 
         <!-- Card 5: Tỷ lệ duyệt AI -->
         <div
-            class="glass-card p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-rose-500 bg-gradient-to-br from-white/95 via-rose-50/20 to-white/90 shadow-sm">
+            class="glass-card kpi-card-3d kpi-pastel-rose p-4 rounded-2xl flex flex-col justify-between border-t-4 border-t-rose-500">
             <div class="flex items-start justify-between gap-1.5">
                 <div class="min-w-0">
                     <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">TỶ LỆ DUYỆT AI</span>
                     <div class="text-3xl font-display font-extrabold text-rose-600 mt-1" id="dashKpiAiAccept">{{ ai_accept_rate }}%</div>
                 </div>
                 <div
-                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-500/20">
+                    class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="sparkles" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-rose-200/50 text-xs">
                 <span
-                    class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200/60 text-xs whitespace-nowrap"
+                    class="text-rose-700 font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-rose-200/70 text-xs whitespace-nowrap"
                     id="dashKpiAiAcceptSub">{{ approved_ai_tests|default:0 }}/{{ total_ai_tests|default:0 }} Đã duyệt</span>
                 <a href="{% url 'ai_review' %}" class="text-rose-600 hover:underline font-bold text-xs whitespace-nowrap">Màn duyệt &rarr;</a>
             </div>
@@ -253,7 +335,7 @@
     <div id="dashChartsDataContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 {% if total_runs_count == 0 %}hidden{% endif %}">
 
         <!-- Left 7 cols: Đường xu hướng 10 phiên chạy gần nhất  -->
-        <div class="lg:col-span-7 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+        <div class="lg:col-span-7 min-w-0 glass-card panel-card-3d panel-pastel-trend p-6 rounded-2xl flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 flex-nowrap">
                 <div class="min-w-0">
                     <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
@@ -276,7 +358,7 @@
         </div>
 
         <!-- Right 5 cols: Donut Phiên Gần Nhất  & Phân Bổ 4 Mức Nghiêm Trọng  -->
-        <div class="lg:col-span-5 min-w-0 glass-card p-6 rounded-2xl flex flex-col justify-between space-y-4">
+        <div class="lg:col-span-5 min-w-0 glass-card panel-card-3d panel-pastel-donut p-6 rounded-2xl flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-nowrap">
                 <div class="min-w-0">
                     <h2 style="font-size: 19px !important; line-height: 1.3 !important;"
@@ -342,7 +424,7 @@
 
     <!-- EMPTY CHARTS CONTAINER (Hiện khi dự án mới chưa có dữ liệu) -->
     <div id="dashChartsEmptyContainer"
-        class="glass-card rounded-3xl p-12 text-center border border-slate-200 bg-white {% if total_runs_count > 0 %}hidden{% endif %}">
+        class="glass-card panel-card-3d panel-pastel-table rounded-3xl p-12 text-center {% if total_runs_count > 0 %}hidden{% endif %}">
         <div class="max-w-md mx-auto space-y-4">
             <div
                 class="w-16 h-16 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner border border-indigo-100">
@@ -374,7 +456,7 @@
     <!-- ==================================================================== -->
     <!-- 4. RECENT TEST RUNS TABLE                                            -->
     <!-- ==================================================================== -->
-    <div class="glass-card rounded-2xl overflow-hidden">
+    <div class="glass-card panel-card-3d panel-pastel-table rounded-2xl overflow-hidden">
         <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
