@@ -125,17 +125,17 @@
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Lưu trạng thái &amp; hủy:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">CSDL ({{ db_engine_label|default:"TiDB Cloud Starter" }})</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Lưu trạng thái &amp; hủy:</span>
+            <span class="font-mono text-slate-900 font-semibold truncate min-w-0" title="CSDL ({{ db_engine_label|default:'TiDB Cloud Starter (MySQL 8.0)' }})">CSDL ({% if 'Starter' in db_engine_label %}TiDB Cloud{% else %}TiDB / MySQL{% endif %})</span>
           </div>
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Phiên đang chạy / chờ:</span>
-            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">{{ active_runs_count|default:0 }} RUNNING / {{ queued_runs_count|default:0 }} QUEUED</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Phiên đang chạy / chờ:</span>
+            <span class="font-mono text-indigo-600 font-semibold truncate min-w-0">{{ active_runs_count|default:0 }} RUNNING / {{ queued_runs_count|default:0 }} QUEUED</span>
           </div>
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Phục hồi khi restart:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">Tự động đối soát DB</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Phục hồi khi restart:</span>
+            <span class="font-mono text-emerald-600 font-semibold truncate min-w-0">Tự động đối soát DB</span>
           </div>
         </div>
       </div>
@@ -191,17 +191,17 @@
         </div>
 
         <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Hệ quản trị hiện tại:</span>
-            <span class="font-mono text-slate-900 font-semibold whitespace-nowrap">{{ db_engine_label|default:"TiDB Cloud Starter" }} (ACID)</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Hệ quản trị:</span>
+            <span class="font-mono text-slate-900 font-semibold truncate min-w-0" title="{{ db_engine_label|default:'TiDB Cloud Starter (MySQL 8.0)' }} (ACID)">{% if 'Starter' in db_engine_label|default:'Starter' %}TiDB Cloud{% else %}TiDB / MySQL{% endif %} (ACID)</span>
           </div>
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Mã hóa tài khoản kiểm thử:</span>
-            <span class="font-mono text-indigo-600 font-semibold whitespace-nowrap">Fernet AES-256</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Mã hóa tài khoản:</span>
+            <span class="font-mono text-indigo-600 font-semibold truncate min-w-0">Fernet AES-256</span>
           </div>
-          <div class="flex items-center justify-between text-slate-600">
-            <span class="whitespace-nowrap">Chế độ kết nối:</span>
-            <span class="font-mono text-emerald-600 font-semibold whitespace-nowrap">TLS Bền vững (VERIFY_IDENTITY)</span>
+          <div class="flex items-center justify-between gap-2 text-slate-600">
+            <span class="whitespace-nowrap shrink-0">Chế độ kết nối:</span>
+            <span class="font-mono text-emerald-600 font-semibold truncate min-w-0" title="TLS Bền vững (VERIFY_IDENTITY)">TLS (VERIFY_IDENTITY)</span>
           </div>
         </div>
       </div>
