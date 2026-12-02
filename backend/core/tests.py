@@ -1396,7 +1396,10 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         self.assertIn('escapeHtml', (tpl_dir / 'projects.html').read_text(encoding='utf-8'))
         self.assertIn('escapeHtml', (tpl_dir / 'ai_review.html').read_text(encoding='utf-8'))
         self.assertNotIn('Phiên #001', (tpl_dir / 'dashboard.html').read_text(encoding='utf-8'))
-        self.assertNotIn('TC-001: Đăng nhập', (tpl_dir / 'teststep_designer.html').read_text(encoding='utf-8'))
+        designer_tpl = (tpl_dir / 'teststep_designer.html').read_text(encoding='utf-8')
+        self.assertNotIn('TC-001: Đăng nhập', designer_tpl)
+        self.assertNotIn('|safe', designer_tpl)
+        self.assertIn("JSON.parse('{{ testcases_json|escapejs }}'", designer_tpl)
 
         # ai_review khi 0 ca AI thật không được hiển thị 3 thẻ mock TC-019..021
         rev_empty = c.get('/ai-review/')
