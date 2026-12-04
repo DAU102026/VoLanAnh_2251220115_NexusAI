@@ -209,9 +209,9 @@ class TestCaseSchema(BaseModel):
 # ==============================================================================
 DEFAULT_GEMINI_FALLBACK_MODELS = [
     'gemini-3.5-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
+    'gemini-flash-lite-latest',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash',
 ]
 
 
@@ -482,7 +482,7 @@ CHỈ TRẢ VỀ DUY NHẤT CHUỖI JSON ARRAY HỢP LỆ, KHÔNG BỌC TRONG MA
                         f"Vui lòng tự sửa lỗi và đảm bảo trả về chuỗi JSON array hợp lệ, tuân thủ 100% Pydantic Schema."
                     )
 
-                response = model.generate_content(current_prompt, request_options={'timeout': 35})
+                response = model.generate_content(current_prompt, request_options={'timeout': 60})
                 raw_text = response.text
                 usage = getattr(response, 'usage_metadata', None)
                 p_tok = getattr(usage, 'prompt_token_count', 0) if usage else max(1, len(current_prompt) // 4)
