@@ -36,7 +36,7 @@ Hệ thống NexusAI áp dụng mô hình phân quyền **2 Tầng độc lập*
 ### 2.1. Động Cơ Sinh Kịch Bản AI & Quét DOM
 
 #### `POST /api/ai-generate/`
-Kích hoạt tiến trình quét DOM và sinh kịch bản kiểm thử E2E thông qua Google Gemini AI (`gemini-3.5-flash-lite`, kèm chuỗi mô hình dự phòng `gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash`), sau đó tự động thẩm định chất lượng 5 Cấp (NFR-9). Thực thi nền qua `ThreadPoolExecutor` (giới hạn 2 AI Job đồng thời, timeout 180s, trạng thái & tín hiệu hủy lưu trong CSDL).
+Kích hoạt tiến trình quét DOM và sinh kịch bản kiểm thử E2E thông qua Google Gemini AI (`gemini-3.5-flash-lite`, kèm chuỗi mô hình dự phòng `gemini-flash-lite-latest -> gemini-3.8-flash -> gemini-3.5-flash`), sau đó tự động thẩm định chất lượng 5 Cấp (NFR-9). Thực thi nền qua `ThreadPoolExecutor` (giới hạn 2 AI Job đồng thời, timeout 180s, trạng thái & tín hiệu hủy lưu trong CSDL).
 
 - **Quyền hạn:** `OWNER`, `QA_LEAD`, `QA_ENGINEER`
 - **Request Body (JSON):**
@@ -274,9 +274,9 @@ Endpoint giám sát trạng thái sức khỏe hạ tầng (Health Check Probe) 
       "model": "gemini-3.5-flash-lite",
       "fallback_models": [
         "gemini-3.5-flash-lite",
-        "gemini-2.5-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash"
+        "gemini-flash-lite-latest",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash"
       ]
     },
     "worker": {
