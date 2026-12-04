@@ -259,7 +259,20 @@ def _launch_chromium(playwright_ctx):
         elif os.path.exists('/opt/render/project/src'):
             os.environ['PLAYWRIGHT_BROWSERS_PATH'] = str(project_pw)
 
-    launch_args = ['--no-sandbox', '--disable-dev-shm-usage']
+    launch_args = [
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-sync',
+        '--disable-default-apps',
+        '--mute-audio',
+        '--no-first-run',
+        '--js-flags=--max-old-space-size=128',
+    ]
+    if os.name != 'nt':
+        launch_args.extend(['--no-zygote', '--renderer-process-limit=1'])
     exe_path = getattr(playwright_ctx.chromium, 'executable_path', None)
     if isinstance(exe_path, str) and exe_path and not os.path.exists(exe_path):
         with _PW_INSTALL_LOCK:
