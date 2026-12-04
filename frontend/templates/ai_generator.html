@@ -6,35 +6,30 @@
 <div class="space-y-6">
 
     <!-- ==================================================================== -->
-    <!-- 1. HEADER BAR (Chuẩn thiết kế NexusAI - Không viền khung đen/tím)    -->
+    <!-- 1. HEADER BAR (Thẳng hàng với khung, đồng bộ layout các trang khác)  -->
     <!-- ==================================================================== -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
-        <div class="space-y-1.5">
-            <div class="flex items-center gap-2 flex-wrap">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
+                    class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
+                    Quét DOM &amp; Sinh Kịch Bản AI
+                </h1>
                 <span
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center gap-1 shadow-2xs">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
-                    Trí Tuệ Nhân Tạo Sinh Kịch Bản (HITL)
-                </span>
-                <span
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-mono">
-                    Gemini 3.5 Flash-Lite
+                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/85 text-purple-700 border border-purple-200/80 shadow-2xs">
+                    <i data-lucide="sparkles" class="w-3 h-3 text-purple-600"></i>
+                    HITL
                 </span>
             </div>
-            <h1 style="font-size: 25px !important; line-height: 1.25 !important;"
-                class="text-2xl font-display font-extrabold text-slate-900 tracking-tight">
-                Quét DOM & Sinh Kịch Bản AI
-            </h1>
-            <p class="text-xs text-slate-500">
-                Thu thập cây DOM động qua Playwright Chromium và tự động sinh kịch bản kiểm thử E2E với mô hình Google
-                Gemini 3.5 Flash-Lite.
+            <p class="text-xs text-slate-500 mt-1">
+                Thu thập cây DOM động qua Playwright Chromium và tự động sinh kịch bản kiểm thử E2E với mô hình Google Gemini 3.5 Flash-Lite.
             </p>
         </div>
 
         <!-- Quick Action: Chuyển sang màn duyệt -->
         <div class="shrink-0 flex items-center gap-3">
             <a href="{% url 'ai_review' %}"
-                class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/90 text-xs font-bold transition flex items-center gap-2 shadow-2xs">
+                class="px-4 py-2 rounded-xl bg-white/95 hover:bg-purple-50 text-purple-700 border border-purple-200/90 text-xs font-bold transition flex items-center gap-2 shadow-xs whitespace-nowrap">
                 <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
                 <span>Màn Duyệt Kịch Bản ({{ draft_count|default:0 }} Chờ Duyệt)</span>
             </a>
