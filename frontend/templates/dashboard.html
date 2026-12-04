@@ -559,8 +559,8 @@
                             {% endif %}
                         </td>
                     </tr>
-                    {% empty %}
-                    <tr id="dashRunsEmptyRow">
+                    {% endfor %}
+                    <tr id="dashRunsEmptyRow" class="{% if recent_runs %}hidden{% endif %}">
                         <td colspan="7" class="py-12 text-center bg-white">
                             <div class="max-w-sm mx-auto space-y-2">
                                 <i data-lucide="inbox" class="w-8 h-8 text-slate-300 mx-auto"></i>
@@ -569,7 +569,6 @@
                             </div>
                         </td>
                     </tr>
-                    {% endfor %}
                 </tbody>
             </table>
         </div>
@@ -613,10 +612,10 @@
                 btnData.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
             }
 
-            chartsData.classList.add('hidden');
-            chartsEmpty.classList.remove('hidden');
+            if (chartsData) chartsData.classList.add('hidden');
+            if (chartsEmpty) chartsEmpty.classList.remove('hidden');
             runsRows.forEach(r => r.classList.add('hidden'));
-            runsEmptyRow.classList.remove('hidden');
+            if (runsEmptyRow) runsEmptyRow.classList.remove('hidden');
 
             if (kpiProjects) kpiProjects.textContent = '0';
             if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<span class="text-slate-400">Chưa tạo dự án</span>';
@@ -629,8 +628,8 @@
             if (kpiAiAccept) kpiAiAccept.textContent = '0.0%';
             if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '0/0 kịch bản';
 
-            heroTitle.textContent = 'Khởi Tạo Kiểm Thử E2E';
-            heroSub.textContent = 'Chưa có kịch bản kiểm thử. Quét URL ứng dụng để AI tự động phân tích DOM và sinh kịch bản đầu tiên.';
+            if (heroTitle) heroTitle.textContent = 'Khởi Tạo Kiểm Thử E2E';
+            if (heroSub) heroSub.textContent = 'Chưa có kịch bản kiểm thử. Quét URL ứng dụng để AI tự động phân tích DOM và sinh kịch bản đầu tiên.';
         } else {
             // Style active tab Data
             if (btnEmpty && btnData) {
@@ -638,10 +637,10 @@
                 btnEmpty.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition duration-150";
             }
 
-            chartsData.classList.remove('hidden');
-            chartsEmpty.classList.add('hidden');
+            if (chartsData) chartsData.classList.remove('hidden');
+            if (chartsEmpty) chartsEmpty.classList.add('hidden');
             runsRows.forEach(r => r.classList.remove('hidden'));
-            runsEmptyRow.classList.add('hidden');
+            if (runsEmptyRow) runsEmptyRow.classList.add('hidden');
 
             if (kpiProjects) kpiProjects.textContent = '{{ total_projects }}';
             if (kpiProjectsSub) kpiProjectsSub.innerHTML = '<i data-lucide="check-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i> {{ total_projects }} Dự án hoạt động';
@@ -654,8 +653,8 @@
             if (kpiAiAccept) kpiAiAccept.textContent = '{{ ai_accept_rate }}%';
             if (kpiAiAcceptSub) kpiAiAcceptSub.textContent = '{{ approved_ai_tests|default:0 }}/{{ total_ai_tests|default:0 }} Đã duyệt';
 
-            heroTitle.textContent = 'Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI';
-            heroSub.textContent = 'Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.';
+            if (heroTitle) heroTitle.textContent = 'Trung Tâm Tự Động Hóa Kiểm Thử Web Bằng AI';
+            if (heroSub) heroSub.textContent = 'Khám phá cấu trúc DOM ứng dụng web, tự động sinh kịch bản kiểm thử E2E thông minh và thực thi kiểm thử hồi quy tốc độ cao với báo cáo trực quan thời gian thực.';
         }
         if (window.lucide) lucide.createIcons();
     }

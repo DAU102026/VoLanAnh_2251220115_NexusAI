@@ -109,7 +109,7 @@
         {% if auth_error %}
         <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">{{ auth_error }}</div>
         {% endif %}
-        <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="email">Tên Đăng Nhập Hoặc Email</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">✉</span><input class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500" id="email" name="email" placeholder="admin hoặc admin@example.com" type="text" value="" required></div></div>
+        <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="email">Tên Đăng Nhập Hoặc Email</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">✉</span><input class="w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500" id="email" name="email" placeholder="Nhập tên đăng nhập hoặc email" type="text" value="" required></div></div>
         <div><label class="block text-[11px] font-bold tracking-wider text-slate-700 uppercase mb-1.5" for="password">Mật Khẩu</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">🔒</span><input class="w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 bg-white/75 border border-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/40 focus:border-sky-500 tracking-wider" id="password" name="password" placeholder="••••••••" type="password" value="" required><button aria-label="Hiện/ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3.5 text-slate-400 hover:text-sky-600" id="togglePassword" type="button">◉</button></div></div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1"><label class="flex items-center gap-2 cursor-pointer"><input checked class="w-4 h-4 rounded text-sky-600" name="remember" type="checkbox"><span class="text-xs font-medium text-slate-600">Ghi nhớ phiên đăng nhập</span></label><span class="text-xs text-slate-400">Tài khoản cấp bởi Quản trị viên</span></div>
         <button class="w-full mt-2 py-3 px-5 custom-gradient-btn text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all hover:scale-[1.02]" type="submit">Đăng Nhập Hệ Thống <span>→</span></button>
@@ -117,7 +117,7 @@
       <footer class="mt-6 text-center text-xs text-slate-400">Hệ thống kiểm thử tự động nội bộ. Liên hệ Quản trị viên để được cấp quyền truy cập.</footer>
     </section>
   </main>
-  <aside class="mt-4 text-center text-xs text-slate-500 font-medium">Bản quyền © 2025 <span class="font-semibold text-slate-700">NexusAI</span>. Tự động hóa kiểm thử thế hệ mới.</aside>
+  <aside class="mt-4 text-center text-xs text-slate-500 font-medium">Bản quyền © 2026 <span class="font-semibold text-slate-700">NexusAI</span>. Tự động hóa kiểm thử thế hệ mới.</aside>
   <script>
     const passwordInput = document.getElementById('password');
     document.getElementById('togglePassword').addEventListener('click', () => { passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password'; });
