@@ -737,7 +737,7 @@ class RBACAndSecurityTests(TestCase):
                 tried_models.append(self.model_name)
                 if self.model_name == 'gemini-3.5-flash-lite':
                     raise RuntimeError("429 ResourceExhausted: Quota exceeded")
-                if self.model_name == 'gemini-2.5-flash-lite':
+                if self.model_name == 'gemini-flash-lite-latest':
                     raise RuntimeError("404 Model not found")
                 class MockResp:
                     usage_metadata = None
@@ -784,8 +784,8 @@ class RBACAndSecurityTests(TestCase):
                     with patch('core.services.time.sleep', return_value=None):
                         cases, _, usage = scrape_and_analyze('https://www.saucedemo.com')
 
-        self.assertEqual(tried_models, ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])
-        self.assertEqual(usage['model'], 'gemini-2.5-flash')
+        self.assertEqual(tried_models, ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash'])
+        self.assertEqual(usage['model'], 'gemini-3.8-flash')
         self.assertEqual(cases[0]['name'], 'TC-Fallback Model Success')
 
     def test_async_ai_generate_and_cancel_db_state(self):
@@ -900,7 +900,7 @@ class RBACAndSecurityTests(TestCase):
         self.assertIn('ThreadPoolExecutor', data['worker']['engine'])
         self.assertNotIn('Celery', data['worker']['engine'])
         self.assertNotIn('Redis', data['worker']['engine'])
-        self.assertIn('gemini-2.5-flash-lite', data['gemini']['fallback_models'])
+        self.assertIn('gemini-flash-lite-latest', data['gemini']['fallback_models'])
 
     def test_tidb_cloud_ssl_options_auto_configured(self):
         """Kiểm tra cấu hình TLS VERIFY_IDENTITY + CA bundle tự động cho TiDB Cloud Starter."""
