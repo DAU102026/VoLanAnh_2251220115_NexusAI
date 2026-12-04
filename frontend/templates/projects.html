@@ -15,7 +15,7 @@
                 Quản Lý Dự Án Kiểm Thử
             </h1>
             <p class="text-xs text-slate-500 mt-1">
-                Quản lý ứng dụng web mục tiêu, cấu hình tài khoản test mã hóa AES-256 và chính sách lưu trữ an toàn.
+                Quản lý ứng dụng web mục tiêu, cấu hình tài khoản test mã hóa Fernet (AES-128-CBC + HMAC-SHA256) và chính sách lưu trữ an toàn.
             </p>
         </div>
 
@@ -104,7 +104,7 @@
                             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
                             <span>Bảo vệ an toàn SSRF</span>
                         </span>
-                        <span class="font-mono text-[10px] text-indigo-700 font-bold">Mã hóa AES-256</span>
+                        <span class="font-mono text-[10px] text-indigo-700 font-bold" title="Mã hóa đối xứng Fernet (AES-128-CBC + HMAC-SHA256)">Fernet (AES-128-CBC)</span>
                     </div>
                 </div>
 
