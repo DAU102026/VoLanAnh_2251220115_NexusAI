@@ -16,7 +16,7 @@ Hệ thống NexusAI áp dụng mô hình phân quyền **2 Tầng độc lập*
    - `USER`: Người dùng tiêu chuẩn, quyền hạn được giới hạn nghiêm ngặt theo vai trò tại từng dự án cụ thể (FR-2.5).
 
 2. **Tầng 2 — Vai trò Dự án (Project-Level Role)**:
-   - `OWNER`: Chủ sở hữu dự án, toàn quyền cấu hình URL, tài khoản test AES-256, phân quyền thành viên và xóa dự án.
+   - `OWNER`: Chủ sở hữu dự án, toàn quyền cấu hình URL, tài khoản test mã hóa Fernet (AES-128-CBC + HMAC-SHA256), phân quyền thành viên và xóa dự án.
    - `QA_LEAD`: Trưởng nhóm kiểm thử, quyền duyệt/từ chối kịch bản AI (`APPROVE_ROLES`), kích hoạt và hủy phiên chạy test.
    - `QA_ENGINEER`: Kỹ sư kiểm thử, quyền tạo/sửa kịch bản, kích hoạt chạy test (`EXECUTE_ROLES`), xem báo cáo.
    - `DEVELOPER`: Lập trình viên, quyền xem kịch bản, xem kết quả lỗi và log chi tiết.
@@ -185,7 +185,7 @@ Kích hoạt phiên thực thi kiểm thử tự động tuần tự từng kị
     "browser_type": "chromium"
   }
   ```
-- **Bảo mật:** Hệ thống tự động giải mã thông tin đăng nhập dự án bằng khóa Fernet AES-256 để điền vào các placeholder `{{username}}`/`{{password}}`. Tuyệt đối không lưu lộ thông tin này ra log.
+- **Bảo mật:** Hệ thống tự động giải mã thông tin đăng nhập dự án bằng khóa Fernet (AES-128-CBC kèm HMAC-SHA256) để điền vào các placeholder `{{username}}`/`{{password}}`. Tuyệt đối không lưu lộ thông tin này ra log.
 - **Response 202 Accepted:**
   ```json
   {

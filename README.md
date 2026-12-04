@@ -216,7 +216,7 @@ Hệ thống cung cấp:
 - Quản lý tài khoản người dùng và trạng thái kích hoạt tài khoản.
 - Phân định rõ ràng kiến trúc phân quyền 2 tầng: Tầng Hệ thống (System RBAC) và Tầng Dự án (Project RBAC).
 - Quản lý thành viên theo từng dự án độc lập qua bảng liên kết `ProjectMember`, đảm bảo cô lập dữ liệu và bảo mật thông tin giữa các nhóm phát triển.
-- Quản lý biến xác thực kiểm thử an toàn (`{{username}}`, `{{password}}`) mã hóa AES-256.
+- Quản lý biến xác thực kiểm thử an toàn (`{{username}}`, `{{password}}`) mã hóa đối xứng Fernet (AES-128-CBC + HMAC-SHA256).
 - Giám sát trạng thái hoạt động của các dịch vụ hạ tầng (`ThreadPoolExecutor` Workers, Hàng đợi CSDL, Playwright Engine, Gemini API, MySQL 8.0).
 
 ---
@@ -326,7 +326,7 @@ Hệ thống cung cấp:
 
 1. **Project Owner (Chủ sở hữu dự án):**
    - Là người khởi tạo dự án hoặc được chuyển nhượng quyền sở hữu.
-   - Toàn quyền cấu hình URL website mục tiêu, thiết lập thông tin đăng nhập kiểm thử `{{username}}`, `{{password}}` (mã hóa AES-256).
+   - Toàn quyền cấu hình URL website mục tiêu, thiết lập thông tin đăng nhập kiểm thử `{{username}}`, `{{password}}` (mã hóa đối xứng Fernet AES-128-CBC + HMAC-SHA256).
    - Quản lý danh sách thành viên dự án: mời thành viên mới, phân bổ hoặc điều chỉnh vai trò, xóa thành viên khỏi dự án.
    - Thực hiện xóa mềm dự án (`is_deleted=True`, chuyển vào Thùng rác) hoặc khôi phục dự án.
 

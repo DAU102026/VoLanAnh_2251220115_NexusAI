@@ -261,7 +261,7 @@
         </div>
     </div>
 
-    <!-- TAB 3: CẤU HÌNH DỰ ÁN & SỬA DỰ ÁN (Mật khẩu mã hóa đối xứng AES-256 dạng ••••) -->
+    <!-- TAB 3: CẤU HÌNH DỰ ÁN & SỬA DỰ ÁN (Mật khẩu mã hóa đối xứng Fernet AES-128-CBC + HMAC-SHA256 dạng ••••) -->
     <div id="tab-content-config" class="space-y-4 hidden">
         <div class="glass-card p-6 rounded-2xl space-y-4 max-w-2xl border border-slate-200">
             <h3 class="font-display font-bold text-base text-slate-900">Cấu Hình Chung Dự Án (Chỉnh Sửa)</h3>
@@ -285,13 +285,13 @@
 
                 
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-slate-800 text-[11px] uppercase flex items-center gap-1.5">
                             <i data-lucide="lock" class="w-3.5 h-3.5 text-indigo-600"></i>
-                            Tài Khoản Kiểm Thử (Mã Hóa AES-256)
+                            Tài Khoản Kiểm Thử (Mã Hóa Fernet)
                         </span>
-                        <span class="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            AES-256 Encrypted
+                        <span class="text-[10px] text-emerald-700 font-mono font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200" title="Mã hóa đối xứng Fernet (AES-128-CBC + HMAC-SHA256)">
+                            Fernet (AES-128-CBC + HMAC-SHA256)
                         </span>
                     </div>
 
@@ -306,7 +306,7 @@
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-500">
-                        * Mật khẩu kiểm thử được mã hóa đối xứng chuẩn AES-256 trong CSDL, không bao giờ in ra bản rõ trên giao diện hoặc file log.
+                        * Mật khẩu kiểm thử được mã hóa đối xứng bằng Fernet (AES-128-CBC kèm HMAC-SHA256) trong CSDL, không bao giờ in ra bản rõ trên giao diện hoặc file log.
                     </p>
                 </div>
 

@@ -5,7 +5,7 @@
 - **Mã số sinh viên (MSSV):** 2251220115  
 - **Lớp chuyên ngành:** 22CT3  
 - **Khoa:** Công Nghệ Thông Tin – Trường Đại học Kiến Trúc Đà Nẵng  
-- **Ngày cập nhật:** 28/11/2026  
+- **Ngày cập nhật:** 04/12/2026  
 
 ---
 
@@ -14,7 +14,8 @@
 - **Đường dẫn Web trực tuyến (Live Deployment URL):**  
   👉 **[https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)**
 - **Kho mã nguồn GitHub chính thức (Official Repository):**  
-  👉 **[https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git](https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git)** (Nhánh nộp bài: `dev`)
+  👉 **[https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git](https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git)** (Nhánh deploy production: `main`, nhánh phát triển: `dev`)
+- **Mã commit bản đang chạy trên Render (`main`):** `0da675b` *(cập nhật từ nhánh `dev` sau các chỉnh sửa giao diện 02/12–04/12; nếu Render tự động deploy lại theo commit mới hơn trên `main`, đối chiếu mã commit đầu nhánh `main`)*.
 - **Hạ tầng triển khai (Cloud Infrastructure):** Render Cloud Web Service (Linux Container Ubuntu, Singapore Region).
 - **Ngăn xếp công nghệ (Technology Stack):**
   - **Backend:** Python 3.12, Django 5.1, Gunicorn WSGI Server (`--workers 1 --threads 8`), WhiteNoise Static Asset Engine, `ThreadPoolExecutor` đa luồng lưu trạng thái & tín hiệu hủy trực tiếp trong CSDL (giới hạn 4 TestRun / 2 AI Job song song, timeout 300s / 180s).
@@ -24,7 +25,7 @@
   - **Cơ sở dữ liệu (Database Engine):** **TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua `DATABASE_URL` TLS `VERIFY_IDENTITY` trên cổng `4000`)**. Nạp sẵn dữ liệu nền từ `demo_seed.json` (`seed_demo_data`): 5 tài khoản mẫu, 4 dự án hoạt động (1 dự án trong thùng rác) và 18 kịch bản nền `ACTIVE` do người viết (`AIGenerationJob` và `TestRun`/`TestResult` phát sinh khi chạy thật).
 
 > [!IMPORTANT]
-> **Làm sạch CSDL & nạp lại seed nền:** Đã xóa sạch toàn bộ dữ liệu cũ trên CSDL TiDB Cloud Starter và nạp lại bộ dữ liệu nền từ `demo_seed.json` vào ngày **28/11/2026** (bằng cách xóa toàn bộ bản ghi trong CSDL rồi chạy lại `python backend/manage.py migrate` và `python backend/manage.py seed_demo_data`). Chương thực nghiệm chỉ lấy số liệu từ các AI Job và phiên chạy (`TestRun`) phát sinh thật sau thời điểm ngày **28/11/2026**.
+> **Làm sạch CSDL & nạp lại seed nền:** Đã xóa sạch toàn bộ dữ liệu cũ trên CSDL TiDB Cloud Starter (`flush --no-input`) và nạp lại bộ dữ liệu nền từ `demo_seed.json` vào ngày **04/12/2026** bằng lệnh `python backend/manage.py seed_demo_data` (kèm đặt lại mốc thời gian `created_at`/`updated_at` của 18 kịch bản nền sang **04/12/2026**). Chương thực nghiệm chỉ lấy số liệu từ các AI Job và phiên chạy (`TestRun`) phát sinh thật sau thời điểm ngày **04/12/2026**.
 
 > [!NOTE]  
 > **Lưu ý về cơ chế Render Free Tier (Spin Down & CSDL Bền Vững):**  
@@ -39,19 +40,19 @@ Hệ thống tuân thủ thiết kế phân quyền 2 tầng độc lập (**Two
 - **Tầng 1 - Vai trò Hệ thống (System IAM Role):** Phân định tài khoản cấp hệ thống gồm `Administrator` (Toàn quyền quản trị tài khoản, cấu hình hạ tầng, xóa vĩnh viễn dự án) và `Standard User` (Người dùng tiêu chuẩn, có quyền tạo không gian dự án mới).
 - **Tầng 2 - Vai trò Không gian Dự án (Project Workspace Role):** Phân quyền nghiệp vụ kiểm thử bên trong từng dự án gồm 5 vai trò: `Owner`, `QA Lead`, `QA Engineer`, `Developer`, `Viewer`.
 
-Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với ma trận phân quyền 2 tầng để Thầy/Cô nghiệm thu:
+Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với ma trận phân quyền 2 tầng để Thầy/Cô nghiệm thu *(mật khẩu đăng nhập được cung cấp riêng trong tài liệu nộp cho Thầy/Cô, không lưu trong repository)*:
 
-| STT | Tên đăng nhập | Mật khẩu dùng thử | Tầng 1: Vai trò Hệ thống (System IAM) | Tầng 2: Vai trò Dự án (Project Role) | Quyền hạn & Phạm vi kiểm thử chi tiết |
-| :---: | :--- | :--- | :---: | :---: | :--- |
-| **1** | `admin` | `password123` | **Administrator** | **Project Owner** | **Toàn quyền hệ thống & dự án:** Quản trị IAM (`/iam/`), Cài đặt hạ tầng (`/settings/`, `/super-admin/`), Xóa vĩnh viễn dự án trong thùng rác, tạo/xóa kịch bản, chạy test. |
-| **2** | `qalead` | `password123` | **Standard User** | **QA Lead** | **Trưởng nhóm QA:** Tạo/sửa dự án, **Toàn quyền phê duyệt kịch bản AI (`DRAFT` -> `ACTIVE`)**, chỉnh sửa kịch bản, phân công tài nguyên kiểm thử. |
-| **3** | `qa_engineer` | `password123` | **Standard User** | **QA Engineer** | **Kỹ sư kiểm thử tự động:** Quét cấu trúc DOM, gọi Gemini AI sinh test, biên tập TestStep, kích hoạt phiên chạy (`TestRun`), hủy phiên chạy (`CANCELLED`). |
-| **4** | `developer` | `password123` | **Standard User** | **Developer** | **Lập trình viên:** Tra cứu chi tiết lỗi kiểm thử, xem log từng bước thực thi (Failure Traceback), xem và tải ảnh chụp màn hình bằng chứng lỗi (Screenshot). |
-| **5** | `viewer` | `password123` | **Standard User** | **Viewer** | **Khách quan sát:** Chỉ xem (Read-only): Bảng điều khiển KPI Dashboard, danh sách kịch bản và báo cáo phân tích; Không có quyền sửa đổi hay kích hoạt chạy test. |
+| STT | Tên đăng nhập | Tầng 1: Vai trò Hệ thống (System IAM) | Tầng 2: Vai trò Dự án (Project Role) | Quyền hạn & Phạm vi kiểm thử chi tiết |
+| :---: | :--- | :---: | :---: | :--- |
+| **1** | `admin` | **Administrator** | **Project Owner** | **Toàn quyền hệ thống & dự án:** Quản trị IAM (`/iam/`), Cài đặt hạ tầng (`/settings/`, `/super-admin/`), Xóa vĩnh viễn dự án trong thùng rác, tạo/xóa kịch bản, chạy test. |
+| **2** | `qalead` | **Standard User** | **QA Lead** | **Trưởng nhóm QA:** Tạo/sửa dự án, **Toàn quyền phê duyệt kịch bản AI (`DRAFT` -> `ACTIVE`)**, chỉnh sửa kịch bản, phân công tài nguyên kiểm thử. |
+| **3** | `qa_engineer` | **Standard User** | **QA Engineer** | **Kỹ sư kiểm thử tự động:** Quét cấu trúc DOM, gọi Gemini AI sinh test, biên tập TestStep, kích hoạt phiên chạy (`TestRun`), hủy phiên chạy (`CANCELLED`). |
+| **4** | `developer` | **Standard User** | **Developer** | **Lập trình viên:** Tra cứu chi tiết lỗi kiểm thử, xem log từng bước thực thi (Failure Traceback), xem và tải ảnh chụp màn hình bằng chứng lỗi (Screenshot). |
+| **5** | `viewer` | **Standard User** | **Viewer** | **Khách quan sát:** Chỉ xem (Read-only): Bảng điều khiển KPI Dashboard, danh sách kịch bản và báo cáo phân tích; Không có quyền sửa đổi hay kích hoạt chạy test. |
 
 > [!WARNING]  
 > **Lưu ý Bảo mật & Kế hoạch Đổi Mật khẩu Sau Buổi Nghiệm thu:**  
-> Nhằm tạo điều kiện thuận tiện cho Thầy/Cô đăng nhập kiểm thử trong buổi bảo vệ, 5 tài khoản mẫu dùng mật khẩu tạm `password123`.  
+> Mật khẩu tạm của 5 tài khoản mẫu chỉ được đính kèm trong **tài liệu nộp riêng cho Thầy/Cô** phục vụ buổi bảo vệ.  
 > Do tài khoản `admin` sở hữu quyền Administrator cấp cao nhất (quản trị tài khoản và xóa dự án), **ngay sau buổi chấm đồ án, sinh viên chạy lệnh `python backend/manage.py rotate_demo_passwords` (hoặc thêm `--deactivate`) trên Render Shell để đổi toàn bộ mật khẩu và hủy các phiên đăng nhập đang mở.**
 
 ---
@@ -60,11 +61,9 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 
 ### Bước 1: Đăng nhập hệ thống & Kiểm chứng bảo mật phân quyền (RBAC)
 1. Mở trình duyệt và truy cập: **`https://nexusai-ecof.onrender.com/auth/`** (hoặc truy cập trang chủ, hệ thống sẽ tự động chuyển hướng đến màn hình Đăng Nhập).
-2. Nhập thông tin tài khoản mẫu:
-   - **Tài khoản:** `admin`
-   - **Mật khẩu:** `password123`
+2. Nhập thông tin tài khoản `admin` cùng mật khẩu được cung cấp trong tài liệu nộp riêng cho Thầy/Cô.
 3. Nhấn **Đăng Nhập** để vào Bảng Điều Khiển Tổng Quan.
-4. *Kiểm chứng bảo mật RBAC*: Đăng xuất và đăng nhập lại bằng tài khoản `viewer` (`viewer` / `password123`), sau đó thử gõ trực tiếp URL `https://nexusai-ecof.onrender.com/iam/` hoặc `https://nexusai-ecof.onrender.com/super-admin/` trên thanh địa chỉ. Hệ thống sẽ ngay lập tức chặn lại và hiển thị màn hình cảnh báo **403 Forbidden** chuyên nghiệp.
+4. *Kiểm chứng bảo mật RBAC*: Đăng xuất và đăng nhập lại bằng tài khoản `viewer` (với mật khẩu trong tài liệu nộp cho Thầy/Cô), sau đó thử gõ trực tiếp URL `https://nexusai-ecof.onrender.com/iam/` hoặc `https://nexusai-ecof.onrender.com/super-admin/` trên thanh địa chỉ. Hệ thống sẽ ngay lập tức chặn lại và hiển thị màn hình cảnh báo **403 Forbidden** chuyên nghiệp.
 
 ---
 
@@ -154,7 +153,7 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
    - Tích hợp lớp kiểm tra bảo mật `SSRFGuard` tự động phân giải DNS và chặn mọi dải IP Private/Loopback (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, `169.254.169.254`), ngăn chặn việc lợi dụng hệ thống để quét mạng nội bộ máy chủ.
 3. **Mã Hóa Dữ Liệu An Toàn:**
    - Mật khẩu người dùng được băm an toàn bằng thuật toán chuẩn công nghiệp `PBKDF2 SHA-256`.
-   - Thông tin tài khoản đăng nhập website kiểm thử được mã hóa đối xứng bằng thuật toán `AES-256` trước khi lưu vào CSDL.
+   - Thông tin tài khoản đăng nhập website kiểm thử được mã hóa đối xứng bằng thuật toán `Fernet (AES-128-CBC kèm HMAC-SHA256)` trước khi lưu vào CSDL.
 4. **Trải Nghiệm Người Dùng (Modern Glassmorphism UI):**
    - Giao diện thiết kế theo phong cách Glassmorphism sống động với Tailwind CSS, hiệu ứng bóng mờ cao cấp, tương thích đa kích thước màn hình.
    - Đã tối ưu hóa bố cục giao diện với CSS dịch khung làm việc `-3vw` sang trái, giải quyết triệt để vấn đề che khuất nội dung khi phóng to/thu nhỏ trình duyệt ở mức 90%.
