@@ -109,9 +109,9 @@ Mô hình AI sử dụng (Ưu tiên chính + Chuỗi dự phòng theo thứ tự
 - **Mô hình chính:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`).
 - **Thứ tự tự động chuyển mô hình dự phòng khi gặp lỗi (404/429/503/504/Timeout):**
   1. `gemini-3.5-flash-lite` (Ưu tiên 1 — Tối ưu tốc độ và chi phí)
-  2. `gemini-2.5-flash-lite` (Dự phòng 1 — Cân bằng hiệu năng)
-  3. `gemini-2.5-flash` (Dự phòng 2 — Suy luận tác vụ phức tạp)
-  4. `gemini-2.0-flash` (Dự phòng 3 — Dự phòng cuối cùng)
+  2. `gemini-flash-lite-latest` (Dự phòng 1 — Cân bằng hiệu năng)
+  3. `gemini-3.8-flash` (Dự phòng 2 — Suy luận tác vụ phức tạp)
+  4. `gemini-3.5-flash` (Dự phòng 3 — Dự phòng cuối cùng)
 - Mô hình thực tế sinh kết quả được lưu chính xác vào cột `AIGenerationJob.model_name` để đảm bảo tính trung thực khi đo đạc thực nghiệm.
 - Ước tính token: Mỗi request tiêu thụ khoảng 1.300–1.500 tokens input (Prompt + 30 DOM elements) và 800–1.200 tokens output (JSON test cases) -> Tổng khoảng 2.100–2.700 tokens/request.
 - Quota & Giới hạn: Hạn mức Free Tier 15 RPM (Requests Per Minute) và 1.500 RPD (Requests Per Day). Hệ thống thiết lập độ trễ (delay) hợp lý khi retry và xác thực đầu ra qua Pydantic Schema.

@@ -1410,7 +1410,7 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
 
         # ai_review hiển thị đúng model_name từ generation_job (kể cả khi dùng model dự phòng)
         fb_job = AIGenerationJob.objects.create(
-            project=self.p1, target_url='https://a.example.com', status='COMPLETED', model_name='gemini-2.5-flash-lite'
+            project=self.p1, target_url='https://a.example.com', status='COMPLETED', model_name='gemini-flash-lite-latest'
         )
         CoreTestCase.objects.create(
             project=self.p1, name='AI fallback test', is_ai_generated=True, generation_job=fb_job, status='DRAFT'
@@ -1418,7 +1418,7 @@ class FixedTestCaseCodeAndDemoAccountTests(TestCase):
         rev_real = c.get('/ai-review/')
         self.assertEqual(rev_real.status_code, 200)
         rev_real_html = rev_real.content.decode('utf-8')
-        self.assertIn('Mô hình: gemini-2.5-flash-lite', rev_real_html)
+        self.assertIn('Mô hình: gemini-flash-lite-latest', rev_real_html)
         self.assertNotIn('Dữ liệu (25)', rev_real_html)
         self.assertIn('Dữ liệu (1)', rev_real_html)
 

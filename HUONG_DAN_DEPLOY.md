@@ -20,7 +20,7 @@
 - **Ngăn xếp công nghệ (Technology Stack):**
   - **Backend:** Python 3.12, Django 5.1, Gunicorn WSGI Server (`--workers 1 --threads 8`), WhiteNoise Static Asset Engine, `ThreadPoolExecutor` đa luồng lưu trạng thái & tín hiệu hủy trực tiếp trong CSDL (giới hạn 4 TestRun / 2 AI Job song song, timeout 300s / 180s).
   - **Frontend:** HTML5, Tailwind CSS Modern Glassmorphism, Chart.js, Lucide Icons.
-  - **AI Engine:** Tích hợp Google Gemini AI (`gemini-3.5-flash-lite` kèm chuỗi dự phòng `gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-2.0-flash`) sinh kịch bản kiểm thử tự động E2E.
+  - **AI Engine:** Tích hợp Google Gemini AI (`gemini-3.5-flash-lite` kèm chuỗi dự phòng `gemini-flash-lite-latest -> gemini-3.8-flash -> gemini-3.5-flash`) sinh kịch bản kiểm thử tự động E2E.
   - **Automation Core:** Playwright Engine điều phối Chromium Headless Runner.
   - **Cơ sở dữ liệu (Database Engine):** **TiDB Cloud Starter (tương thích MySQL 8.0, kết nối qua `DATABASE_URL` TLS `VERIFY_IDENTITY` trên cổng `4000`)**. Nạp sẵn dữ liệu nền từ `demo_seed.json` (`seed_demo_data`): 5 tài khoản mẫu, 4 dự án hoạt động (1 dự án trong thùng rác) và 18 kịch bản nền `ACTIVE` do người viết (`AIGenerationJob` và `TestRun`/`TestResult` phát sinh khi chạy thật).
 
