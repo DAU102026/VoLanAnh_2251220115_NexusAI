@@ -44,14 +44,14 @@ if not _skip_secret_check:
 
 ALLOWED_HOSTS = [h.strip() for h in os.getenv(
     'ALLOWED_HOSTS',
-    'localhost,127.0.0.1,nexusai-ecof.onrender.com,.onrender.com'
+    'localhost,127.0.0.1,volananh-2251220115-nexusai.onrender.com,.onrender.com'
 ).split(',') if h.strip()]
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.getenv(
         'CSRF_TRUSTED_ORIGINS',
-        'https://nexusai-ecof.onrender.com,https://*.onrender.com'
+        'https://volananh-2251220115-nexusai.onrender.com,https://*.onrender.com'
     ).split(',') if o.strip()
 ]
 
