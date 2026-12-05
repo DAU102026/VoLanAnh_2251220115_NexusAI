@@ -12,11 +12,11 @@
 ## 1. THÔNG TIN HỆ THỐNG & ĐƯỜNG DẪN TRUY CẬP (PRODUCTION CLOUD)
 
 - **Đường dẫn Web trực tuyến (Live Deployment URL):**  
-  👉 **[https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)**
+  👉 **[https://volananh-2251220115-nexusai.onrender.com/](https://volananh-2251220115-nexusai.onrender.com/)**
 - **Kho mã nguồn GitHub chính thức (Official Repository):**  
   👉 **[https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git](https://github.com/DAU102026/VoLanAnh_2251220115_NexusAI.git)** (Nhánh deploy production: `main`, nhánh phát triển: `dev`)
-- **Mã commit bản đang chạy trên Render (`main`):** `0da675b` *(cập nhật từ nhánh `dev` sau các chỉnh sửa giao diện 02/12–04/12; nếu Render tự động deploy lại theo commit mới hơn trên `main`, đối chiếu mã commit đầu nhánh `main`)*.
-- **Hạ tầng triển khai (Cloud Infrastructure):** Render Cloud Web Service (Linux Container Ubuntu, Singapore Region).
+- **Mã commit bản đang chạy trên Render (`main`):** `2145344` *(cập nhật từ nhánh `dev`; nếu Render tự động deploy lại theo commit mới hơn trên `main`, đối chiếu mã commit đầu nhánh `main`)*.
+- **Hạ tầng triển khai (Cloud Infrastructure):** Render Cloud Web Service (Linux Container Ubuntu, Oregon (US West) Region).
 - **Ngăn xếp công nghệ (Technology Stack):**
   - **Backend:** Python 3.12, Django 5.1, Gunicorn WSGI Server (`--workers 1 --threads 8`), WhiteNoise Static Asset Engine, `ThreadPoolExecutor` đa luồng lưu trạng thái & tín hiệu hủy trực tiếp trong CSDL (giới hạn 4 TestRun / 2 AI Job song song, timeout 300s / 180s).
   - **Frontend:** HTML5, Tailwind CSS Modern Glassmorphism, Chart.js, Lucide Icons.
@@ -60,10 +60,10 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 ## 3. QUY TRÌNH 7 BƯỚC TRẢI NGHIỆM VÀ NGHIỆM THU HỆ THỐNG (TỪ A - Z)
 
 ### Bước 1: Đăng nhập hệ thống & Kiểm chứng bảo mật phân quyền (RBAC)
-1. Mở trình duyệt và truy cập: **`https://nexusai-ecof.onrender.com/auth/`** (hoặc truy cập trang chủ, hệ thống sẽ tự động chuyển hướng đến màn hình Đăng Nhập).
+1. Mở trình duyệt và truy cập: **`https://volananh-2251220115-nexusai.onrender.com/auth/`** (hoặc truy cập trang chủ, hệ thống sẽ tự động chuyển hướng đến màn hình Đăng Nhập).
 2. Nhập thông tin tài khoản `admin` cùng mật khẩu được cung cấp trong tài liệu nộp riêng cho Thầy/Cô.
 3. Nhấn **Đăng Nhập** để vào Bảng Điều Khiển Tổng Quan.
-4. *Kiểm chứng bảo mật RBAC*: Đăng xuất và đăng nhập lại bằng tài khoản `viewer` (với mật khẩu trong tài liệu nộp cho Thầy/Cô), sau đó thử gõ trực tiếp URL `https://nexusai-ecof.onrender.com/iam/` hoặc `https://nexusai-ecof.onrender.com/super-admin/` trên thanh địa chỉ. Hệ thống sẽ ngay lập tức chặn lại và hiển thị màn hình cảnh báo **403 Forbidden** chuyên nghiệp.
+4. *Kiểm chứng bảo mật RBAC*: Đăng xuất và đăng nhập lại bằng tài khoản `viewer` (với mật khẩu trong tài liệu nộp cho Thầy/Cô), sau đó thử gõ trực tiếp URL `https://volananh-2251220115-nexusai.onrender.com/iam/` hoặc `https://volananh-2251220115-nexusai.onrender.com/super-admin/` trên thanh địa chỉ. Hệ thống sẽ ngay lập tức chặn lại và hiển thị màn hình cảnh báo **403 Forbidden** chuyên nghiệp.
 
 ---
 
@@ -166,4 +166,4 @@ Dưới đây là 5 tài khoản mẫu được cấp sẵn tương ứng với 
 - **Mã số sinh viên:** 2251220115
 - **Lớp:** 22CT3 – Ngành Công Nghệ Thông Tin
 - **Trường:** Đại học Kiến Trúc Đà Nẵng
-- **Đường dẫn ứng dụng:** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)
+- **Đường dẫn ứng dụng:** [https://volananh-2251220115-nexusai.onrender.com/](https://volananh-2251220115-nexusai.onrender.com/)

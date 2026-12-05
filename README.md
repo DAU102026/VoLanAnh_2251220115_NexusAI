@@ -1,6 +1,6 @@
 # NexusAI - AI Web Test Automation Platform
 
-> 🚀 **Live Production Cloud (Render):** [https://nexusai-ecof.onrender.com/](https://nexusai-ecof.onrender.com/)  
+> 🚀 **Live Production Cloud (Render):** [https://volananh-2251220115-nexusai.onrender.com/](https://volananh-2251220115-nexusai.onrender.com/)  
 > 📖 **Tài liệu hướng dẫn nghiệm thu:** [HUONG_DAN_DEPLOY.md](HUONG_DAN_DEPLOY.md)  
 > 🎓 **Đồ án tốt nghiệp:** Võ Lan Anh (MSSV: 2251220115 - Lớp: 22CT3 - Trường Đại học Kiến Trúc Đà Nẵng)
 
